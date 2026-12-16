@@ -38,3 +38,8 @@
 .chapter-row:disabled{opacity:.69}
 .chapter-row:disabled .chapter-copy,.chapter-row:disabled .chapter-lock{opacity:.72}
 @media(max-width:350px){.chapter-row{grid-template-columns:64px 1fr auto;min-height:64px!important}.chapter-art{width:64px;height:57px}}
+/* Prevent browser selection/callouts on long press, particularly when firing the SMG. */
+#gameShell,#gameShell *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+#gameShell ::selection{background:transparent;color:inherit}
+#game,#world3d{touch-action:none}
+#credit{letter-spacing:.09em;text-transform:none}

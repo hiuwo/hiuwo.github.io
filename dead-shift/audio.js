@@ -1,6 +1,16 @@
-function audioStart(){if(!sound&&!music)return;try{if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)()}if(audio.state==="suspended")audio.resume().catch(()=>{})}catch{}}
-function tone(freq=110,dur=.15,volume=.04,kind="sine",end=freq,delay=0){if(!sound||!audio)return;try{let t=audio.currentTime+delay,o=audio.createOscillator(),g=audio.createGain();o.type=kind;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(Math.max(10,end),t+dur);g.gain.setValueAtTime(volume,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+dur)}catch{}}
-function noise(dur=.14,vol=.15,cut=1400){if(!sound||!audio)return;try{let len=Math.floor(audio.sampleRate*dur),buf=audio.createBuffer(1,len,audio.sampleRate),data=buf.getChannelData(0);for(let i=0;i<len;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/len,2);let src=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();src.buffer=buf;f.type="lowpass";f.frequency.value=cut;g.gain.value=vol;src.connect(f);f.connect(g);g.connect(audio.destination);src.start()}catch{}}
+// Independent volume buses. Peak limiter keeps the louder music and gunfire clean.
+let audioMixContext=null,sfxOutput=null,musicOutput=null,masterLimiter=null;
+function setupAudioMix(){
+ if(!audio||audioMixContext===audio)return;
+ sfxOutput=audio.createGain();sfxOutput.gain.value=1.5;
+ musicOutput=audio.createGain();musicOutput.gain.value=3;
+ let output=audio.destination;
+ if(audio.createDynamicsCompressor){masterLimiter=audio.createDynamicsCompressor();masterLimiter.threshold.value=-6;masterLimiter.knee.value=9;masterLimiter.ratio.value=6;masterLimiter.attack.value=.004;masterLimiter.release.value=.16;masterLimiter.connect(audio.destination);output=masterLimiter}
+ sfxOutput.connect(output);musicOutput.connect(output);audioMixContext=audio;
+}
+function audioStart(){if(!sound&&!music)return;try{if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)()}setupAudioMix();if(audio.state==="suspended")audio.resume().catch(()=>{})}catch{}}
+function tone(freq=110,dur=.15,volume=.04,kind="sine",end=freq,delay=0){if(!sound||!audio)return;try{let t=audio.currentTime+delay,o=audio.createOscillator(),g=audio.createGain();o.type=kind;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(Math.max(10,end),t+dur);g.gain.setValueAtTime(volume,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(sfxOutput||audio.destination);o.start(t);o.stop(t+dur)}catch{}}
+function noise(dur=.14,vol=.15,cut=1400){if(!sound||!audio)return;try{let len=Math.floor(audio.sampleRate*dur),buf=audio.createBuffer(1,len,audio.sampleRate),data=buf.getChannelData(0);for(let i=0;i<len;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/len,2);let src=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();src.buffer=buf;f.type="lowpass";f.frequency.value=cut;g.gain.value=vol;src.connect(f);f.connect(g);g.connect(sfxOutput||audio.destination);src.start()}catch{}}
 function sfx(name){if(name==="smg"){noise(.09,.23,2600);tone(170,.08,.075,"triangle",52)}else if(name==="knife"){noise(.16,.15,3800);tone(320,.09,.035,"triangle",80)}else if(name==="thunder"){noise(1.4,.32,240);tone(45,.9,.10,"sine",22)}else if(name==="lift"){tone(740,.24,.065,"sine",740);tone(480,.32,.05,"sine",480,.22);noise(.8,.1,450)}else if(name==="blackout"){noise(.18,.14,1600);tone(85,.45,.065,"triangle",20)}else if(name==="curtain"||name==="paper"){noise(.85,.08,1500)}else if(name==="trolley"||name==="gate"){noise(.7,.12,900);tone(85,.38,.03,"triangle",50)}else if(name==="pistol"){noise(.14,.30,2200);tone(140,.11,.09,"triangle",45)}else if(name==="shotgun"){noise(.28,.45,1300);tone(90,.18,.14,"triangle",28)}else if(name==="empty"){tone(190,.055,.07,"square",95)}else if(name==="hit"){tone(180,.10,.04,"triangle",62);noise(.07,.06,300)}else if(name==="kill"){tone(380,.11,.05,"sine",160);tone(600,.12,.025,"triangle",400,.08)}else if(name==="reload"){noise(.09,.12,850);tone(600,.045,.04,"square",320,.19)}else if(name==="loaded"){tone(440,.07,.05,"triangle",150);noise(.07,.10,1500)}else if(name==="hurt"){noise(.30,.20,360);tone(90,.28,.13,"sawtooth",40)}else if(name==="pickup"){tone(480,.11,.05,"triangle",680);tone(740,.12,.04,"triangle",1000,.1)}else if(name==="step"){noise(.09,.035,220);tone(50,.12,.015,"sine",25)}else if(name==="groan"){tone(rnd(57,86),.7,.032,"sawtooth",rnd(30,50));noise(.5,.06,245)}else if(name==="alarm"){tone(340,.22,.05,"square",310);tone(340,.22,.05,"square",310,.32)}else if(name==="clear"){tone(200,.18,.06,"triangle",320);tone(330,.25,.06,"triangle",450,.17)}else if(name==="explosion"){noise(.65,.46,550);tone(85,.4,.11,"triangle",28)}}
 // DEAD SHIFT: seven original algorithmic compositions with four arrangements each.
 // All instruments are generated in Web Audio; no downloads or existing game music.
@@ -45,7 +55,7 @@ function stopMusic(fade=.13){
  if(bus)setTimeout(()=>{try{bus.disconnect()}catch{}},(fade+.10)*1000)
 }
 function openScore(state,chapter){
- stopMusic(.22);musicState=state+":"+chapter;nextMusicAt=audio.currentTime+.035;beatIndex=0;musicBus=audio.createGain();musicBus.gain.setValueAtTime(.001,audio.currentTime);musicBus.gain.linearRampToValueAtTime(.72,audio.currentTime+.33);musicBus.connect(audio.destination);
+ stopMusic(.22);musicState=state+":"+chapter;nextMusicAt=audio.currentTime+.035;beatIndex=0;musicBus=audio.createGain();musicBus.gain.setValueAtTime(.001,audio.currentTime);musicBus.gain.linearRampToValueAtTime(.72,audio.currentTime+.33);setupAudioMix();musicBus.connect(musicOutput||audio.destination);
 }
 function motifVoice(theme,note,t,dur,vol,quiet=false){
  let f=hz(note),cut=theme.cut;
