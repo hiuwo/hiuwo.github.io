@@ -32,3 +32,9 @@
 @media(max-height:500px) and (orientation:landscape){.menu-brand{grid-row:span 3}.difficulty-wrap{margin:0}.difficulty button{min-height:28px;padding:4px 8px}.difficulty-note{font-size:9px}.menu-main{gap:6px}}
 @media(max-height:620px) and (orientation:portrait){.menu-main{gap:7px}.difficulty-wrap{margin:0}.difficulty button{min-height:32px}.difficulty-note{font-size:9px}.menu-brand h1{font-size:clamp(56px,16vw,80px)}.tagline{margin-top:9px}}
 @media(max-width:370px){.actions:has(#quickBtn:not(.hidden)){gap:4px}.actions:has(#quickBtn:not(.hidden)) .action b{font-size:9px;letter-spacing:0}.actions:has(#quickBtn:not(.hidden)) .action{padding:5px 1px}}
+/* The updated thumbnails use real rendered room/actor geometry. Keep locked previews legible. */
+.chapter-row{grid-template-columns:80px 1fr auto;min-height:78px!important}
+.chapter-art{width:80px;height:71px}
+.chapter-row:disabled{opacity:.69}
+.chapter-row:disabled .chapter-copy,.chapter-row:disabled .chapter-lock{opacity:.72}
+@media(max-width:350px){.chapter-row{grid-template-columns:64px 1fr auto;min-height:64px!important}.chapter-art{width:64px;height:57px}}

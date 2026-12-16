@@ -63,12 +63,23 @@ const ROUTE_SHAPES=[
  {x:[0,.9,1.5,1,.55,.1,-1,-1.7],s:[.6,.72,.8,.65,.73,.87,.68,.85],h:[.9,.95,1,.9,1,.94,1,1],limit:1.2},
  {x:[0,-.9,-1.6,-1.2,-.8,-.4,.6,1.6],s:[.62,.54,.72,.6,.68,.82,.59,.73],h:[.9,.84,1,.89,.93,1,.87,1],limit:1.0},
 ];
+// Weather is an architectural property, not an atlas/profile inheritance.
+const WEATHER_BY_SCENE={
+ 0:{type:"rain",exposure:"covered",side:-1},
+ 6:{type:"mist",exposure:"open"},
+ 8:{type:"rain",exposure:"open"},
+ 15:{type:"rain",exposure:"covered",side:-1},
+ 30:{type:"rain",exposure:"covered",side:-1},
+ 31:{type:"rain",exposure:"open"},
+ 47:{type:"rain",exposure:"covered",side:0}
+};
+function weatherFor(id){return WEATHER_BY_SCENE[id]||null}
 const SHAPE_Z=[-5,1,5,8,12,17,23,32];
 function roomShape(id,z){
  let a=ROUTE_SHAPES[id]||ROUTE_SHAPES[(id*7+3)%ROUTE_SHAPES.length];
  let i=0;while(i<SHAPE_Z.length-2&&z>SHAPE_Z[i+1])i++;let t=Math.max(0,Math.min(1,(z-SHAPE_Z[i])/(SHAPE_Z[i+1]-SHAPE_Z[i])));
  let extra=id>=27?((id%3)-1)*.18:0;
- return {x:a.x[i]+(a.x[i+1]-a.x[i])*t+extra*Math.max(0,z-3)*.14,s:(a.s[i]+(a.s[i+1]-a.s[i])*t)*(id>=27?(.88+(id%4)*.035):1),h:a.h[i]+(a.h[i+1]-a.h[i])*t,limit:a.limit,weather:id>=27?({30:"rain",31:"rain",47:"mist"}[id]||null):a.weather};
+ return {x:a.x[i]+(a.x[i+1]-a.x[i])*t+extra*Math.max(0,z-3)*.14,s:(a.s[i]+(a.s[i+1]-a.s[i])*t)*(id>=27?(.88+(id%4)*.035):1),h:a.h[i]+(a.h[i+1]-a.h[i])*t,limit:a.limit,weather:weatherFor(id)?.type||null};
 }
 function appendExpansion(){
  const old=SCENES.slice();for(let v of ROOM_VARIANTS){let a=old[v.base];SCENES.push([a[0],a[1],v.name])}
@@ -115,8 +126,8 @@ const INCIDENTS={
  gate:{title:"SECURITY GATE",copy:"A metal partition slides aside.",duration:2.1},
  curtain:{title:"CURTAIN MOVEMENT",copy:"The curtain draws itself back.",duration:2.0},
  trolley:{title:"SOMETHING MOVED",copy:"An unattended cart rolls across.",duration:2.1},
- thunder:{title:"THUNDER",copy:"The rain swallows the sound of footsteps.",duration:1.8},
- paper:{title:"DRAUGHT",copy:"Loose papers blow across the corridor.",duration:2.0},
+ thunder:{title:"THUNDER",copy:"Lightning flashes across the sky outside.",duration:1.8},
+ paper:{title:"VENTILATION SURGE",copy:"A failing fan scatters loose papers across the corridor.",duration:2.0},
  alarm:{title:"EMERGENCY POWER",copy:"An amber beacon clicks on.",duration:2.2}
 };
 const SCENE_EVENTS={0:"thunder",1:"blackout",2:"trolley",3:"lift",4:"paper",5:"blackout",6:"thunder",7:"trolley",8:"thunder",9:"blackout",10:"curtain",11:"trolley",12:"lift",13:"paper",14:"gate",15:"thunder",16:"blackout",17:"paper",18:"alarm",19:"blackout",20:"gate",21:"paper",22:"blackout",23:"trolley",24:"curtain",25:"blackout",26:"alarm",27:"paper",28:"blackout",29:"lift",30:"thunder",31:"thunder",32:"trolley",33:"curtain",34:"alarm",35:"blackout",36:"paper",37:"blackout",38:"paper",39:"blackout",40:"gate",41:"alarm",42:"trolley",43:"paper",44:"lift",45:"trolley",46:"trolley",47:"thunder",48:"gate",49:"curtain",50:"gate",51:"paper",52:"blackout",53:"paper",54:"alarm",55:"gate"};
