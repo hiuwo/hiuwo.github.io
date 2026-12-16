@@ -7,7 +7,7 @@ const WORLD3D=(()=>{
  const palette={concrete:"#777970",plaster:"#99988b",trim:"#46564c",metal:"#697674",white:"#c0c3ac",dark:"#27312d",wood:"#6c513b",rust:"#74463a",glass:"#456a64",light:"#d6d5a9",floor:"#777e71"};
  class Mesh{
   constructor(){this.a=[];this.transform=null;this.opacity=1;this.tint=1}
-  tri(a,b,c,col,m=0,uv=[[0,0],[1,0],[0,1]],em=0){if(this.transform){a=this.transform(a);b=this.transform(b);c=this.transform(c)}let n=norm(cross(sub(b,a),sub(c,a))),light=.62+.38*Math.abs(dot(n,norm([-.45,.8,-.35]))),rgb=Array.isArray(col)?col:hex(col);let pts=[a,b,c];for(let i=0;i<3;i++)this.a.push(...pts[i],...rgb.map(v=>Math.min(1,v*light*this.tint)),...uv[i],m,this.opacity,em)}
+  tri(a,b,c,col,m=0,uv=[[0,0],[1,0],[0,1]],em=0){if(this.transform){a=this.transform(a);b=this.transform(b);c=this.transform(c)}if(this.minZ!=null&&Math.min(a[2],b[2],c[2])<this.minZ)return;let n=norm(cross(sub(b,a),sub(c,a))),light=.62+.38*Math.abs(dot(n,norm([-.45,.8,-.35]))),rgb=Array.isArray(col)?col:hex(col);let pts=[a,b,c];for(let i=0;i<3;i++)this.a.push(...pts[i],...rgb.map(v=>Math.min(1,v*light*this.tint)),...uv[i],m,this.opacity,em)}
   quad(a,b,c,d,col,m=0,em=0){let u=len(sub(b,a)),v=len(sub(d,a));this.tri(a,b,c,col,m,[[0,0],[u,0],[u,v]],em);this.tri(a,c,d,col,m,[[0,0],[u,v],[0,v]],em)}
   box(x,y,z,w,h,d,col,m=0,em=0){let l=x-w/2,r=x+w/2,b=y-h/2,t=y+h/2,n=z-d/2,f=z+d/2;let a=[l,b,n],B=[r,b,n],c=[r,t,n],D=[l,t,n],e=[l,b,f],F=[r,b,f],g=[r,t,f],i=[l,t,f];this.quad(a,B,c,D,col,m,em);this.quad(F,e,i,g,col,m,em);this.quad(e,a,D,i,col,m,em);this.quad(B,F,g,c,col,m,em);this.quad(D,c,g,i,col,m,em);this.quad(e,F,B,a,col,m,em)}
   // A tapered octagonal, hexagonal or triangular section along an arbitrary bone.
@@ -112,16 +112,84 @@ const WORLD3D=(()=>{
    m.quad([x,y,z],[x+wide,y,z],[x+dx+wide,y-length,z],[x+dx,y-length,z],"#a1c3c1",mat.glass,.27);
   }m.opacity=1;return m
  }
+ // Integrated entrance architecture. Moving leaves share the exact opening and tracks.
+ function portalLabel(m,x,y,z,word){
+  const font={S:["111","100","111","001","111"],T:["111","010","010","010","010"],A:["010","101","111","101","101"],F:["111","100","110","100","100"],R:["110","101","110","101","101"],E:["111","100","110","100","111"],C:["111","100","100","100","111"],O:["111","101","101","101","111"],D:["110","101","101","101","110"],V:["101","101","101","101","010"],I:["111","010","010","010","111"]};
+  let q=.036,total=(word.length*4-1)*q;B(m,x,y,z,total+.15,.25,.035,"#364d42",mat.metal);
+  for(let k=0;k<word.length;k++)for(let j=0;j<5;j++)for(let i=0;i<3;i++)if(font[word[k]]?.[j][i]==="1")B(m,x-total/2+(k*4+i+.5)*q,y+(2-j)*q,z-.023,q*.88,q*.88,.013,"#d2d7bf",mat.light,.55);
+ }
+ function entryGeometry(m,id,r,p){
+  let z=p.z,w=p.width,h=p.height,side=r.w/2,school=p.place==="school",lift=p.type==="lift",cabin=1.46,ceil=2.46,co=lift?"#79847e":school?"#9d9c8b":r.wall;
+  let edge=lift?cabin:side,top=lift?ceil:r.h,approachEnd=school?6.35:z;
+  for(let a=-5;a<approachEnd;a+=1.5){let b=Math.min(approachEnd,a+1.5);
+   m.quad([-edge,0,a],[edge,0,a],[edge,0,b],[-edge,0,b],school?"#858b78":lift?"#686d65":r.floor,school?mat.stone:mat.tile);
+   if(!school)m.quad([-edge,top,a],[edge,top,a],[edge,top,b],[-edge,top,b],lift?"#878d82":"#858579",mat.metal);
+   for(let d of [-1,1]){let x=d*edge;
+    if(school){B(m,x,.51,(a+b)/2,.20,1.02,b-a,"#858b78",mat.stone);B(m,x,1.04,(a+b)/2,.27,.14,b-a,"#a6a594",mat.stone);for(let k=a+.16;k<b;k+=.27)B(m,x,1.61,k,.05,1.07,.05,"#61766a",mat.metal);B(m,x,2.14,(a+b)/2,.07,.08,b-a,"#728679",mat.metal)}
+    else{m.quad([x,0,a],[x,0,b],[x,top,b],[x,top,a],co,lift?mat.metal:mat.wall);B(m,x-d*.025,.14,(a+b)/2,.06,.22,b-a,lift?"#4c5551":r.trim,mat.metal)}
+   }
+  }
+  // Solid facade surrounds the opening. Leave the threshold itself unobstructed.
+  for(let d of [-1,1]){
+   let fill=side-w/2,wallH=school?h:r.h;B(m,d*(w/2+fill/2),wallH/2,z+.16,fill,wallH,.38,school?"#95978a":lift?"#85897e":r.wall,mat.wall);
+   B(m,d*(w/2+.09),h/2,z-.05,.18,h+.12,.30,lift?"#b2b7a9":"#7e8f80",mat.metal);
+   if(!lift){B(m,d*(w/2+.33),1.42,z-.16,.19,.28,.07,"#3c4c43",mat.metal);B(m,d*(w/2+.33),1.48,z-.20,.08,.065,.025,"#aacb8b",mat.light,.8)}
+  }
+  if(!school)B(m,0,(h+r.h)/2,z+.14,w,r.h-h,.36,co,mat.wall);
+  B(m,0,h+.10,z-.07,w+.30,.18,.27,"#77867b",mat.metal);
+  B(m,0,.025,z-.05,w+.24,.05,.30,"#a7b1a4",mat.metal);
+  if(lift){
+   B(m,0,ceil/2,.75,cabin*2,ceil,.11,"#76817b",mat.metal);
+   // Compact brushed-steel cabin with side seams, mirror, controls and handrails.
+   for(let d of [-1,1]){for(let k=.15;k<z-.3;k+=.78)B(m,d*(cabin-.028),1.27,k,.045,2.28,.045,"#4b5752",mat.metal);
+    B(m,d*(cabin-.075),1.64,2.18,.055,1.08,2.1,"#829690",mat.glass);
+    R(m,[d*(cabin-.14),.91,.20],[d*(cabin-.14),.91,z-.36],.055,.055,"#b1b3a1",mat.metal,6);
+    for(let k of [.32,z-.48])R(m,[d*(cabin-.14),.91,k],[d*cabin,.91,k],.035,.035,"#929d90",mat.metal,6);
+   }
+   B(m,0,ceil-.09,3.12,1.32,.08,1.48,"#d7dfc9",mat.light,.80);
+   B(m,1.07,1.22,z-.34,.26,.69,.075,"#444f4a",mat.metal);
+   for(let i=0;i<6;i++)B(m,1.02+(i%2)*.10,1.02+Math.floor(i/2)*.15,z-.385,.065,.066,.025,i===4?"#bbdb95":"#9aa99f",mat.light,i===4?.8:.18);
+   B(m,0,2.32,z-.21,.61,.16,.08,"#303b34",mat.metal);
+   // Lit floor indicator: upward arrow and 4.
+   for(let a of [[-.15,2.32,.035,.105],[-.19,2.345,.04,.035],[-.11,2.345,.04,.035],[.04,2.35,.027,.065],[.14,2.32,.028,.12],[.09,2.32,.10,.022]])B(m,a[0],a[1],z-.26,a[2],a[3],.025,"#c1d69a",mat.light,.85);
+  }else if(school){
+   // Exterior entrance: low school perimeter fence, concrete columns and a recessed annex.
+   for(let d of [-1,1]){B(m,d*(w/2+.30),1.50,z-.23,.45,3.0,.60,"#a7a595",mat.stone);B(m,d*(w/2+.30),3.04,z-.23,.59,.14,.72,"#8c9987",mat.stone);
+    // The annex building stands behind the independent sliding gate.
+    B(m,d*(side+1.0),2.4,6.50,2.0,4.8,.44,"#8b9486",mat.stone);
+    let f=side-w/2;B(m,d*(w/2+f/2),r.h/2,6.44,f,r.h,.36,r.wall,mat.wall);
+    B(m,d*(side-.64),2.91,6.20,.89,.56,.08,"#63796e",mat.glass);for(let k=0;k<3;k++)B(m,d*(side-.64)-.29+k*.29,2.91,6.15,.035,.55,.05,"#a7b0a0",mat.metal);
+   }
+   B(m,0,3.08,6.44,w,.64,.36,r.wall,mat.wall);B(m,0,3.46,6.44,r.w+.4,.20,.78,"#8c9b89",mat.stone);
+   B(m,0,2.76,z-.12,w+.18,.15,.16,"#758674",mat.metal);portalLabel(m,0,2.76,z-.23,"STAFF");
+  }else{
+   fluorescent(m,0,1.6,r.h);portalLabel(m,0,h+.35,z-.24,p.place==="lab"?"SERVICE":"RECORDS");
+   for(let d of [-1,1]){B(m,d*(side-.18),1.03,2.15,.23,.92,1.20,r.trim,mat.metal);B(m,d*(side-.18),1.15,2.15,.25,.08,1.25,"#9ca697",mat.metal)}
+   if(p.place==="lab"){for(let d of [-1,1])R(m,[d*(side-.28),2.92,-3],[d*(side-.28),2.92,z],.075,.075,"#a57856",mat.metal,6)}
+  }
+ }
+ function portalPanels(id,open){
+  let p=PORTALS[id],m=new Mesh;if(!p)return m;m.transform=q=>warp(id,q);
+  let z=p.z+.03,w=p.width,h=p.height,leaf=w/2,o=Math.max(0,Math.min(1,open));
+  for(let d of [-1,1]){let x=d*(leaf/2+o*leaf);
+   if(p.type==="lift"){B(m,x,h/2,z,leaf-.012,h-.035,.09,d===-1?"#9ba79c":"#87978d",mat.metal);B(m,x-d*(leaf/2-.037),h/2,z-.055,.035,h-.08,.018,"#55655d",mat.metal)}
+   else{for(let y of [.075,h-.065,h*.46])B(m,x,y,z,leaf,.09,.10,"#87998a",mat.metal);
+    for(let i=0;i<5;i++)B(m,x-leaf/2+.045+i*(leaf-.09)/4,h/2,z,.065,h-.15,.075,"#a2ac9d",mat.metal);
+    B(m,x-d*(leaf/2-.045),1.15,z-.07,.10,.19,.075,"#a8b29d",mat.metal);
+   }
+  }return m
+ }
  function roomMesh(id){
-  let r=ROOMS[id],m=new Mesh,rand=seeded(id),{w,h,kind}=r,L=30,side=w/2;m.transform=p=>warp(id,p);
+  let r=ROOMS[id],m=new Mesh,rand=seeded(id),{w,h,kind}=r,L=30,side=w/2,portal=PORTALS[id];m.transform=p=>warp(id,p);
   let floorMat=["office","officehall","archive","library","halls","grandstairs"].includes(kind)?mat.carpet:["forest","bus"].includes(kind)?mat.stone:mat.tile;
   if(kind==="library"||kind==="halls"||kind==="grandstairs")floorMat=mat.wood;
   let outdoor=["forest","bus","drain","shelter"].includes(kind),openSide=["walkway","balcony","cloister"].includes(kind),roof=!r.out||openSide||kind==="shelter";
   // Segmented surfaces follow the actual variable-width bent room perimeter.
-  for(let z=-5;z<31;z+=1.5){let f=Math.min(31,z+1.5);m.quad([-side-.12,0,z],[side+.12,0,z],[side+.12,0,f],[-side-.12,0,f],r.floor,floorMat);
+  for(let z=portal?(portal.place==="school"?6.35:portal.z):-5;z<31;z+=1.5){let f=Math.min(31,z+1.5);m.quad([-side-.12,0,z],[side+.12,0,z],[side+.12,0,f],[-side-.12,0,f],r.floor,floorMat);
    if(roof)m.quad([-side,h,z],[side,h,z],[side,h,f],[-side,h,f],"#858579",mat.wall);
    if(!outdoor)for(let d of [-1,1]){let x=d*side,top=openSide&&d===-1?1.04:h;m.quad([x,0,z],[x,0,f],[x,top,f],[x,top,z],r.wall,mat.wall);m.quad([x-d*.018,0,z],[x-d*.018,0,f],[x-d*.018,Math.min(1.1,top),f],[x-d*.018,Math.min(1.1,top),z],r.trim,mat.tile);}
   }
+  if(portal){entryGeometry(m,id,r,portal);m.minZ=(portal.place==="school"?6.35:portal.z)+.30}
   if(roof)for(let z=1;z<28;z+=5)fluorescent(m,id%2?.45:-.2,z,h);
   if(!outdoor){for(let d of [-1,1])for(let z=2;z<30;z+=5){B(m,d*(side-.035),h/2,z,.20,h,.20,"#707769",mat.wall);if(openSide&&d===-1)B(m,-side,1.05,z,.24,.11,4.95,"#727d6a",mat.tile)}B(m,0,h/2,31,w,h,.24,r.wall,mat.wall);door(m,0,30.83,1.34,0,"#57594c")}
   // Rooms have a wide, clear playable centre with distinctive functional objects on both sides.
@@ -261,12 +329,15 @@ const WORLD3D=(()=>{
   function draw(id,g,rail,clock,oldId,flash,shake,aim,mode){
    if(gl.isContextLost())return false;let moving=g?.phase==="moving",t=moving?rail:1,enter=moving&&oldId!==id,first=enter&&t<.34;current=first?oldId:id;let p=ROOMS[current];
    let travel=first?Math.min(7,5+t*4):enter?Math.max(0,(t-.34)/.66)*5.7:t*5.7;
-   let zz=1+travel,sh=roomShape(current,zz),ahead=roomShape(current,zz+6),direction=g?.branch===1?-1:1,turn=enter?direction*(first?t/.34:Math.max(0,(.72-t)/.38))*.20:0;
+   let pEntry=g?.portal?.scene===current&&!first?PORTALS[current]:null;
+   if(enter&&pEntry){let start=pEntry.place==="school"?-1.5:pEntry.type==="lift"?.2:0,stop=pEntry.type==="lift"?1.05:.68;travel=t<.52?lerp(start,stop,Math.max(0,(t-.34)/.18)):t<.76?stop:lerp(stop,5.7,Math.min(1,(t-.76)/.24))}
+   let zz=1+travel,sh=roomShape(current,zz),ahead=roomShape(current,zz+6),direction=g?.branch===1?-1:1,turn=enter&&!pEntry?direction*(first?t/.34:Math.max(0,(.72-t)/.38))*.20:0;
    camera={x:sh.x+Math.sin(clock*6)*((moving&&mode==="play")?.040:.008),y:1.57+Math.sin(clock*9)*(moving&&mode==="play"?.045:.006),z:zz,yaw:Math.atan2(ahead.x-sh.x,6)+turn+Math.sin(clock*.55)*.012+(shake?Math.sin(clock*91)*shake*.0011:0),pitch:-.045+(moving?Math.sin(clock*9)*.008:0)+(shake?Math.cos(clock*83)*shake*.001:0)};
-   let weather=weatherFor(current),mist=weather?.type==="mist"&&weather.exposure==="open",fog=mist?[.075,.107,.091]:p.out?[.048,.078,.067]:[.052,.069,.057],amb=p.out?.29:.24;let ev=g?.incident,live=ev&&ev.fired&&ev.elapsed<ev.duration&&!first;if(live&&ev.type==="blackout")amb=.08;if(live&&ev.type==="thunder")amb+=Math.max(0,Math.sin(ev.elapsed*22))*(weather?.exposure==="covered"?.18:.35);if(live&&ev.type==="alarm")amb+=Math.max(0,Math.sin(ev.elapsed*16))*.13;
+   let weather=weatherFor(current),mist=weather?.type==="mist"&&weather.exposure==="open",fog=mist?[.075,.107,.091]:p.out?[.048,.078,.067]:[.052,.069,.057],amb=p.out?.29:.24;if(pEntry?.place==="school"&&zz<6.35)amb=.32;let ev=g?.incident,live=ev&&ev.fired&&ev.elapsed<ev.duration&&!first;if(live&&ev.type==="blackout")amb=.08;if(live&&ev.type==="thunder")amb+=Math.max(0,Math.sin(ev.elapsed*22))*(weather?.exposure==="covered"?.18:.35);if(live&&ev.type==="alarm")amb+=Math.max(0,Math.sin(ev.elapsed*16))*.13;
    gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);uniforms(camera,clock,flash*3,0,amb,fog,mist?.042:0);let geo=staticRoom(current);setAttrs(geo.b);gl.drawArrays(gl.TRIANGLES,0,geo.n);
+   if(PORTALS[current]){let panels=portalPanels(current,g?.portal?.scene===current?g.portal.open:1);setAttrs(dynamic);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(panels.a),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,panels.a.length/11)}
    if(weather?.type==="rain"){let rain=weatherMesh(current,clock);if(rain.a.length){setAttrs(dynamic);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(rain.a),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,rain.a.length/11)}}
-   if(g&&!first){let dyn=new Mesh;if(live){let t=Math.min(1,ev.elapsed/ev.duration),z=11;dyn.transform=q=>warp(current,q);if(ev.type==="lift"||ev.type==="gate"){for(let d of [-1,1]){let x=d*(.64+t*1.9);B(dyn,x,1.3,z,1.26,2.6,.12,ev.type==="lift"?"#a3aaa0":"#64786e",mat.metal);if(ev.type==="gate")for(let j=0;j<5;j++)B(dyn,x-.5+j*.24,1.3,z-.08,.038,2.5,.07,"#b2bbaa",mat.metal);}}else if(ev.type==="curtain"){B(dyn,-1.2-t*1.55,1.65,z,2.4,2.55,.10,"#8cafa0",mat.cloth);R(dyn,[-3,3,z],[2,3,z],.035,.035,"#96aaa0",mat.metal,6)}else if(ev.type==="trolley"){let x=-2.4+t*5;B(dyn,x,.80,z,.88,.10,.7,"#a7b6a7",mat.metal);B(dyn,x,.36,z,.88,.08,.7,"#72877b",mat.metal);for(let d of [-1,1]){R(dyn,[x+d*.38,.18,z-.25],[x+d*.38,.86,z-.25],.035,.035,"#a1b3a6",mat.metal,6);mWheel(dyn,x+d*.35,z)}}else if(ev.type==="paper"){for(let j=0;j<16;j++){let x=-3+((j*.47+t*6)%6);B(dyn,x,.22+Math.sin(j+t*5)*.17+.32*t,z+(j%4)*.53,.28,.021,.39,"#b9bdab",mat.wall)}}else if(ev.type==="alarm"){mBeacon(dyn,0,ROOMS[current].h-.35,z,t)}dyn.transform=null}for(let e of g.enemies){let point=pose(e);dyn.opacity=.55;dyn.flat(point.x,.012,point.z,e.def.sprite===7?1.02:.46,.38,"#28382f");dyn.opacity=1;actor(dyn,e,point);e.box=enemyBox(e)}if(g.loot){let l=lootPose(g.loot);dyn.flat(l.x,.019,l.z,.50,.39,"#626348");B(dyn,l.x,.22,l.z,.68,.42,.58,"#a39659",mat.metal,.18);B(dyn,l.x,.44,l.z,.62,.08,.55,"#c7b480",mat.metal,.40);B(dyn,l.x,.24,l.z-.30,.08,.23,.025,"#e9d6a3",mat.light,.75);B(dyn,l.x,.24,l.z-.30,.25,.075,.025,"#e9d6a3",mat.light,.75)}
+   if(g&&!first){let dyn=new Mesh;if(live){let t=Math.min(1,ev.elapsed/ev.duration),z=11;dyn.transform=q=>warp(current,q);if(ev.type==="curtain"){B(dyn,-1.2-t*1.55,1.65,z,2.4,2.55,.10,"#8cafa0",mat.cloth);R(dyn,[-3,3,z],[2,3,z],.035,.035,"#96aaa0",mat.metal,6)}else if(ev.type==="trolley"){let x=-2.4+t*5;B(dyn,x,.80,z,.88,.10,.7,"#a7b6a7",mat.metal);B(dyn,x,.36,z,.88,.08,.7,"#72877b",mat.metal);for(let d of [-1,1]){R(dyn,[x+d*.38,.18,z-.25],[x+d*.38,.86,z-.25],.035,.035,"#a1b3a6",mat.metal,6);mWheel(dyn,x+d*.35,z)}}else if(ev.type==="paper"){for(let j=0;j<16;j++){let x=-3+((j*.47+t*6)%6);B(dyn,x,.22+Math.sin(j+t*5)*.17+.32*t,z+(j%4)*.53,.28,.021,.39,"#b9bdab",mat.wall)}}else if(ev.type==="alarm"){mBeacon(dyn,0,ROOMS[current].h-.35,z,t)}dyn.transform=null}for(let e of g.enemies){let point=pose(e);dyn.opacity=.55;dyn.flat(point.x,.012,point.z,e.def.sprite===7?1.02:.46,.38,"#28382f");dyn.opacity=1;actor(dyn,e,point);e.box=enemyBox(e)}if(g.loot){let l=lootPose(g.loot);dyn.flat(l.x,.019,l.z,.50,.39,"#626348");B(dyn,l.x,.22,l.z,.68,.42,.58,"#a39659",mat.metal,.18);B(dyn,l.x,.44,l.z,.62,.08,.55,"#c7b480",mat.metal,.40);B(dyn,l.x,.24,l.z-.30,.08,.23,.025,"#e9d6a3",mat.light,.75);B(dyn,l.x,.24,l.z-.30,.25,.075,.025,"#e9d6a3",mat.light,.75)}
     if(dyn.a.length){setAttrs(dynamic);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(dyn.a),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,dyn.a.length/11)}
    }
    if(g){let wm=weaponMesh(g.weapon,g.reload,g.fire,clock,flash,aim,g.hard);gl.clear(gl.DEPTH_BUFFER_BIT);uniforms({x:0,y:0,z:0,yaw:0,pitch:0},clock,flash*3,1,.8,fog);setAttrs(gunBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(wm.a),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,wm.a.length/11)}
@@ -274,5 +345,5 @@ const WORLD3D=(()=>{
   }
   return {resize,draw,enemyBox,lootBox,project,roomMesh};
  }
- return {create,roomMesh,weatherMesh,Mesh,ROOMS};
+ return {create,roomMesh,weatherMesh,portalPanels,Mesh,ROOMS};
 })();

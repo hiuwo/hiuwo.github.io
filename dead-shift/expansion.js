@@ -74,21 +74,34 @@ const WEATHER_BY_SCENE={
  47:{type:"rain",exposure:"covered",side:0}
 };
 function weatherFor(id){return WEATHER_BY_SCENE[id]||null}
+// These entrances exist only on the matching, explicitly selected branch.
+const PORTALS={
+ 21:{type:"gate",place:"school",z:4.6,width:2.35,height:2.5,tile:0,title:"STAFF ENTRANCE",copy:"The school gate unlocks."},
+ 29:{type:"lift",place:"estate",z:4.6,width:1.65,height:2.15,tile:2,title:"LIFT ARRIVED",copy:"The doors open onto the machinery landing."},
+ 14:{type:"gate",place:"office",z:4.6,width:2.4,height:2.48,tile:4,title:"RECORDS SECURITY",copy:"The archive grille slides open."},
+ 26:{type:"gate",place:"lab",z:4.6,width:2.2,height:2.48,tile:6,title:"SERVICE ACCESS",copy:"The service security gate unlocks."}
+};
 const SHAPE_Z=[-5,1,5,8,12,17,23,32];
 function roomShape(id,z){
  let a=ROUTE_SHAPES[id]||ROUTE_SHAPES[(id*7+3)%ROUTE_SHAPES.length];
  let i=0;while(i<SHAPE_Z.length-2&&z>SHAPE_Z[i+1])i++;let t=Math.max(0,Math.min(1,(z-SHAPE_Z[i])/(SHAPE_Z[i+1]-SHAPE_Z[i])));
  let extra=id>=27?((id%3)-1)*.18:0;
- return {x:a.x[i]+(a.x[i+1]-a.x[i])*t+extra*Math.max(0,z-3)*.14,s:(a.s[i]+(a.s[i+1]-a.s[i])*t)*(id>=27?(.88+(id%4)*.035):1),h:a.h[i]+(a.h[i+1]-a.h[i])*t,limit:a.limit,weather:weatherFor(id)?.type||null};
+ let shape={x:a.x[i]+(a.x[i+1]-a.x[i])*t+extra*Math.max(0,z-3)*.14,s:(a.s[i]+(a.s[i+1]-a.s[i])*t)*(id>=27?(.88+(id%4)*.035):1),h:a.h[i]+(a.h[i+1]-a.h[i])*t,limit:a.limit,weather:weatherFor(id)?.type||null};
+ if(PORTALS[id]){let blend=Math.max(0,Math.min(1,(z-5.5)/5));shape.x*=blend;shape.s=1+(shape.s-1)*blend;shape.h=1+(shape.h-1)*blend}
+ return shape;
 }
 function appendExpansion(){
  const old=SCENES.slice();for(let v of ROOM_VARIANTS){let a=old[v.base];SCENES.push([a[0],a[1],v.name])}
+ SCENES[21][2]="Staff entrance and corridor";SCENES[29][2]="Lift car and machinery vestibule";SCENES[14][2]="Records security entrance";SCENES[26][2]="Service security entrance";
  const merge=[27,30,32,33,36,38,41],boss=[28,5,8,34,37,39,20],branchA=[2,29,23,11,14,16,26],branchB=[21,22,31,10,35,17,40],detours=[[42,43],[44,45],[46,47],[48,49],[50,51],[52,53],[54,55]];
  CHAPTERS.forEach((c,i)=>{
   c.merge={...c.merge,scene:merge[i],name:SCENES[merge[i]][2]};c.boss={...c.boss,scene:boss[i],name:SCENES[boss[i]][2]};
   c.branches.forEach((b,j)=>{b.scene=(j?branchB:branchA)[i];b.room=SCENES[b.scene][2];let d=detours[i][j];b.detour={scene:d,name:SCENES[d][2],enemies:[b.enemies[0],b.enemies[b.enemies.length-1]]};b.copy += " Then: "+b.detour.name+"."});
  });
- CHAPTERS[0].branches[1].copy="Pass the locked teachers’ offices and the textbook room.";CHAPTERS[1].branches[0].copy="Ride the old lift through its machinery landing.";CHAPTERS[2].branches[1].copy="Follow the exposed storm-water channel and picnic shelter.";CHAPTERS[4].branches[1].name="Through the server room";CHAPTERS[4].branches[1].copy="Follow the humming equipment through the staff pantry.";CHAPTERS[4].branches[1].risk="Shorter encounter · machinery blackout";
+ CHAPTERS[0].branches[1].name="Through the staff entrance gate";CHAPTERS[0].branches[1].copy="Cross the outdoor entrance to the staff annex, then search the textbook room.";
+ CHAPTERS[1].branches[0].copy="Ride inside the old lift up to the machinery vestibule.";
+ CHAPTERS[4].branches[0].name="Through the records security gate";CHAPTERS[4].branches[0].copy="Enter the secured archive and descend to the basement filing cage.";
+ CHAPTERS[6].branches[0].name="Through the service security gate";CHAPTERS[6].branches[0].copy="Enter the restricted utility corridor and freezer bank.";CHAPTERS[2].branches[1].copy="Follow the exposed storm-water channel and picnic shelter.";CHAPTERS[4].branches[1].name="Through the server room";CHAPTERS[4].branches[1].copy="Follow the humming equipment through the staff pantry.";CHAPTERS[4].branches[1].risk="Shorter encounter · machinery blackout";
  // Normal mode prioritises readability and reaction time. The spider is intentionally a fragile one-hit threat.
  for(let [id,d] of Object.entries(ENEMIES)){d.speed*=d.boss?.88:.72;if(id==="spider"){d.speed=.145;d.hp=1;d.fragile=true}else if(id==="wolf"){d.speed=.075;d.hp=5}if(d.behavior==="jerk")d.speed=Math.min(d.speed,.073)}
 }
@@ -130,7 +143,7 @@ const INCIDENTS={
  paper:{title:"VENTILATION SURGE",copy:"A failing fan scatters loose papers across the corridor.",duration:2.0},
  alarm:{title:"EMERGENCY POWER",copy:"An amber beacon clicks on.",duration:2.2}
 };
-const SCENE_EVENTS={0:"thunder",1:"blackout",2:"trolley",3:"lift",4:"paper",5:"blackout",6:"thunder",7:"trolley",8:"thunder",9:"blackout",10:"curtain",11:"trolley",12:"lift",13:"paper",14:"gate",15:"thunder",16:"blackout",17:"paper",18:"alarm",19:"blackout",20:"gate",21:"paper",22:"blackout",23:"trolley",24:"curtain",25:"blackout",26:"alarm",27:"paper",28:"blackout",29:"lift",30:"thunder",31:"thunder",32:"trolley",33:"curtain",34:"alarm",35:"blackout",36:"paper",37:"blackout",38:"paper",39:"blackout",40:"gate",41:"alarm",42:"trolley",43:"paper",44:"lift",45:"trolley",46:"trolley",47:"thunder",48:"gate",49:"curtain",50:"gate",51:"paper",52:"blackout",53:"paper",54:"alarm",55:"gate"};
+const SCENE_EVENTS={0:"thunder",1:"blackout",2:"trolley",3:"blackout",4:"paper",5:"blackout",6:"thunder",7:"trolley",8:"thunder",9:"blackout",10:"curtain",11:"trolley",12:"blackout",13:"paper",14:"alarm",15:"thunder",16:"blackout",17:"paper",18:"alarm",19:"blackout",20:"alarm",21:"paper",22:"blackout",23:"trolley",24:"curtain",25:"blackout",26:"alarm",27:"paper",28:"blackout",29:"blackout",30:"thunder",31:"thunder",32:"trolley",33:"curtain",34:"alarm",35:"blackout",36:"paper",37:"blackout",38:"paper",39:"blackout",40:"alarm",41:"alarm",42:"trolley",43:"paper",44:"blackout",45:"trolley",46:"trolley",47:"thunder",48:"alarm",49:"curtain",50:"alarm",51:"paper",52:"blackout",53:"paper",54:"alarm",55:"alarm"};
 const HARD_PUZZLES=[
  [
  {title:"Library return code",clue:"Four books are labelled 17, 23, 31, 41. The next label is made by continuing the pattern of differences. What number opens the drawer?",options:["49","53","55","51"],correct:1,success:"The differences increase by two: +6, +8, +10, +12. 53 opens the drawer."},
