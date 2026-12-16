@@ -9,7 +9,7 @@ progress.unlocked=clamp(Number(progress.unlocked)||1,1,7);progress.best=progress
 function availableChapters(){return reviewMode?7:progress.unlocked}
 function save(){progress.sound=sound;progress.music=music;try{localStorage.setItem("deadshift-v2-progress",JSON.stringify(progress))}catch{}}
 const assets={},sideCache={};for(const name of ["places1","places2","places3","enemies"]){let img=new Image();img.src="assets/"+name+".webp";assets[name]=img}
-let W=360,H=640,playW=W,clock=0,last=0,hudTime=0,aim=null,alive=true,mode="menu",game=null,scene=0,oldScene=0,rail=0,shake=0,flash=0,hurt=0,hitSign=null,particles=[],noticeId=0,toastId=0,dialogReturn=null;
+let W=360,H=640,playW=W,clock=0,last=0,hudTime=0,aim=null,alive=true,mode="menu",game=null,scene=0,oldScene=0,rail=0,shake=0,flash=0,hurt=0,hitSign=null,particles=[],noticeId=0,toastId=0,dialogReturn=null,dialogMood="reading";
 const NORMAL_WEAPONS=[{name:"SIDEARM",capacity:8,delay:.24,reload:1.22,damage:1.1},{name:"SHOTGUN",capacity:2,delay:.72,reload:1.75,damage:2.8}];
 const HARD_WEAPONS=[{name:"SMG",capacity:24,delay:.13,reload:2.05,damage:.85},{name:"KNIFE",capacity:0,delay:.42,reload:0,damage:3.6,blade:true}];let WEAPONS=NORMAL_WEAPONS,holding=false;const bests=()=>progress.difficulty==="hard"?progress.bestHard:progress.best;
 const roman=["I","II","III","IV","V","VI","VII"];
@@ -20,7 +20,7 @@ function toast(str){$("toast").textContent=str;show("toast");let id=++toastId;se
 function notice(str,sub="",ms=1500){$("screenNotice").innerHTML=str+(sub?"<small>"+sub+"</small>":"");show("screenNotice");let id=++noticeId;setTimeout(()=>{if(id===noticeId)show("screenNotice",false)},ms)}
 function btn(label,fn,kind="secondary",sub=""){const b=document.createElement("button");b.className=kind;b.innerHTML=label+(sub?"<small>"+sub+"</small>":"");b.addEventListener("click",()=>{audioStart();fn()});return b}
 function modal({kicker="",title="",body="",choices=[],foot=""},returnMode="menu"){
- holding=false;mode="dialog";dialogReturn=returnMode;const d=$("dialog");d.innerHTML=(kicker?'<p class="eyebrow">'+kicker+'</p>':"")+'<h2>'+title+'</h2>'+body;
+ holding=false;mode="dialog";dialogReturn=returnMode;dialogMood=kicker==="PAUSED"?"silent":"reading";const d=$("dialog");d.innerHTML=(kicker?'<p class="eyebrow">'+kicker+'</p>':"")+'<h2>'+title+'</h2>'+body;
  const list=document.createElement("div");list.className="choices";choices.forEach(c=>list.append(btn(...c)));d.append(list);if(foot){let p=document.createElement("p");p.className="subtle";p.textContent=foot;d.append(p)}
  show("modal");d.scrollTop=0;show("toast",false);show("screenNotice",false);
 }
@@ -61,9 +61,9 @@ function heal(){let g=game;if(mode!=="play"||!g||!g.med||g.hp>=100)return;g.med-
 function pause(){if(mode!=="play"||!game)return;modal({kicker:"PAUSED",title:"Take a breath.",body:"<p>The world will wait for now.</p>",choices:[["RESUME",closeModal,"primary"],["SFX "+(sound?"ON":"OFF")+" · TOGGLE",()=>{sound=!sound;save();closeModal();pause()}],["MUSIC "+(music?"ON":"OFF")+" · TOGGLE",()=>{music=!music;save();stopMusic();closeModal();pause()}],["RESTART CHAPTER",()=>startChapter(game.chapter)],["MAIN MENU",menu]]},"play")}
 function update(dt){
  clock+=dt;flash=Math.max(0,flash-dt);hurt=Math.max(0,hurt-dt);shake=Math.max(0,shake-dt*30);if(aim)aim.t-=dt;if(hitSign)hitSign.t-=dt;particles=particles.filter(p=>(p.t-=dt)>0);for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=120*dt}
- let g=game;if(mode==="dialog"&&g?.puzzleStarted){let el=$("puzzleClock");if(el)el.textContent=((Date.now()-g.puzzleStarted)/1000).toFixed(1)+"s"}if(mode!=="play"||!g){musicTick(mode==="menu"?"ambient":"silent",g?.chapter||0);return}
+ let g=game;if(mode==="dialog"&&g?.puzzleStarted){let el=$("puzzleClock");if(el)el.textContent=((Date.now()-g.puzzleStarted)/1000).toFixed(1)+"s"}if(mode!=="play"||!g){musicTick(mode==="menu"?"menu":mode==="dialog"?dialogMood:"silent",g?.chapter??(progress.unlocked-1));return}
  g.elapsed+=dt;if(roomShape(scene,8).weather==="rain"&&Math.floor((g.elapsed-dt)*.8)!==Math.floor(g.elapsed*.8))noise(1.15,.025,1250);g.fire=Math.max(0,g.fire-dt);g.invuln=Math.max(0,g.invuln-dt);if(g.reload>0){g.reload-=dt;if(g.reload<=0){g.reload=0;let i=g.weapon,n=Math.min(WEAPONS[i].capacity-g.mag[i],g.reserve[i]);g.mag[i]+=n;g.reserve[i]-=n;sfx("loaded")}}
- g.timer+=dt;musicTick(g.phase==="combat"?(g.stage===4?"boss":"combat"):"ambient",g.chapter);
+ g.timer+=dt;let boss=g.enemies.find(e=>e.def.boss&&!e.dead);musicTick(g.stage===4?"boss":g.phase==="combat"?"combat":"ambient",g.chapter,boss?1-boss.hp/boss.max:0);
  if(g.phase==="moving"){rail=clamp(g.timer/g.moveDuration,0,1);if(Math.floor((g.timer-dt)*2)!==Math.floor(g.timer*2))sfx("step");if(g.incident&&g.timer>1.7){let ev=g.incident;ev.elapsed=g.timer-1.7;if(!ev.fired){ev.fired=true;let def=INCIDENTS[ev.type];notice(def.title,def.copy,2200);sfx(ev.type)}}if(g.timer>=g.moveDuration){rail=1;g.phase="combat";g.timer=0;g.spawnTimer=.40;notice("CONTACT","",650)}}
  else if(g.phase==="combat"){
   if(g.hard&&g.weapon===0&&holding&&aim&&g.fire<=0&&g.reload<=0)shoot(aim.x,aim.y);g.spawnTimer-=dt;let active=g.enemies.filter(e=>!e.dead).length,cap=g.hard?(g.stage>=3?3:2):(g.stage>=2?2:1);
