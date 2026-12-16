@@ -23,8 +23,8 @@
 <meta name="twitter:description" content="Little chicks. Big decisions. Play Chick Shift, a chick-sorting arcade game about animal welfare in the egg industry.">
 <meta name="twitter:image" content="https://hiuwo.github.io/chick-shift/share-preview.jpg">
 <meta name="twitter:image:alt" content="Chick Shift — Little chicks. Big decisions.">
-<title>Chick Shift v0.3.3 · hiuwo</title>
-<link rel="stylesheet" href="./style.css?v=0.3.3">
+<title>Chick Shift v0.3.4 · hiuwo</title>
+<link rel="stylesheet" href="./style.css?v=0.3.4">
 </head>
 <body>
 <main id="machine" aria-label="Chick Shift game">
@@ -50,25 +50,25 @@
       <p class="tagline">Little chicks. Big decisions.</p>
       <button id="about-intro" class="awareness-link" type="button">A game about real-world chick culling. Learn why.</button>
       <div class="rules">
-        <div><b>01</b><span>Hold a chick to inspect; in mic mode, keep holding and blow into your mic.</span></div>
+        <div><b>01</b><span>For the full sorting-line experience, hold a chick and blow into your mic to reveal its sex and health.</span></div>
         <div><b>02</b><span>Healthy females go to <strong>Keep.</strong></span></div>
         <div><b>03</b><span>Males and unwell chicks go to <strong>Graduation.</strong></span></div>
       </div>
       <div class="best">PERSONAL BEST <strong id="intro-best">0</strong></div>
-      <button id="start" class="primary">START SHIFT <span>▶</span></button>
-      <button id="mic-start" class="secondary">Enable microphone &amp; start</button>
-      <p class="small">Drag with touch or mouse. Mic is optional.</p>
-      <p class="game-credit">v0.3.3 · Author: hiuwo</p>
+      <button id="mic-start" class="primary" type="button">START WITH MICROPHONE</button>
+      <button id="start" class="secondary" type="button">Play without microphone</button>
+      <p class="small">Drag with touch or mouse.</p>
+      <p class="game-credit">v0.3.4 · Author: hiuwo</p>
     </section>
     <section id="mic-guide" class="panel mic-guide-panel hidden" role="dialog" aria-modal="true" aria-labelledby="mic-guide-heading">
       <div class="panel-tag"><span class="led"></span> MICROPHONE ENABLED</div>
-      <h2 id="mic-guide-heading">How to blow</h2>
+      <h2 id="mic-guide-heading">Blow to inspect</h2>
       <div class="mic-guide-diagram" aria-hidden="true">
         <div class="mic-phone"><div class="mic-phone-screen">♪</div><span class="mic-phone-hole"></span></div>
         <div class="mic-arrow">↑</div><span class="mic-guide-label">BLOW HERE</span>
       </div>
-      <p>Keep your finger on a chick and gently blow towards your microphone — usually at the bottom of your phone.</p>
-      <p class="mic-guide-detail">Hold the chick until its feathers part and its sex and health appear. The microphone detects the sound of your blow.</p>
+      <p class="mic-guide-context">At real hatcheries, trained workers identify a chick’s sex from its feather pattern or by inspecting its vent (genital region). Blowing into the microphone parts the chick’s down and reveals a simplified sex marker, recreating the inspection step on the sorting line.</p>
+      <p>Keep your finger on a chick and gently blow towards your microphone — usually at the bottom of your phone. Hold until its feathers part and its sex and health are revealed.</p>
       <button id="mic-guide-continue" class="primary" type="button">GOT IT <span>▶</span></button>
       <button id="mic-guide-hold" class="secondary" type="button">Play without microphone</button>
     </section>
@@ -87,7 +87,7 @@
       <button id="restart" class="primary">ANOTHER SHIFT <span>▶</span></button>
       <button id="menu" class="secondary">Main menu</button>
       <button id="about-results" class="awareness-link" type="button">The real story behind this game</button>
-      <p class="game-credit">v0.3.3 · Author: hiuwo</p>
+      <p class="game-credit">v0.3.4 · Author: hiuwo</p>
     </section>
     <section id="about" class="panel about-panel hidden" aria-labelledby="about-heading">
       <div class="panel-tag">ANIMAL WELFARE</div>
@@ -97,13 +97,14 @@
         <p><strong>In the game, “Graduation” represents chick culling.</strong> It is not an endorsement of this practice.</p>
         <p>There is hope. Early <em>in-ovo</em> sexing can identify a chick’s sex before it hatches. We hope science and kinder farming practices will help reduce unnecessary suffering.</p>
         <a class="awareness-source" href="https://kb.rspca.org.au/categories/farmed-animals/poultry/layer-hens/what-happens-with-male-chicks-in-the-egg-industry" target="_blank" rel="noopener noreferrer">Learn more — RSPCA</a>
+        <a class="awareness-source" href="https://poultry.extension.org/articles/poultry-management/sexing-day-old-chicks/" target="_blank" rel="noopener noreferrer">How chicks are sexed — Poultry Extension</a>
       </div>
       <button id="about-back" class="primary" type="button">BACK</button>
-      <p class="game-credit">v0.3.3 · Author: hiuwo</p>
+      <p class="game-credit">v0.3.4 · Author: hiuwo</p>
     </section>
   </div>
 </main>
-<script type="module" src="./game.mjs?v=0.3.3"></script>
+<script type="module" src="./game.mjs?v=0.3.4"></script>
 </body>
 </html>
 

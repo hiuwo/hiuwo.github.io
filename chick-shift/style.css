@@ -27,3 +27,8 @@
 .mic-guide-label{font-size:2.8cqw;font-weight:1000;letter-spacing:.09em;color:#a86c26}
 .mic-guide-panel>p{line-height:1.4;margin:4% 0}
 .mic-guide-panel>p.mic-guide-detail{font-size:3.15cqw;color:#78806c;line-height:1.4}
+
+/* Preferred full-experience mode and compact tutorial explanation. */
+.mic-guide-panel>p.mic-guide-context{font-size:3.45cqw;line-height:1.4;background:#eee9d2;border:1px solid #ded5b7;border-radius:8px;padding:4%;text-align:left;color:#53694e}
+.mic-guide-panel .mic-guide-diagram{padding:1% 0 0}
+.awareness-copy .awareness-source+.awareness-source{display:block;margin-top:5%}

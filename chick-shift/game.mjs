@@ -62,12 +62,12 @@ async function openMic(){
     stream?.getTracks().forEach(t=>t.stop());context?.close().catch(()=>{});
     if(epoch===micEpoch){$('mic').textContent='MIC OFF';showToast('Microphone unavailable — hold instead','error',2400);}
     return false;
-  }finally{if(epoch===micEpoch){micPending=false;$('mic-start').disabled=false;$('mic-start').textContent='Enable microphone & start';}}
+  }finally{if(epoch===micEpoch){micPending=false;$('mic-start').disabled=false;$('mic-start').textContent='START WITH MICROPHONE';}}
 }
 function closeMic(){
   ++micEpoch;micPending=false;micEnabled=false;bgm.setVolume(.34);micStream?.getTracks().forEach(t=>t.stop());
   micContext?.close().catch(()=>{});micStream=null;micContext=null;analyser=null;samples=null;micBurst=0;
-  $('mic').classList.remove('active');$('mic').textContent='MIC OFF';$('mic-start').disabled=false;$('mic-start').textContent='Enable microphone & start';updateHud();
+  $('mic').classList.remove('active');$('mic').textContent='MIC OFF';$('mic-start').disabled=false;$('mic-start').textContent='START WITH MICROPHONE';updateHud();
 }
 function updateInspection(dt){
   const c=game.held;
