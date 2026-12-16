@@ -16,3 +16,14 @@
 .awareness-copy p{margin:0 0 .8em;}
 .awareness-copy strong{color:#375a40;}
 .awareness-source{display:inline-block;color:#3e6a43;font-weight:800;font-size:3.35cqw;text-decoration:underline;text-underline-offset:2px;}
+
+/* Microphone guide: shown before the belt moves, or during a timed-shift pause. */
+.mic-guide-panel h2{font-size:8.5cqw;margin:5% 0 3%;line-height:1}
+.mic-guide-diagram{display:flex;align-items:center;flex-direction:column;padding:4% 0 1%;gap:0}
+.mic-phone{position:relative;width:19cqw;height:30cqw;border:1.2cqw solid #45634f;border-radius:3.4cqw;background:#dbe8d4;box-shadow:0 .6cqw 0 #bdc9ac;padding:2cqw 1.4cqw 3.4cqw;display:grid;place-items:center}
+.mic-phone-screen{display:grid;place-items:center;width:100%;height:100%;border-radius:1.4cqw;background:#f8efce;color:#6d8c68;font-size:8cqw;font-weight:900}
+.mic-phone-hole{position:absolute;bottom:-.85cqw;left:50%;transform:translateX(-50%);width:2.4cqw;height:2.4cqw;background:#e8ab47;border:1px solid #f9edcd;border-radius:50%;box-shadow:0 0 0 .55cqw #f2ce8ba0}
+.mic-arrow{font-size:9cqw;line-height:1;font-weight:1000;color:#c58b2e;margin:0}
+.mic-guide-label{font-size:2.8cqw;font-weight:1000;letter-spacing:.09em;color:#a86c26}
+.mic-guide-panel>p{line-height:1.4;margin:4% 0}
+.mic-guide-panel>p.mic-guide-detail{font-size:3.15cqw;color:#78806c;line-height:1.4}

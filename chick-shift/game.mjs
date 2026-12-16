@@ -7,7 +7,7 @@ const canvas=$('scene'), root=$('machine'), game=new Game(), renderer=new Render
 let activePointer=null, lastFrame=performance.now(), toastTimer=null, toastPriority=0;
 let micEnabled=false, micStream=null, micContext=null, analyser=null, samples=null, micPending=false, micEpoch=0, ambient=.007, micBurst=0, micWarmup=0;
 let sound=true, sfxContext=null, record=0;
-let currentScreen='intro', aboutReturn='intro';
+let currentScreen='intro', aboutReturn='intro', micGuideReturn='intro';
 const bgm=new BackgroundMusic(new URL('./bgm.mp3?v=0.3.1',import.meta.url));
 try{record=Number(localStorage.getItem('chick-shift-highscore-v1')||0)||0;}catch{}
 $('intro-best').textContent=record;
@@ -17,12 +17,12 @@ function updateHud(){
   $('life-caption').textContent=game.hearts===0?'LAST CHANCE':game.hearts+' '+(game.hearts===1?'HEART':'HEARTS');
   $('life-caption').parentElement.classList.toggle('last',game.hearts===0);
   $('belt-label').textContent=game.status==='running'?'BELT ACTIVE':game.status==='paused'?'BELT PAUSED':'BELT READY';
-  $('control-hint').textContent=micEnabled?'Hold a chick & blow':'Hold a chick to inspect';
+  $('control-hint').textContent=micEnabled?'Hold & blow into mic':'Hold a chick to inspect';
 }
 function screen(which){
   currentScreen=which;
   $('overlay').classList.toggle('off',which==='play');
-  for(const id of ['intro','paused','results','about'])$(id).classList.toggle('hidden',id!==which);
+  for(const id of ['intro','paused','results','about','mic-guide'])$(id).classList.toggle('hidden',id!==which);
   if(which==='intro')$('intro-best').textContent=record;
 }
 function showToast(message,kind='',ms=1200){
@@ -91,9 +91,20 @@ function updateInspection(dt){
   if(c.inspected&&c.revealAge>=.25){
     if(!c.healthy){el.className='inspection visible unwell';el.innerHTML=(c.sex==='female'?'♀ FEMALE':'♂ MALE')+'<span class="smallstatus">UNWELL</span>';}
     else{el.className='inspection visible '+c.sex;el.innerHTML=(c.sex==='female'?'♀ FEMALE':'♂ MALE')+'<span class="smallstatus">HEALTHY</span>';}
-  }else if(c.inspected){el.className='inspection';}else{el.className='inspection visible';el.textContent=micEnabled?'Blow to inspect…':'Inspecting…';}
+  }else if(c.inspected){el.className='inspection';}else{el.className='inspection visible';el.textContent=micEnabled?'Blow towards mic…':'Inspecting…';}
 }
 function startGame(){clearToast();audioUnlock();game.start();bgm.reset();resumeBgm();activePointer=null;renderer.particles=[];renderer.basketAnimations={};renderer.flash=0;updateHud();screen('play');showToast('SHIFT STARTED','',1000);}
+function showMicGuide(from){
+  micGuideReturn=from;
+  if(from==='play'){game.pause();bgm.pause();activePointer=null;clearToast();processEvents();}
+  screen('mic-guide');$('mic-guide-continue').focus({preventScroll:true});
+}
+function finishMicGuide(useMic){
+  if(currentScreen!=='mic-guide')return;
+  if(!useMic)closeMic();
+  if(micGuideReturn==='intro')startGame();
+  else{game.resume();screen('play');audioUnlock();resumeBgm();updateHud();}
+}
 function processEvents(){
   for(const e of game.takeEvents()){
     renderer.emit(e);tone(e.type);
@@ -122,7 +133,9 @@ function cancelPointer(e){if(e.pointerId===activePointer){game.cancel();activePo
 canvas.addEventListener('pointercancel',cancelPointer);canvas.addEventListener('lostpointercapture',cancelPointer);
 function pauseGame(){if(game.status!=='running')return;game.pause();bgm.pause();activePointer=null;closeMic();clearToast();screen('paused');processEvents();}
 $('start').onclick=()=>{closeMic();startGame();};
-$('mic-start').onclick=async()=>{audioUnlock();const ok=await openMic();if(game.status!=='ready'||currentScreen!=='intro')return;startGame();if(!ok)showToast('Mic unavailable — hold to inspect','error',2400);};
+$('mic-start').onclick=async()=>{audioUnlock();const ok=await openMic();if(game.status!=='ready'||currentScreen!=='intro')return;if(ok&&micEnabled)showMicGuide('intro');else{startGame();showToast('Mic unavailable — hold to inspect','error',2400);}};
+$('mic-guide-continue').onclick=()=>finishMicGuide(true);
+$('mic-guide-hold').onclick=()=>finishMicGuide(false);
 $('pause').onclick=pauseGame;$('resume').onclick=()=>{game.resume();screen('play');audioUnlock();resumeBgm();updateHud();};
 $('end').onclick=()=>{game.end('You ended your shift.');processEvents();};
 $('restart').onclick=()=>startGame();
@@ -131,9 +144,9 @@ $('about-intro').onclick=()=>{if(micPending)closeMic();aboutReturn='intro';scree
 $('about-results').onclick=()=>{aboutReturn='results';screen('about');};
 $('about-back').onclick=()=>screen(aboutReturn);
 $('mute').onclick=()=>{sound=!sound;$('mute').textContent=sound?'♪':'×';$('mute').setAttribute('aria-label',sound?'Mute sound':'Enable sound');if(sound){audioUnlock();resumeBgm();}else bgm.pause();};
-$('mic').onclick=()=>{if(micEnabled||micPending)closeMic();else if(game.status==='running')openMic();};
-window.addEventListener('keydown',e=>{if(e.code==='Escape'){if(currentScreen==='about')screen(aboutReturn);else if(game.status==='running')pauseGame();else if(game.status==='paused')$('resume').click();}if(e.code==='Space'&&game.held){e.preventDefault();game.inspect();processEvents();}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&game.status==='running')pauseGame();});
+$('mic').onclick=async()=>{if(micEnabled||micPending)closeMic();else if(game.status==='running'){audioUnlock();const ok=await openMic();if(ok&&micEnabled&&game.status==='running'&&currentScreen==='play')showMicGuide('play');}};
+window.addEventListener('keydown',e=>{if(e.code==='Escape'){if(currentScreen==='mic-guide')finishMicGuide(false);else if(currentScreen==='about')screen(aboutReturn);else if(game.status==='running')pauseGame();else if(game.status==='paused')$('resume').click();}if(e.code==='Space'&&game.held){e.preventDefault();game.inspect();processEvents();}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(currentScreen==='mic-guide'){closeMic();screen(micGuideReturn==='intro'?'intro':'paused');}else if(game.status==='running')pauseGame();});
 function frame(now){
   const dt=Math.min(.05,Math.max(0,(now-lastFrame)/1000));lastFrame=now;
   game.advance(dt);updateInspection(dt);processEvents();
