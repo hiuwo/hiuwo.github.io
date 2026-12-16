@@ -12,3 +12,18 @@
 @media(max-height:650px) and (orientation:portrait){.menu-main{gap:11px;padding-top:3px}.menu-brand h1{font-size:clamp(62px,18vw,94px)}.tagline{margin-top:12px}.menu-top{padding-top:10px}.continue-box{padding-top:10px}.menu-actions button{min-height:43px;padding:10px 12px}}
 @media(max-height:500px) and (orientation:landscape){.menu-main{width:min(90%,720px);max-width:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center}.menu-brand{grid-row:span 2}.menu-brand h1{font-size:75px}.menu-top,.menu-foot{padding:5px 20px}.menu-main{padding:0 15px}.continue-box{padding:7px 0 0}.continue-box h2{font-size:17px}.continue-box p{font-size:12px}.menu-actions{gap:4px}.menu-actions button{min-height:33px;padding:5px 10px;font-size:11px}.tagline{font-size:12px}.eyebrow{font-size:8px}.hud-top{max-width:940px}.location strong{font-size:13px}.location #roomName{font-size:10px}.mapbar{margin-top:5px;margin-bottom:4px}.vitals{grid-template-columns:1fr 1fr;margin-bottom:5px;gap:10px}.actions{max-width:550px}.action{min-height:39px;flex-direction:row;gap:5px}.action span{font-size:15px}.action b{font-size:10px}.action small{display:none}#controls{padding:15px 15px 5px}#toast{bottom:100px}.dialog{max-width:680px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}#film{opacity:.22}}
+
+/* Low resolution 3D world, with crisp UI and touch controls layered above it. */
+#world3d{position:absolute;inset:0;width:100%;height:100%;z-index:0;image-rendering:pixelated;pointer-events:none}
+#game{position:absolute;inset:0;z-index:1;background:transparent}
+#film{z-index:2;opacity:.32}
+.region-label{font:inherit;letter-spacing:inherit;background:transparent;border:0;padding:5px 0 5px 8px;min-height:26px;white-space:nowrap;color:inherit}
+.region-label:hover:not(:disabled){color:#d6b58e;border:0}
+#toast{z-index:8}
+.menu-foot{align-items:center}
+/* Period-appropriate screen typography and hard-edged controls. */
+.menu-brand h1{font-family:Impact,"Arial Narrow",Arial,sans-serif;letter-spacing:-.055em;text-shadow:3px 3px #171d16,5px 5px #30382d}
+.menu-brand .tagline,.dialog .story{font-family:Georgia,"Times New Roman",serif}
+.menu-actions button,.action,.icon-btn,.dialog,.dialog .choices button{border-radius:0}
+#menu{background:linear-gradient(0deg,#070c0aee 0%,#080c0bd4 30%,#080c0b26 72%,#080c0b86 100%)}
+.hud-top,.vitals,.actions,.mapbar,.mission{filter:drop-shadow(1px 2px 0 #000)}
