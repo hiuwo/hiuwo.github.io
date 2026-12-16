@@ -1,12 +1,14 @@
 // Entry point: browser input, microphone, UI and the animation loop.
 import {Game,WIDTH,HEIGHT,BELT,chickX,basketAt} from './logic.mjs';
 import {Renderer} from './render.mjs';
+import {BackgroundMusic} from './bgm.mjs?v=0.3.1';
 const $=id=>document.getElementById(id);
 const canvas=$('scene'), root=$('machine'), game=new Game(), renderer=new Renderer(canvas);
 let activePointer=null, lastFrame=performance.now(), toastTimer=null, toastPriority=0;
 let micEnabled=false, micStream=null, micContext=null, analyser=null, samples=null, micPending=false, micEpoch=0, ambient=.007, micBurst=0, micWarmup=0;
 let sound=true, sfxContext=null, record=0;
 let currentScreen='intro', aboutReturn='intro';
+const bgm=new BackgroundMusic(new URL('./bgm.mp3?v=0.3.1',import.meta.url));
 try{record=Number(localStorage.getItem('chick-shift-highscore-v1')||0)||0;}catch{}
 $('intro-best').textContent=record;
 function updateHud(){
@@ -31,8 +33,9 @@ function showToast(message,kind='',ms=1200){
 }
 function clearToast(){clearTimeout(toastTimer);toastPriority=0;$('toast').className='toast';}
 function audioUnlock(){
-  if(!sound)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!sfxContext)sfxContext=new AC();if(sfxContext.state==='suspended')sfxContext.resume().catch(()=>{});}catch{}
+  if(!sound)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!sfxContext)sfxContext=new AC();if(sfxContext.state!=='running')sfxContext.resume().then(resumeBgm).catch(()=>{});bgm.prepare(sfxContext);}catch{}
 }
+function resumeBgm(){if(sound&&game.status==='running'&&sfxContext)bgm.play(sfxContext);}
 function tone(kind){
   if(!sound||!sfxContext||sfxContext.state!=='running')return;
   const now=sfxContext.currentTime;
@@ -53,7 +56,7 @@ async function openMic(){
     if(epoch!==micEpoch){stream.getTracks().forEach(t=>t.stop());context.close().catch(()=>{});return false;}
     micStream=stream;micContext=context;analyser=context.createAnalyser();analyser.fftSize=1024;
     context.createMediaStreamSource(stream).connect(analyser);samples=new Float32Array(analyser.fftSize);
-    micEnabled=true;ambient=.007;micWarmup=.65;micBurst=0;$('mic').classList.add('active');$('mic').textContent='MIC ON';updateHud();
+    micEnabled=true;bgm.setVolume(.10);ambient=.007;micWarmup=.65;micBurst=0;$('mic').classList.add('active');$('mic').textContent='MIC ON';updateHud();
     return true;
   }catch(err){
     stream?.getTracks().forEach(t=>t.stop());context?.close().catch(()=>{});
@@ -62,7 +65,7 @@ async function openMic(){
   }finally{if(epoch===micEpoch){micPending=false;$('mic-start').disabled=false;$('mic-start').textContent='Enable microphone & start';}}
 }
 function closeMic(){
-  ++micEpoch;micPending=false;micEnabled=false;micStream?.getTracks().forEach(t=>t.stop());
+  ++micEpoch;micPending=false;micEnabled=false;bgm.setVolume(.34);micStream?.getTracks().forEach(t=>t.stop());
   micContext?.close().catch(()=>{});micStream=null;micContext=null;analyser=null;samples=null;micBurst=0;
   $('mic').classList.remove('active');$('mic').textContent='MIC OFF';$('mic-start').disabled=false;$('mic-start').textContent='Enable microphone & start';updateHud();
 }
@@ -90,7 +93,7 @@ function updateInspection(dt){
     else{el.className='inspection visible '+c.sex;el.innerHTML=(c.sex==='female'?'♀ FEMALE':'♂ MALE')+'<span class="smallstatus">HEALTHY</span>';}
   }else if(c.inspected){el.className='inspection';}else{el.className='inspection visible';el.textContent=micEnabled?'Blow to inspect…':'Inspecting…';}
 }
-function startGame(){clearToast();audioUnlock();game.start();activePointer=null;renderer.particles=[];renderer.basketAnimations={};renderer.flash=0;updateHud();screen('play');showToast('SHIFT STARTED','',1000);}
+function startGame(){clearToast();audioUnlock();game.start();bgm.reset();resumeBgm();activePointer=null;renderer.particles=[];renderer.basketAnimations={};renderer.flash=0;updateHud();screen('play');showToast('SHIFT STARTED','',1000);}
 function processEvents(){
   for(const e of game.takeEvents()){
     renderer.emit(e);tone(e.type);
@@ -98,7 +101,7 @@ function processEvents(){
     if(e.type==='mistake')showToast(e.lastChance?'LAST CHANCE!':e.reason,'error',1500);
     if(e.type==='level')showToast('LEVEL '+e.level+' • BELT SPEED UP','level',1800);
     if(e.type==='over'){
-      activePointer=null;closeMic();clearToast();
+      bgm.reset();activePointer=null;closeMic();clearToast();
       const newRecord=game.score>record;if(newRecord){record=game.score;try{localStorage.setItem('chick-shift-highscore-v1',String(record));}catch{}}
       $('end-reason').textContent=e.reason;$('final-score').textContent=game.score;$('record').textContent=(newRecord?'NEW PERSONAL BEST: ':'PERSONAL BEST: ')+record;
       $('final-level').textContent=game.level;$('final-keep').textContent=game.totals.keep;$('final-grad').textContent=game.totals.graduate;screen('results');
@@ -108,26 +111,26 @@ function processEvents(){
 }
 function coords(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*WIDTH,y:(e.clientY-r.top)/r.height*HEIGHT};}
 canvas.addEventListener('pointerdown',e=>{
-  if(game.status!=='running'||activePointer!==null||e.button>0)return; e.preventDefault();audioUnlock();
+  if(game.status!=='running'||activePointer!==null||e.button>0)return; e.preventDefault();audioUnlock();resumeBgm();
   const p=coords(e);
   const candidate=game.chicks.filter(c=>Math.abs(chickX(c)-p.x)<36&&p.y>=c.y-58&&p.y<=c.y+17).sort((a,b)=>Math.hypot(chickX(a)-p.x,a.y-22-p.y)-Math.hypot(chickX(b)-p.x,b.y-22-p.y))[0];
   if(candidate&&game.pickup(candidate,p.x,p.y)){activePointer=e.pointerId;try{canvas.setPointerCapture(e.pointerId);}catch{}micBurst=0;processEvents();}
 });
 canvas.addEventListener('pointermove',e=>{if(e.pointerId===activePointer){const p=coords(e);game.move(Math.max(15,Math.min(WIDTH-15,p.x)),Math.max(100,Math.min(HEIGHT-8,p.y)));}});
-canvas.addEventListener('pointerup',e=>{if(e.pointerId===activePointer){const p=coords(e);game.release(p.x,p.y);activePointer=null;try{canvas.releasePointerCapture(e.pointerId);}catch{}processEvents();}});
+canvas.addEventListener('pointerup',e=>{if(game.status==='running'&&sound){audioUnlock();resumeBgm();}if(e.pointerId===activePointer){const p=coords(e);game.release(p.x,p.y);activePointer=null;try{canvas.releasePointerCapture(e.pointerId);}catch{}processEvents();}});
 function cancelPointer(e){if(e.pointerId===activePointer){game.cancel();activePointer=null;processEvents();}}
 canvas.addEventListener('pointercancel',cancelPointer);canvas.addEventListener('lostpointercapture',cancelPointer);
-function pauseGame(){if(game.status!=='running')return;game.pause();activePointer=null;closeMic();clearToast();screen('paused');processEvents();}
+function pauseGame(){if(game.status!=='running')return;game.pause();bgm.pause();activePointer=null;closeMic();clearToast();screen('paused');processEvents();}
 $('start').onclick=()=>{closeMic();startGame();};
 $('mic-start').onclick=async()=>{audioUnlock();const ok=await openMic();if(game.status!=='ready'||currentScreen!=='intro')return;startGame();if(!ok)showToast('Mic unavailable — hold to inspect','error',2400);};
-$('pause').onclick=pauseGame;$('resume').onclick=()=>{game.resume();screen('play');audioUnlock();updateHud();};
+$('pause').onclick=pauseGame;$('resume').onclick=()=>{game.resume();screen('play');audioUnlock();resumeBgm();updateHud();};
 $('end').onclick=()=>{game.end('You ended your shift.');processEvents();};
 $('restart').onclick=()=>startGame();
-$('menu').onclick=()=>{closeMic();game.reset();game.spawn(230);game.spawn(340);game.spawn(455);game.spawn(525);updateHud();screen('intro');};
+$('menu').onclick=()=>{bgm.reset();closeMic();game.reset();game.spawn(230);game.spawn(340);game.spawn(455);game.spawn(525);updateHud();screen('intro');};
 $('about-intro').onclick=()=>{if(micPending)closeMic();aboutReturn='intro';screen('about');};
 $('about-results').onclick=()=>{aboutReturn='results';screen('about');};
 $('about-back').onclick=()=>screen(aboutReturn);
-$('mute').onclick=()=>{sound=!sound;$('mute').textContent=sound?'♪':'×';$('mute').setAttribute('aria-label',sound?'Mute sound':'Enable sound');if(sound)audioUnlock();};
+$('mute').onclick=()=>{sound=!sound;$('mute').textContent=sound?'♪':'×';$('mute').setAttribute('aria-label',sound?'Mute sound':'Enable sound');if(sound){audioUnlock();resumeBgm();}else bgm.pause();};
 $('mic').onclick=()=>{if(micEnabled||micPending)closeMic();else if(game.status==='running')openMic();};
 window.addEventListener('keydown',e=>{if(e.code==='Escape'){if(currentScreen==='about')screen(aboutReturn);else if(game.status==='running')pauseGame();else if(game.status==='paused')$('resume').click();}if(e.code==='Space'&&game.held){e.preventDefault();game.inspect();processEvents();}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&game.status==='running')pauseGame();});
@@ -141,3 +144,4 @@ function frame(now){
 // A small populated title-screen diorama, independent of active gameplay.
 game.spawn(230);game.spawn(340);game.spawn(455);game.spawn(525);
 screen('intro');updateHud();requestAnimationFrame(frame);
+
