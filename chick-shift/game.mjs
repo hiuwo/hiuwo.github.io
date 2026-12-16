@@ -7,6 +7,7 @@ const canvas=$('scene'), root=$('machine'), game=new Game(), renderer=new Render
 let activePointer=null, lastFrame=performance.now(), toastTimer=null, toastPriority=0;
 let micEnabled=false, micStream=null, micContext=null, analyser=null, samples=null, micPending=false, micEpoch=0, ambient=.007, micBurst=0, micWarmup=0;
 let sound=true, sfxContext=null, record=0;
+let shiftMicModes=new Set();
 let currentScreen='intro', aboutReturn='intro', micGuideReturn='intro';
 const bgm=new BackgroundMusic(new URL('./bgm.mp3?v=0.3.1',import.meta.url));
 try{record=Number(localStorage.getItem('chick-shift-highscore-v1')||0)||0;}catch{}
@@ -95,7 +96,7 @@ function updateInspection(dt){
     if(el.innerHTML!==markup)el.innerHTML=markup;
   }else if(c.inspected){el.className='inspection';}else{el.className='inspection visible';el.textContent=micEnabled?'Blow towards mic…':'Inspecting…';}
 }
-function startGame(){clearToast();audioUnlock();game.start();bgm.reset();resumeBgm();activePointer=null;renderer.particles=[];renderer.basketAnimations={};renderer.flash=0;updateHud();screen('play');showToast('SHIFT STARTED','',1000);}
+function startGame(){clearToast();audioUnlock();game.start();shiftMicModes=new Set([micEnabled?'on':'off']);bgm.reset();resumeBgm();activePointer=null;renderer.particles=[];renderer.basketAnimations={};renderer.flash=0;updateHud();screen('play');showToast('SHIFT STARTED','',1000);}
 function showMicGuide(from){
   micGuideReturn=from;
   if(from==='play'){game.pause();bgm.pause();activePointer=null;clearToast();processEvents();}
@@ -114,6 +115,9 @@ function processEvents(){
     if(e.type==='mistake')showToast(e.lastChance?'LAST CHANCE!':e.reason,'error',1500);
     if(e.type==='level')showToast('LEVEL '+e.level+' • BELT SPEED UP','level',1800);
     if(e.type==='over'){
+      const mode=shiftMicModes.size>1?'mixed':shiftMicModes.has('on')?'on':'off';
+      $('final-mic-mode').textContent=mode==='mixed'?'MIC ON / OFF':mode==='on'?'MIC ON':'MIC OFF';
+      $('final-mic-mode').dataset.mode=mode;
       bgm.reset();activePointer=null;closeMic();clearToast();
       const newRecord=game.score>record;if(newRecord){record=game.score;try{localStorage.setItem('chick-shift-highscore-v1',String(record));}catch{}}
       $('end-reason').textContent=e.reason;$('final-score').textContent=game.score;$('record').textContent=(newRecord?'NEW PERSONAL BEST: ':'PERSONAL BEST: ')+record;
@@ -151,6 +155,7 @@ window.addEventListener('keydown',e=>{if(e.code==='Escape'){if(currentScreen==='
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(currentScreen==='mic-guide'){closeMic();screen(micGuideReturn==='intro'?'intro':'paused');}else if(game.status==='running')pauseGame();});
 function frame(now){
   const dt=Math.min(.05,Math.max(0,(now-lastFrame)/1000));lastFrame=now;
+  if(game.status==='running')shiftMicModes.add(micEnabled?'on':'off');
   game.advance(dt);updateInspection(dt);processEvents();
   const hover=game.held?basketAt(game.held.dragX,game.held.dragY):null;
   renderer.draw(game,dt,hover,micEnabled?'mic':'hold');
