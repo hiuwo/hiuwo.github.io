@@ -1,6 +1,6 @@
 // Entry point: browser input, microphone, UI and the animation loop.
 import {Game,WIDTH,HEIGHT,BELT,chickX,basketAt} from './logic.mjs';
-import {Renderer} from './render.mjs';
+import {Renderer} from './render.mjs?v=0.3.5';
 import {BackgroundMusic} from './bgm.mjs?v=0.3.1';
 const $=id=>document.getElementById(id);
 const canvas=$('scene'), root=$('machine'), game=new Game(), renderer=new Renderer(canvas);
@@ -89,8 +89,10 @@ function updateInspection(dt){
   el.style.left=(Math.max(62,Math.min(WIDTH-62,c.dragX))/WIDTH*100)+'%';
   el.style.top=(Math.max(125,c.dragY-62)/HEIGHT*100)+'%';
   if(c.inspected&&c.revealAge>=.25){
-    if(!c.healthy){el.className='inspection visible unwell';el.innerHTML=(c.sex==='female'?'♀ FEMALE':'♂ MALE')+'<span class="smallstatus">UNWELL</span>';}
-    else{el.className='inspection visible '+c.sex;el.innerHTML=(c.sex==='female'?'♀ FEMALE':'♂ MALE')+'<span class="smallstatus">HEALTHY</span>';}
+    el.className='inspection visible '+(c.healthy?c.sex:'unwell');
+    const sex=c.sex==='female'?'female':'male', label=sex.toUpperCase(), health=c.healthy?'HEALTHY':'UNWELL';
+    const markup='<span class="inspection-sex"><span class="sex-symbol sex-symbol-'+sex+'" aria-hidden="true"></span><span>'+label+'</span></span><span class="smallstatus">'+health+'</span>';
+    if(el.innerHTML!==markup)el.innerHTML=markup;
   }else if(c.inspected){el.className='inspection';}else{el.className='inspection visible';el.textContent=micEnabled?'Blow towards mic…':'Inspecting…';}
 }
 function startGame(){clearToast();audioUnlock();game.start();bgm.reset();resumeBgm();activePointer=null;renderer.particles=[];renderer.basketAnimations={};renderer.flash=0;updateHud();screen('play');showToast('SHIFT STARTED','',1000);}

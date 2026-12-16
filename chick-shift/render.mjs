@@ -9,6 +9,22 @@ function rect(ctx,x,y,w,h,fill,r=0,stroke=null){ctx.beginPath();ctx.roundRect(x,
 function ellipse(ctx,x,y,rx,ry,fill,angle=0){ctx.beginPath();ctx.ellipse(x,y,rx,ry,angle,0,TAU);ctx.fillStyle=fill;ctx.fill();}
 function line(ctx,x1,y1,x2,y2,color,w=1){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke();}
 function text(ctx,t,x,y,size,color,align='center',weight=800){ctx.font=weight+' '+size+'px Trebuchet MS, system-ui, sans-serif';ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillStyle=color;ctx.fillText(t,x,y);}
+
+function drawSexSymbol(ctx,sex,x,y,size,color){
+  ctx.save();ctx.translate(x-size/2,y-size/2);ctx.scale(size/24,size/24);
+  ctx.strokeStyle=color;ctx.lineWidth=2.8;ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.beginPath();
+  if(sex==='female'){
+    ctx.arc(12,7.2,5.45,0,TAU);
+    ctx.moveTo(12,12.65);ctx.lineTo(12,22);
+    ctx.moveTo(8,17.5);ctx.lineTo(16,17.5);
+  }else{
+    ctx.arc(7.2,16.8,5.45,0,TAU);
+    ctx.moveTo(11.05,12.95);ctx.lineTo(21.4,2.6);
+    ctx.moveTo(14.7,2.6);ctx.lineTo(21.4,2.6);ctx.lineTo(21.4,9.3);
+  }
+  ctx.stroke();ctx.restore();
+}
 function shadow(ctx,x,y,rx,ry,alpha=.18){ellipse(ctx,x,y,rx,ry,'rgba(40,48,31,'+alpha+')');}
 function screw(ctx,x,y,r=2.5){ellipse(ctx,x,y,r,r,'#677a66');line(ctx,x-r*.65,y+r*.27,x+r*.65,y-r*.27,'#bac7ad',.8);}
 function crate(ctx,x,y,w,h,base='#b7a37d'){
@@ -157,7 +173,7 @@ export function drawChick(ctx,x,y,s,c,clock,lift=false,small=false){
     const reveal=Math.min(1,age/.26);
     ctx.save();ctx.globalAlpha=reveal;const colour=c.sex==='female'?'#c6688b':'#4b82a4';
     ellipse(ctx,0,-5,7.6,7.4,'#fff5d7');ellipse(ctx,0,-5,6.3,6.2,colour);
-    text(ctx,c.sex==='female'?'♀':'♂',0,-5.1,10.6,'#fff9e8','center',1000);
+    drawSexSymbol(ctx,c.sex,0,-5.1,10.6,'#fff9e8');
     ctx.restore();
   }
   // Individual feather panels move outwards and fold back against the belly.
@@ -261,7 +277,7 @@ export class Renderer{
     for(const c of chicks){
       const x=chickX(c),s=.75+(c.y-BELT.top)*.0008;
       drawChick(ctx,x,c.y,s,c,this.clock);
-      if(c.inspected&&c.revealAge>.25){const badge=c.healthy?(c.sex==='female'?'♀':'♂'):'!';rect(ctx,x-10,c.y-53*s,20,16,'#f8efd3',5,'#9ba989');text(ctx,badge,x,c.y-53*s+8,13,c.healthy?(c.sex==='female'?'#a55c78':'#527d92'):'#a16b39');}
+      if(c.inspected&&c.revealAge>.25){rect(ctx,x-10,c.y-53*s,20,16,'#f8efd3',5,'#9ba989');if(c.healthy)drawSexSymbol(ctx,c.sex,x,c.y-53*s+8,11.5,c.sex==='female'?'#a55c78':'#527d92');else text(ctx,'!',x,c.y-53*s+8,13,'#a16b39');}
     }
     for(const b of BASKETS){const anim=this.basketAnimations[b.id]||0;if(game.status==='running')this.basketAnimations[b.id]=Math.max(0,anim-dt);basket(ctx,b,game.baskets[b.id],hover===b.id,anim,this.clock);}
     if(game.held){const c=game.held;const s=1.25;drawChick(ctx,c.dragX,c.dragY,s,c,this.clock,true);if(!c.inspected&&pointerMode==='hold'){
