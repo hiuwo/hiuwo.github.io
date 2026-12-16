@@ -6,6 +6,7 @@ const canvas=$('scene'), root=$('machine'), game=new Game(), renderer=new Render
 let activePointer=null, lastFrame=performance.now(), toastTimer=null, toastPriority=0;
 let micEnabled=false, micStream=null, micContext=null, analyser=null, samples=null, micPending=false, micEpoch=0, ambient=.007, micBurst=0, micWarmup=0;
 let sound=true, sfxContext=null, record=0;
+let currentScreen='intro', aboutReturn='intro';
 try{record=Number(localStorage.getItem('chick-shift-highscore-v1')||0)||0;}catch{}
 $('intro-best').textContent=record;
 function updateHud(){
@@ -17,8 +18,9 @@ function updateHud(){
   $('control-hint').textContent=micEnabled?'Hold a chick & blow':'Hold a chick to inspect';
 }
 function screen(which){
+  currentScreen=which;
   $('overlay').classList.toggle('off',which==='play');
-  for(const id of ['intro','paused','results'])$(id).classList.toggle('hidden',id!==which);
+  for(const id of ['intro','paused','results','about'])$(id).classList.toggle('hidden',id!==which);
   if(which==='intro')$('intro-best').textContent=record;
 }
 function showToast(message,kind='',ms=1200){
@@ -117,14 +119,17 @@ function cancelPointer(e){if(e.pointerId===activePointer){game.cancel();activePo
 canvas.addEventListener('pointercancel',cancelPointer);canvas.addEventListener('lostpointercapture',cancelPointer);
 function pauseGame(){if(game.status!=='running')return;game.pause();activePointer=null;closeMic();clearToast();screen('paused');processEvents();}
 $('start').onclick=()=>{closeMic();startGame();};
-$('mic-start').onclick=async()=>{audioUnlock();const ok=await openMic();if(game.status!=='ready')return;startGame();if(!ok)showToast('Mic unavailable — hold to inspect','error',2400);};
+$('mic-start').onclick=async()=>{audioUnlock();const ok=await openMic();if(game.status!=='ready'||currentScreen!=='intro')return;startGame();if(!ok)showToast('Mic unavailable — hold to inspect','error',2400);};
 $('pause').onclick=pauseGame;$('resume').onclick=()=>{game.resume();screen('play');audioUnlock();updateHud();};
 $('end').onclick=()=>{game.end('You ended your shift.');processEvents();};
 $('restart').onclick=()=>startGame();
 $('menu').onclick=()=>{closeMic();game.reset();game.spawn(230);game.spawn(340);game.spawn(455);game.spawn(525);updateHud();screen('intro');};
+$('about-intro').onclick=()=>{if(micPending)closeMic();aboutReturn='intro';screen('about');};
+$('about-results').onclick=()=>{aboutReturn='results';screen('about');};
+$('about-back').onclick=()=>screen(aboutReturn);
 $('mute').onclick=()=>{sound=!sound;$('mute').textContent=sound?'♪':'×';$('mute').setAttribute('aria-label',sound?'Mute sound':'Enable sound');if(sound)audioUnlock();};
 $('mic').onclick=()=>{if(micEnabled||micPending)closeMic();else if(game.status==='running')openMic();};
-window.addEventListener('keydown',e=>{if(e.code==='Escape'){if(game.status==='running')pauseGame();else if(game.status==='paused')$('resume').click();}if(e.code==='Space'&&game.held){e.preventDefault();game.inspect();processEvents();}});
+window.addEventListener('keydown',e=>{if(e.code==='Escape'){if(currentScreen==='about')screen(aboutReturn);else if(game.status==='running')pauseGame();else if(game.status==='paused')$('resume').click();}if(e.code==='Space'&&game.held){e.preventDefault();game.inspect();processEvents();}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&game.status==='running')pauseGame();});
 function frame(now){
   const dt=Math.min(.05,Math.max(0,(now-lastFrame)/1000));lastFrame=now;

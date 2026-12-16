@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#253d37">
-<meta name="description" content="A tiny chick-sorting arcade game.">
-<title>Chick Shift</title>
-<link rel="stylesheet" href="./style.css">
+<meta name="description" content="A chick-sorting arcade game raising awareness of male chick culling in egg production.">
+<meta name="author" content="hiuwo">
+<title>Chick Shift v0.3 · hiuwo</title>
+<link rel="stylesheet" href="./style.css?v=0.3">
 </head>
 <body>
 <main id="machine" aria-label="Chick Shift game">
@@ -30,6 +31,7 @@
       <div class="panel-tag"><span class="led"></span> HATCHERY • SORTING STATION</div>
       <div class="brand"><span>CHICK</span><br><span>SHIFT</span><i>✦</i></div>
       <p class="tagline">Little chicks. Big decisions.</p>
+      <button id="about-intro" class="awareness-link" type="button">A game about real-world chick culling. Learn why.</button>
       <div class="rules">
         <div><b>01</b><span>Hold a chick to part its feathers; blow if using the mic.</span></div>
         <div><b>02</b><span>Healthy females go to <strong>Keep.</strong></span></div>
@@ -39,6 +41,7 @@
       <button id="start" class="primary">START SHIFT <span>▶</span></button>
       <button id="mic-start" class="secondary">Enable microphone &amp; start</button>
       <p class="small">Drag with touch or mouse. Mic is optional.</p>
+      <p class="game-credit">v0.3 · Author: hiuwo</p>
     </section>
     <section id="paused" class="panel hidden">
       <div class="panel-tag">SHIFT ON HOLD</div>
@@ -54,9 +57,23 @@
       <div class="stats"><div><span>LEVEL</span><b id="final-level">1</b></div><div><span>KEEP</span><b id="final-keep">0</b></div><div><span>GRADUATION</span><b id="final-grad">0</b></div></div>
       <button id="restart" class="primary">ANOTHER SHIFT <span>▶</span></button>
       <button id="menu" class="secondary">Main menu</button>
+      <button id="about-results" class="awareness-link" type="button">The real story behind this game</button>
+      <p class="game-credit">v0.3 · Author: hiuwo</p>
+    </section>
+    <section id="about" class="panel about-panel hidden" aria-labelledby="about-heading">
+      <div class="panel-tag">ANIMAL WELFARE</div>
+      <h2 id="about-heading">Why this game exists</h2>
+      <div class="awareness-copy">
+        <p>This game raises awareness of a troubling reality in the egg industry. Healthy female chicks are kept to become laying hens. Male chicks cannot lay eggs and are less economical to raise for meat than meat-bred chickens, so many are killed shortly after hatching.</p>
+        <p><strong>In the game, “Graduation” represents chick culling.</strong> It is not an endorsement of this practice.</p>
+        <p>There is hope. Early <em>in-ovo</em> sexing can identify a chick’s sex before it hatches. We hope science and kinder farming practices will help reduce unnecessary suffering.</p>
+        <a class="awareness-source" href="https://kb.rspca.org.au/categories/farmed-animals/poultry/layer-hens/what-happens-with-male-chicks-in-the-egg-industry" target="_blank" rel="noopener noreferrer">Learn more — RSPCA</a>
+      </div>
+      <button id="about-back" class="primary" type="button">BACK</button>
+      <p class="game-credit">v0.3 · Author: hiuwo</p>
     </section>
   </div>
 </main>
-<script type="module" src="./game.mjs"></script>
+<script type="module" src="./game.mjs?v=0.3"></script>
 </body>
 </html>
