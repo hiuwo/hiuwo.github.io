@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#0c1110"><meta name="description" content="A psychological horror rail shooter set in familiar Hong Kong places. Seven chapters, seven impossible errands. Painted retro horror with dynamic ambush routes."><title>DEAD SHIFT RED — The longer way home</title><meta property="og:title" content="DEAD SHIFT RED"><meta property="og:description" content="Seven impossible errands. An original Hong Kong psychological horror rail shooter."><meta property="og:image" content="https://hiuwo.github.io/dead-shift-red/share-preview.jpg"><link rel="stylesheet" href="style.css?v=red1"></head>
+<body>
+<main id="gameShell">
+<canvas id="world3d" aria-hidden="true"></canvas>
+<canvas id="game" aria-label="First-person game view. Tap or click to shoot, target glowing supplies to collect." tabindex="0"></canvas>
+<div id="film" aria-hidden="true"></div>
+<div id="hud" class="hidden">
+  <div class="hud-top">
+    <div class="location"><span id="chapterNum" class="micro">CHAPTER I</span><strong id="chapterName">PRIMARY SCHOOL</strong><span id="roomName">Covered walkway</span></div>
+    <div class="scorebox"><span class="micro">SCORE</span><strong id="score">000000</strong><span id="combo" class="muted">COMBO ×0</span></div>
+    <button id="pauseBtn" aria-label="Pause" class="icon-btn pause-btn"><span>Ⅱ</span></button>
+  </div>
+  <div class="mapbar" id="mapbar" aria-label="Chapter route"></div>
+  <div class="mission"><span class="mission-mark"></span><span id="objective">Deliver the books.</span></div>
+  <div id="bossBar" class="boss-bar hidden"><span id="bossLabel">UNKNOWN ENTITY</span><div><i id="bossFill"></i></div></div>
+</div>
+<div id="toast" class="hidden" role="status"></div>
+<div id="screenNotice" class="hidden"></div>
+<div id="controls" class="hidden">
+ <div class="vitals">
+   <div class="hp-read"><span class="micro">VITALS</span><div class="health-track"><i id="healthBar"></i></div><b id="health">100%</b></div>
+   <div class="ammo-read"><span class="micro" id="weaponName">SIDEARM</span><div id="ammo">08 <small>/ 26</small></div></div>
+ </div>
+ <div class="actions">
+   <button class="action" id="healBtn" aria-label="Use medkit"><span>✚</span><b>MEDKIT <i id="medCount">1</i></b><small>H</small></button>
+   <button class="action" id="weaponBtn" aria-label="Switch weapon"><span>↔</span><b id="nextWeapon">SHOTGUN</b><small>1 / 2</small></button>
+   <button class="action hidden" id="quickBtn" aria-label="Quick reload"><span>⚡</span><b>QUICK <i id="quickCount">0</i></b><small>Q</small></button><button class="action reload" id="reloadBtn" aria-label="Reload"><span>↻</span><b>RELOAD</b><small id="reloadTime">R</small></button>
+ </div>
+</div>
+<section id="menu" class="screen">
+  <div class="menu-top"><a href="../games/" class="back-link">GAME LIBRARY</a><div class="settings-mini"><button id="soundBtn" aria-label="Toggle sound effects">SFX ON</button><button id="musicBtn" aria-label="Toggle music">MUSIC ON</button></div></div>
+  <div class="menu-main">
+    <div class="menu-brand"><p class="eyebrow">SEVEN IMPOSSIBLE ERRANDS</p><h1>DEAD<br><span>SHIFT</span><em>RED</em></h1><p class="tagline">I remember being somewhere else.</p></div>
+    <div class="continue-box"><span id="continueNum" class="micro">CHAPTER I</span><h2 id="continueName">Primary School</h2><p id="continueQuote">“The teacher told me to take these books to the staffroom.”</p></div>
+    <div class="difficulty-wrap"><div class="difficulty"><button id="normalBtn">NORMAL</button><button id="hardBtn">HARD</button></div><div id="difficultyNote" class="difficulty-note"></div></div><div class="menu-actions"><button id="continueBtn" class="primary">BEGIN CHAPTER</button><button id="chaptersBtn" class="secondary">SELECT CHAPTER <span id="unlockedCount">1 UNLOCKED</span></button><button id="helpBtn" class="tertiary">CONTROLS &amp; SURVIVAL</button></div>
+  </div>
+  <div class="menu-foot"><span>RED EDITION · V0.1</span><button id="credit" class="region-label" aria-label="Made by hiuwo">made by hiuwo</button></div>
+</section>
+<section id="modal" class="screen hidden"><div id="dialog" class="dialog" role="dialog" aria-modal="true"></div></section>
+</main>
+<script src="chapters.js?v=4"></script><script src="expansion.js?v=5.3"></script><script src="red.js?v=1"></script><script src="audio.js?v=red1"></script><script src="world3d.js?v=red1"></script><script src="game.js?v=red1"></script>
+</body></html>
