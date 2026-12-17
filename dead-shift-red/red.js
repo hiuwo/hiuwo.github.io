@@ -1,12 +1,18 @@
 /* DEAD SHIFT RED — continuous rail topology, traversal and sparse ambush choreography. */
 const RED_STOPS=[6.7,21.8,37.6,53.4],RED_LENGTH=67;
-const RED_LADDERS=new Set([2,17,22,40,44,54]);
-const RED_DROPS=new Set([31,42,50,55]);
+// Vertical circulation is explicit: public stairs, service ladder, basement access and a sloping outdoor channel.
+const RED_STAIRS_UP=new Set([2,17,22,40,54]),RED_STAIRS_DOWN=new Set([42,50]);
+const RED_LADDERS=new Set([44]),RED_DROPS=new Set([55]),RED_RAMPS=new Set([31]);
+const redVertical=id=>RED_STAIRS_UP.has(id)||RED_STAIRS_DOWN.has(id)||RED_LADDERS.has(id)||RED_DROPS.has(id)||RED_RAMPS.has(id);
+const redStair=id=>RED_STAIRS_UP.has(id)||RED_STAIRS_DOWN.has(id);
+const RED_FLIGHT_START=27.6,RED_FLIGHT_END=33.0,RED_FLIGHT_STEPS=16;
 const RED_STEAM=new Set([3,12,18,19,26,29,35,41,46,48,54,55]);
 const RED_SCREAMS=new Set([0,1,5,6,7,9,10,11,23,24,27,28,32,33,34,37,38,39,43,45,49,52,53]);
 const redClamp=(x)=>Math.max(0,Math.min(1,x)),redEase=x=>{x=redClamp(x);return x*x*(3-2*x)},redLerp=(a,b,t)=>a+(b-a)*t;
 function redTransit(id,leg){
+ if(leg===2&&redStair(id))return "stairs";
  if(leg===2&&RED_LADDERS.has(id))return "ladder";
+ if(leg===2&&RED_RAMPS.has(id))return "ramp";
  if(leg===2&&RED_DROPS.has(id))return "drop";
  if(leg===3&&RED_STEAM.has(id))return "steam";
  if(leg===1&&RED_SCREAMS.has(id))return "scream";
@@ -29,10 +35,14 @@ function redPlan(id){
  else if(kind==="mixed")t=[turn(16.1,d*Math.PI/2,0,true),turn(31.4,-d*1.09,6.8),turn(47.2,d*.62,4.2)];
  else t=[turn(15.7,d*.62,4.1),turn(31.0,-d*1.27,5.3),turn(46.8,d*.83,4.8)];
  // Height changes must not coincide with a hard wall corner.
- if(RED_LADDERS.has(id)||RED_DROPS.has(id))t[1]=turn(32.0,-d*.75,5.2);
+ if(redVertical(id))t[1]=turn(35.0,-d*.65,3.2);
  t=t.filter(q=>q.ang!==0);let plan={kind,turns:t};RED_PLAN_CACHE.set(id,plan);return plan;
 }
-function redHeight(id,s){return (RED_LADDERS.has(id)?2.5:RED_DROPS.has(id)?-2.65:0)*redEase((s-28.4)/4.8)}
+function redHeight(id,s){
+ if(redStair(id))return (RED_STAIRS_UP.has(id)?2.72:-2.72)*redClamp((s-RED_FLIGHT_START)/(RED_FLIGHT_END-RED_FLIGHT_START));
+ if(RED_LADDERS.has(id)||RED_DROPS.has(id))return (RED_LADDERS.has(id)?2.65:-2.65)*redEase((s-29.6)/1.6);
+ if(RED_RAMPS.has(id))return -1.25*redEase((s-27.6)/7.0);return 0
+}
 function redHeading(id,s,forCamera=false){
  let a=0;for(let t of redPlan(id).turns){if(t.sharp){a+=t.ang*(forCamera?redEase((s-t.s+1.4)/2.8):s>=t.s?1:0)}
  else a+=t.ang*redEase((s-t.s+t.length/2)/t.length)}return a;
@@ -47,10 +57,11 @@ function redRail(id,s){
 }
 function redProfile(id,s,r){
  let sh=roomShape(id,s<=31?s:5+(s-31)%26),plan=redPlan(id),out=RED_CURVED.has(id);
- let breadth=r.out?Math.min(r.w,out?8.5:5.9):Math.min(r.w,3.55+(id%5)*.40);
+ let breadth=r.out?Math.min(r.w,out?8.5:5.9):Math.min(r.w,2.75+(id%5)*.35);
  const pocket=(c,w)=>Math.max(0,1-Math.abs(s-c)/w);
  let target=breadth*(.74+.24*sh.s)+(RED_WIDE.has(id)?3.0:1.1)*pocket(21.5,4.8)+(RED_WIDE.has(id)?3.6:1.65)*pocket(53.7,5.0);
  if(out)target+=1.8*pocket(37,8);
+ if(redVertical(id)){let tunnel=RED_LADDERS.has(id)||RED_DROPS.has(id)?1.72:2.10;let b=redEase((s-25.3)/2.0)*(1-redEase((s-33.2)/2.1));target=redLerp(target,tunnel,b)}
  // Wider rooms and short narrow throats, not uniform tubes.
  for(let t of plan.turns)if(!t.sharp&&t.length<6.0)target*=1-.24*pocket(t.s,t.length*.62);
  let mix=PORTALS[id]?redEase((s-5.5)/4.1):1,w=redLerp(1,target/r.w,mix);
@@ -75,7 +86,15 @@ function redSites(id,wave){
 function redSite(id,wave,index){return redSites(id,wave)[Math.min(1,index)]}
 function redAllSites(id){return RED_STOPS.flatMap((_,w)=>redSites(id,w))}
 function redEmergence(e){return redEase(redClamp(e.age/(e.entry?.kind==="hatch"?1.18:.86)))}
-function redTravel(g,t){if(!g)return RED_STOPS[0];if(!g.entryMove)return redLerp(g.fromS,g.toS,redEase(t));
+function redTravel(g,t){if(!g)return RED_STOPS[0];if(!g.entryMove){
+ if(!g.leaving&&["ladder","drop","stairs","ramp"].includes(g.transit)){
+  let a=g.transit==="ladder"||g.transit==="drop"?29.55:RED_FLIGHT_START,b=g.transit==="ladder"||g.transit==="drop"?31.25:g.transit==="ramp"?34.6:RED_FLIGHT_END,mid=g.transit==="drop"?.59:.78;
+  if(t<.34)return redLerp(g.fromS,a,redEase(t/.34));
+  if(t<mid)return redLerp(a,b,redEase((t-.34)/(mid-.34)));
+  return redLerp(b,g.toS,redEase((t-mid)/(1-mid)));
+ }
+ return redLerp(g.fromS,g.toS,redEase(t));
+}
  let u=g.sceneChanged?redClamp((t-.34)/.66):redClamp(t);
  if(g.portal){let start=PORTALS[g.room.scene].place==="school"?-.5:PORTALS[g.room.scene].type==="lift"?1.2:1,stop=PORTALS[g.room.scene].type==="lift"?2.05:1.68;
   return t<.52?redLerp(start,stop,redClamp((t-(g.sceneChanged?.34:0))/(g.sceneChanged?.18:.52))):t<.76?stop:redLerp(stop,RED_STOPS[0],redEase((t-.76)/.24));

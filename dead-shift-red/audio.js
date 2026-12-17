@@ -55,7 +55,7 @@ function stopMusic(fade=.13){
  if(bus)setTimeout(()=>{try{bus.disconnect()}catch{}},(fade+.10)*1000)
 }
 function openScore(state,chapter){
- stopMusic(.22);musicState=state+":"+chapter;nextMusicAt=audio.currentTime+.035;beatIndex=0;musicBus=audio.createGain();musicBus.gain.setValueAtTime(.001,audio.currentTime);musicBus.gain.linearRampToValueAtTime(.72,audio.currentTime+.33);setupAudioMix();musicBus.connect(musicOutput||audio.destination);
+ stopMusic(.22);musicState=state+":"+chapter;nextMusicAt=audio.currentTime+.035;beatIndex=0;musicBus=audio.createGain();musicBus.gain.setValueAtTime(.001,audio.currentTime);musicBus.gain.linearRampToValueAtTime(.72,audio.currentTime+.33);setupAudioMix();musicBus.connect(musicOutput||audio.destination);let room=redScoreRoom();if(room)musicBus.connect(room);
 }
 function motifVoice(theme,note,t,dur,vol,quiet=false){
  let f=hz(note),cut=theme.cut;
@@ -94,6 +94,51 @@ function musicTick(state,chapter=0,pressure=0){
     if(q===4){let f=hz(base+c+19);musicTone(f,step*3.4,.012,"sine",f*.995,when,900,.65)}
     if(q===6)musicNoise(Math.min(.9,step*.8),.009,theme.texture==="glass"?1800:380,when,"lowpass")
    }
-   nextMusicAt+=step;
+   redScoreLayer(theme,i,when,step,state,chapter,pressure);nextMusicAt+=step;
+ }
+}
+
+// RED v0.3 — spatial, cinematic score. A short, original room impulse
+// response gives the synth instruments natural tails; gunfire stays dry.
+let redReverb=null,redRoomContext=null;
+function redScoreRoom(){
+ if(!audio||!audio.createConvolver)return null;
+ if(redRoomContext===audio&&redReverb)return redReverb;
+ let n=Math.floor(audio.sampleRate*2.25),imp=audio.createBuffer(2,n,audio.sampleRate);
+ for(let c=0;c<2;c++){let samples=imp.getChannelData(c),seed=421+c*131;for(let i=0;i<n;i++){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;let t=i/audio.sampleRate;
+  samples[i]=(seed/4294967296*2-1)*Math.exp(-t*3.9)*(.18+.8*Math.min(1,t/.045));
+ }}
+ redReverb=audio.createConvolver();redReverb.buffer=imp;redReverb.normalize=true;redRoomContext=audio;
+ let wet=audio.createGain(),filter=audio.createBiquadFilter();wet.gain.value=.22;filter.type="lowpass";filter.frequency.value=2800;redReverb.connect(filter);filter.connect(wet);wet.connect(musicOutput||audio.destination);return redReverb
+}
+function redPad(note,when,dur,vol,bright=false){
+ let f=hz(note);
+ // Bowed, slowly beating partials. The slight detuning is intentional.
+ musicTone(f,dur,vol,"triangle",f*.998,when,bright?1200:620,Math.min(1.1,dur*.31));
+ musicTone(f*1.003,dur*.92,vol*.40,"sawtooth",f*.999,when+.04,bright?880:410,Math.min(.9,dur*.27));
+ musicTone(f*.501,dur*.95,vol*.32,"sine",f*.499,when+.06,370,.65)
+}
+function redScoreLayer(theme,i,when,step,state,chapter,pressure){
+ let action=state==="combat"||state==="boss",boss=state==="boss",m=theme.meter,j=i%m,bar=Math.floor(i/m),base=theme.root,root=theme.harm[bar%4];
+ if(action){
+   if(j===0){redPad(base+root+7,when,step*m*1.32,boss?.027:.016,boss);redPad(base+root+13,when+.10,step*m*.90,boss?.018:.011,boss)}
+   if(j===0||j===m/2&&boss){musicTone(47,step*3.3,boss?.077:.042,"sine",25,when,280,.012);musicNoise(step*.7,.021,300,when,"lowpass")}
+   if(j===m-1&&bar%2===1){musicNoise(step*1.15,boss?.031:.016,2200,when,"bandpass");musicTone(hz(base+31),step*1.7,.012,"triangle",hz(base+24),when,1800,.035)}
+   // Chapter-specific acoustic colours remain over the new breakbeat and urgent boss drive.
+   if(chapter===0&&j===m-3&&bar%2===0)motifVoice(theme,base+29,when,step*3,.026);
+   if(chapter===1&&j===3)musicTone(hz(base+18),step*1.5,.023,"sine",hz(base+17),when,1500,.012);
+   if(chapter===2&&(j===2||j===8))musicTone(132,step*.8,.036,"triangle",70,when,470);
+   if(chapter===3&&j===1&&bar%4===2)redPad(base+24,when,step*m*.70,.022,true);
+   if(chapter===4&&j%4===3)musicNoise(step*.5,.026,910,when,"bandpass");
+   if(chapter===5&&j===6)redPad(base+19,when,step*m*.68,.018);
+   if(chapter===6&&j%4===1)musicTone(hz(base+24+j%7),step*.6,.019,"sine",hz(base+22+j%7),when,2100);
+   if(boss&&j%4===2)musicTone(hz(base+7),step*1.35,.024+pressure*.012,"sawtooth",hz(base+6),when,570,.013)
+ }else{
+   let q=i%8,root=theme.harm[Math.floor(i/8)%4];
+   if(q===0){redPad(base+root,when,step*7.4,.022);redPad(base+root+13,when+.25,step*6.6,.016);}
+   if(q===3)redPad(base+root+18,when,step*3.9,.011,true);
+   if(q===5&&chapter===2)musicNoise(Math.min(1.5,step*1.55),.012,580,when,"lowpass");
+   if(q===6&&chapter===6)musicTone(hz(base+29),step*1.2,.010,"sine",hz(base+28),when,900,.22)
  }
 }

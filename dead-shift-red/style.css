@@ -74,3 +74,20 @@
 #routeMap{width:118px;height:60px;opacity:.96;border-color:#938a6b88}#hud .mission{padding-right:128px}
 @media(max-width:430px){#routeMap{width:94px;height:48px}#hud .mission{padding-right:103px}}
 @media(max-height:500px) and (orientation:landscape){#routeMap{width:94px;height:48px}}
+
+/* RED v0.3: photographic-painterly contrast, subtle grain rather than scanlines.
+   All panels take their warm patina from the environment atlas. */
+:root{--red-paper:#f1e3ca;--red-edge:#927951;--red-oxide:#b0523c;--red-dark:#101a16;--ink:#f0e6d5;--accent:#e7b487}
+#film{opacity:.46;background:radial-gradient(ellipse at 49% 39%,transparent 46%,#05070577 100%);box-shadow:inset 0 0 95px #09070466}
+#menu{background:linear-gradient(90deg,#06100be8 0%,#0c130d9e 48%,#070d0b25 100%),linear-gradient(0deg,#080b08f5 0%,#10140fc9 22%,#12170e00 68%,#080c0b44)}
+.menu-brand h1,.menu-brand h1 span{color:#efe0c5;text-shadow:0 2px 1px #15120e,0 5px 18px #060a08}
+.menu-brand h1 em{color:#c35c49;text-shadow:1px 2px #25130e,0 0 19px #76352a99}
+.dialog,.continue-box{border-color:#9c795f80}
+.dialog{background:linear-gradient(135deg,#151c15ef,#151811fa),url(assets/redui.webp);background-size:auto,200px;box-shadow:inset 0 0 40px #030503b0,0 14px 60px #000b}
+.menu-actions .primary,.dialog .primary{background:linear-gradient(120deg,#6b2922d9,#a84b34cc),url(assets/redui.webp)!important;border-color:#c68165!important}
+.secondary,.action,.icon-btn,.settings-mini button,.difficulty button{background:linear-gradient(130deg,#26372be8,#0c1711f2),url(assets/redui.webp);border-color:#8d826b7a;color:#f2e3c9}
+.reload{background:linear-gradient(125deg,#694a2ce8,#2b1e17f2),url(assets/redui.webp);border-color:#b89466}
+#hud{background:linear-gradient(#050b08ed,#050b08ad 56%,transparent)}
+#controls{background:linear-gradient(transparent,#070b08c9 44%,#070b08ee 90%)}
+#routeMap{background:url(assets/redui.webp);border-color:#a591718a}
+@media(min-width:800px) and (min-height:620px){.menu-main{margin-left:max(32px,calc((100vw - 1040px)/2));margin-right:auto;max-width:520px}.menu-top,.menu-foot{max-width:1040px}}
