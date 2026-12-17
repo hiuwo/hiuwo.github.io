@@ -46,13 +46,13 @@ function drawRouteMap(){
  let g=game,c=$("routeMap");if(!g?.room||!c)return;
  let id=g.room.scene,mc=c.getContext("2d"),w=c.width,h=c.height;
  if(!mapCache||mapCache.id!==id){
-  let path=Array.from({length:135},(_,i)=>redRail(id,i*.5)),xs=path.map(p=>p.x),ys=path.map(p=>p.z),minX=Math.min(...xs),minY=Math.min(...ys),maxX=Math.max(...xs),maxY=Math.max(...ys),scale=Math.min((w-24)/(maxX-minX+2),(h-18)/(maxY-minY+2));
-  const xy=p=>[w/2+(p.x-(minX+maxX)/2)*scale,h/2-(p.z-(minY+maxY)/2)*scale];mapCache={id,path,xy}
+  let path=Array.from({length:135},(_,i)=>redRail(id,i*.5)),xs=path.map(p=>p.x),ys=path.map(p=>p.z),rot=Math.max(...ys)-Math.min(...ys)>Math.max(...xs)-Math.min(...xs),coord=p=>rot?[p.z,-p.x]:[p.x,p.z],coords=path.map(coord),minX=Math.min(...coords.map(p=>p[0])),minY=Math.min(...coords.map(p=>p[1])),maxX=Math.max(...coords.map(p=>p[0])),maxY=Math.max(...coords.map(p=>p[1])),scale=Math.min((w-22)/(maxX-minX+2),(h-15)/(maxY-minY+2));
+  const xy=p=>{let [a,b]=coord(p);return [w/2+(a-(minX+maxX)/2)*scale,h/2-(b-(minY+maxY)/2)*scale]};mapCache={id,path,xy}
  }
  let {path,xy}=mapCache,s=g.walkS??0;
  mc.clearRect(0,0,w,h);mc.fillStyle="#141a15df";mc.fillRect(0,0,w,h);mc.strokeStyle="#988d7077";mc.lineWidth=1;mc.strokeRect(.5,.5,w-1,h-1);
  mc.lineCap="round";mc.lineJoin="round";function trail(list,col,width){mc.strokeStyle=col;mc.lineWidth=width;mc.beginPath();list.forEach((p,i)=>{let [x,y]=xy(p);i?mc.lineTo(x,y):mc.moveTo(x,y)});mc.stroke()}
- trail(path,"#747d6240",8);trail(path,"#b4b0998a",1.8);trail(path.filter(p=>p.s<=s),"#b8c09a",3);
+ trail(path,"#747d6260",9);trail(path,"#b4b099bb",2.4);trail(path.filter(p=>p.s<=s),"#b8c09a",3);
  for(let j=0;j<4;j++){let p=redRail(id,RED_STOPS[j]),[x,y]=xy(p);mc.beginPath();mc.arc(x,y,j===g.wave?3.4:2.5,0,Math.PI*2);mc.fillStyle=j<g.wave?"#aebd8e":j===g.wave?"#c45c49":"#5b6653";mc.fill()}
  let [x,y]=xy(redRail(id,s));mc.beginPath();mc.arc(x,y,3.2,0,Math.PI*2);mc.fillStyle="#e6dfbd";mc.fill();mc.strokeStyle="#7e583e";mc.lineWidth=1;mc.stroke();
 }

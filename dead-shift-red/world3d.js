@@ -333,7 +333,7 @@ const WORLD3D=(()=>{
      B(m,x,.09,z,.15,.18,2.75,r.trim,mat.wood);B(m,x,h-.12,z,.16,.18,2.9,"#414942",mat.wall);
      if((id+Math.floor(z))%3===0){B(m,x-d*.02,1.33,sz,.10,.27,.19,"#b0a68c",mat.metal);B(m,x-d*.08,1.35,sz,.028,.08,.07,"#53594c",mat.metal);R(m,[x,h-.2,sz],[x,1.5,sz],.035,.035,"#6d7160",mat.metal,5)}
      if((id+Math.floor(z))%4===0){B(m,x-d*.02,h-.53,sz,.10,.38,.84,"#404d45",mat.metal);for(let j=0;j<5;j++)B(m,x-d*.082,h-.65+j*.057,sz,.027,.018,.72,"#7c8672",mat.metal)}
-     if(rand()<.65){m.opacity=.32;m.flat(d*(side*.54+rand()*.65),.012,sz,.35+rand()*.6,.27+rand()*.65,"#36382d");m.opacity=1}
+     // Floor wear is already in the painted material, avoiding stippled meshes.
    }
    // Entrance signage is modest and mostly wall-mounted. No billboard
    // obscures an enemy's head. Real location markers differ by venue.
@@ -528,7 +528,7 @@ precision highp float;
 precision mediump float;
 #endif
 varying vec3 vc;varying vec2 vt;varying float vm;varying float va;varying float ve;varying vec3 vpos;varying vec3 view;
- uniform vec3 fog;uniform float ambient;uniform float time;uniform float muzzle;uniform float weapon;uniform float weatherFog;uniform float power;uniform sampler2D paint;uniform sampler2D monster;uniform sampler2D signs;uniform float signReady;uniform float paintReady;uniform float monsterReady;
+ uniform vec3 fog;uniform vec3 shade0;uniform vec3 shade1;uniform float ambient;uniform float time;uniform float muzzle;uniform float weapon;uniform float weatherFog;uniform float power;uniform sampler2D paint;uniform sampler2D monster;uniform sampler2D signs;uniform float signReady;uniform float paintReady;uniform float monsterReady;
  float hash(vec2 a){return fract(sin(dot(mod(a,128.),vec2(127.1,311.7)))*43758.5453);}
  void main(){
  vec2 pix=floor(gl_FragCoord.xy);if(va<.99&&hash(pix)>va)discard;
@@ -539,14 +539,15 @@ varying vec3 vc;varying vec2 vt;varying float vm;varying float va;varying float 
  if(vm>39.5){float k=floor(vm-40.+.5);vec2 cell=vec2(mod(k,4.),floor(k/4.));vec2 q=clamp(vt,0.003,.997);vec4 tex=texture2D(signs,(cell+q)/4.);base=signReady>.5?tex.rgb*vc*1.20:vc;light=max(light,.36);emission=.07;}
  else if(vm>19.5){float k=floor(vm-20.+.5);vec2 cell=vec2(mod(k,4.),floor(k/4.));vec4 tex=texture2D(monster,(cell+clamp(vt,.002,.998))/vec2(4.,3.));if(tex.a<.40)discard;base=tex.rgb*vc*1.18;light=max(.35,light+.08*cone);emission=.06;}
  else if(paintReady>.5){float k=floor(vm+.5);vec2 cell=vec2(mod(k,4.),floor(k/4.));vec2 q=fract(vt*.82);vec3 tex=texture2D(paint,(cell+(.012+q*.976))/4.).rgb;base=mix(vc,tex*(.20+vc*1.55),vm>.5&&vm<1.5?.65:.70);if(vm>9.5&&vm<10.5)base=mix(base,vc,.52);}
- float grain=.94+.11*hash(pix+floor(time*10.));vec3 color=base*light*grain;color=mix(color,base*(1.0+emission*.18),clamp(emission,0.,1.));float fogAmt=weapon>.5?0.:1.-exp(-dist*(.065+weatherFog));color=mix(color,fog,fogAmt*.78);
+ float grain=.94+.11*hash(pix+floor(time*10.));vec3 color=base*light*grain;
+ if(weapon<.5&&vm<19.5){vec3 a=vpos-shade0,b=vpos-shade1;float c0=exp(-dot(a.xz,a.xz)*5.5)*exp(-abs(a.y)*24.);float c1=exp(-dot(b.xz,b.xz)*5.5)*exp(-abs(b.y)*24.);color*=1.-.37*max(c0,c1);}color=mix(color,base*(1.0+emission*.18),clamp(emission,0.,1.));float fogAmt=weapon>.5?0.:1.-exp(-dist*(.065+weatherFog));color=mix(color,fog,fogAmt*.78);
  color=pow(clamp(color,0.,1.),vec3(.88));color+=vec3((hash(pix*1.13)-.5)*.027);gl_FragColor=vec4(clamp(color,0.,1.),1.);
  }`;
  function create(canvas){
   let gl;try{gl=canvas.getContext("webgl",{alpha:false,antialias:false,preserveDrawingBuffer:false,powerPreference:"high-performance"})}catch{}if(!gl)return null;
   function shader(type,source){let out=gl.createShader(type);gl.shaderSource(out,source);gl.compileShader(out);if(!gl.getShaderParameter(out,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(out));return out}
   let pr=gl.createProgram();try{gl.attachShader(pr,shader(gl.VERTEX_SHADER,vert));gl.attachShader(pr,shader(gl.FRAGMENT_SHADER,frag));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr))}catch(e){console.warn("3D renderer unavailable",e);return null}
-  gl.useProgram(pr);const loc={};for(let key of ["p","c","uv","material","opacity","em"])loc[key]=gl.getAttribLocation(pr,key);for(let key of ["cam","rot","pitch","asp","f","res","fog","ambient","time","muzzle","weapon","weatherFog","power","paint","monster","paintReady","monsterReady","signs","signReady"])loc[key]=gl.getUniformLocation(pr,key);
+  gl.useProgram(pr);const loc={};for(let key of ["p","c","uv","material","opacity","em"])loc[key]=gl.getAttribLocation(pr,key);for(let key of ["cam","rot","pitch","asp","f","res","fog","shade0","shade1","ambient","time","muzzle","weapon","weatherFog","power","paint","monster","paintReady","monsterReady","signs","signReady"])loc[key]=gl.getUniformLocation(pr,key);
   let paintReady=false,monsterReady=false,signReady=false;
   function textureAsset(unit,url,ready){let tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);let image=new Image();image.onload=()=>{try{gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);ready()}catch(e){console.warn("Paint atlas unavailable",e)}};image.src=url;return tex}
   let paintTex=textureAsset(0,"assets/redpaint.webp?v=1",()=>paintReady=true),monsterTex=textureAsset(1,"assets/redmonsters.webp?v=1",()=>monsterReady=true);
@@ -581,8 +582,8 @@ varying vec3 vc;varying vec2 vt;varying float vm;varying float va;varying float 
   }
   function spriteMesh(m,e,p){
    let {pt,tile}=shapeSprite(e,p),fade=e.dead?Math.max(.02,1-e.fall/.65):e.def.behavior==="phase"&&Math.sin(e.age*4.8+e.seed)<-.45?.48:e.blink>0?.40:1;
-   if(e.entry?.kind==="dark"&&!e.dead)fade*=.72+.28*redEmergence(e);
-   m.opacity=fade;m.tint=e.hit>0?1.48:1;let grid=[],points=[],triangles=[],X=RED_RIG_GRID_X,Y=RED_RIG_GRID_Y;
+   
+   m.opacity=fade;m.tint=(e.hit>0?1.48:1)*(e.entry?.kind==="dark"&&!e.dead?.45+.55*redEmergence(e):1);let grid=[],points=[],triangles=[],X=RED_RIG_GRID_X,Y=RED_RIG_GRID_Y;
    for(let j=0;j<=Y;j++)for(let i=0;i<=X;i++){let u=i/X,v=j/Y,q=pt(u,v);grid.push({q,u,v,p:project(q)})}
    function triangle(a,b,c){m.tri(a.q,b.q,c.q,"#eee8d7",20+tile,[[a.u,a.v],[b.u,b.v],[c.u,c.v]],.06);if(a.p&&b.p&&c.p)triangles.push([a,b,c])}
    for(let j=0;j<Y;j++)for(let i=0;i<X;i++){
@@ -632,12 +633,12 @@ varying vec3 vc;varying vec2 vt;varying float vm;varying float va;varying float 
    let pt=redWorld(current,zz,sway,1.57+Math.sin(clock*9)*(moving&&mode==="play"?.045:.006));
    camera={x:pt[0],y:pt[1],z:pt[2],s:zz,yaw:f.yaw+glance+impact*.14+Math.sin(clock*.55)*.009+(shake?Math.sin(clock*91)*shake*.0011:0),pitch:pitch+(shake?Math.cos(clock*83)*shake*.001:0)};
    let weather=weatherFor(current),mist=weather?.type==="mist"&&weather.exposure==="open",fog=mist?[.075,.107,.091]:p.out?[.048,.078,.067]:[.052,.069,.057],amb=p.out?.29:.24;if(pEntry?.place==="school"&&zz<6.35)amb=.32;let a=atmosphere(first?null:g?.incident);amb=amb*(.65+.35*a.power)+a.lightning*(weather?.exposure==="covered"?.42:1);
-   gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);uniforms(camera,clock,flash*3,0,amb,fog,(mist?.042:0)+(moving&&g.transit==="steam"?Math.max(0,1-Math.abs(zz-42)/5)*.07:0),a.power);let geo=staticRoom(current);setAttrs(geo.b);gl.drawArrays(gl.TRIANGLES,0,geo.n);
+   gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);uniforms(camera,clock,flash*3,0,amb,fog,(mist?.042:0)+(moving&&g.transit==="steam"?Math.max(0,1-Math.abs(zz-42)/5)*.07:0),a.power);let shade=g&&!first?g.enemies.filter(e=>!e.dead).slice(0,2).map(pose):[];for(let i=0;i<2;i++){let p0=shade[i];gl.uniform3f(loc["shade"+i],p0?.x??0,p0?.y??-100,p0?.z??0)}let geo=staticRoom(current);setAttrs(geo.b);gl.drawArrays(gl.TRIANGLES,0,geo.n);
    if(PORTALS[current]){let panels=portalPanels(current,g?.portal?.scene===current?g.portal.open:1);setAttrs(dynamic);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(panels.a),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,panels.a.length/11)}
    if(PROP_EVENTS[current]){let prop=g?.prop?.scene===current?g.prop:g?.previousProp?.scene===current?g.previousProp:null;let model=ambientProp(current,prop?.elapsed||0);if(model.a.length){setAttrs(dynamic);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(model.a),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,model.a.length/11)}}
    if(weather?.type==="rain"){let rain=weatherMesh(current,clock);if(rain.a.length){setAttrs(dynamic);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(rain.a),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,rain.a.length/11)}}
    if(moving&&!first&&g.transit==="steam"&&Math.abs(zz-42)<7){let st=redSteam(current,clock);setAttrs(dynamic);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(st.a),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,st.a.length/11)}
-   if(g&&!first){let dyn=new Mesh;for(let e of g.enemies){let point=pose(e);dyn.opacity=.20;dyn.flat(point.x,point.y+.012,point.z,e.def.sprite===7?.86:.38,.27,"#20291e");dyn.opacity=1;if(monsterReady&&e.def.sprite!==7)spriteMesh(dyn,e,point);else actor(dyn,e,point);e.box=enemyBox(e)}if(g.loot){let l=lootPose(g.loot);dyn.flat(l.x,l.y+.019,l.z,.50,.39,"#626348");B(dyn,l.x,l.y+.22,l.z,.68,.42,.58,"#a39659",mat.metal,.18);B(dyn,l.x,l.y+.44,l.z,.62,.08,.55,"#c7b480",mat.metal,.40);B(dyn,l.x,l.y+.24,l.z-.30,.08,.23,.025,"#e9d6a3",mat.light,.75);B(dyn,l.x,l.y+.24,l.z-.30,.25,.075,.025,"#e9d6a3",mat.light,.75)}
+   if(g&&!first){let dyn=new Mesh;for(let e of g.enemies){let point=pose(e);if(monsterReady&&e.def.sprite!==7)spriteMesh(dyn,e,point);else actor(dyn,e,point);e.box=enemyBox(e)}if(g.loot){let l=lootPose(g.loot);dyn.flat(l.x,l.y+.019,l.z,.50,.39,"#626348");B(dyn,l.x,l.y+.22,l.z,.68,.42,.58,"#a39659",mat.metal,.18);B(dyn,l.x,l.y+.44,l.z,.62,.08,.55,"#c7b480",mat.metal,.40);B(dyn,l.x,l.y+.24,l.z-.30,.08,.23,.025,"#e9d6a3",mat.light,.75);B(dyn,l.x,l.y+.24,l.z-.30,.25,.075,.025,"#e9d6a3",mat.light,.75)}
     if(dyn.a.length){setAttrs(dynamic);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(dyn.a),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,dyn.a.length/11)}
    }
    if(g&&!g.paintedGun){let wm=weaponMesh(g.weapon,g.reload,g.fire,clock,flash,aim,g.hard);gl.clear(gl.DEPTH_BUFFER_BIT);uniforms({x:0,y:0,z:0,yaw:0,pitch:0},clock,flash*3,1,.8,fog);setAttrs(gunBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(wm.a),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,wm.a.length/11)}

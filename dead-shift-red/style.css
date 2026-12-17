@@ -70,3 +70,7 @@
 @media(max-width:430px){#routeMap{right:12px;top:calc(100px + env(safe-area-inset-top));width:76px;height:39px}#hud .mission{padding-right:83px}.menu-main{gap:12px}.menu-brand h1{font-size:clamp(57px,16vw,85px)}}
 @media(max-height:620px) and (orientation:portrait){.menu-main{gap:7px}.menu-brand h1{font-size:clamp(49px,13.5vw,72px)}}
 @media(max-height:500px) and (orientation:landscape){#routeMap{top:70px;width:76px;height:39px}.menu-brand h1{font-size:62px}.menu-brand h1 em{margin-top:.08em}}
+
+#routeMap{width:118px;height:60px;opacity:.96;border-color:#938a6b88}#hud .mission{padding-right:128px}
+@media(max-width:430px){#routeMap{width:94px;height:48px}#hud .mission{padding-right:103px}}
+@media(max-height:500px) and (orientation:landscape){#routeMap{width:94px;height:48px}}
