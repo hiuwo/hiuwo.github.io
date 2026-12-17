@@ -48,3 +48,25 @@
 .menu-brand h1 em{display:block;font-family:Georgia,serif;font-style:normal;font-size:.47em;letter-spacing:.34em;color:#ac554a;line-height:1.05;margin-top:.12em;text-shadow:0 0 32px #4d1a19aa}
 .menu-brand h1{letter-spacing:.015em}.menu-brand h1 span{color:#b0b0a1}.menu-brand .eyebrow{color:#b99689}.menu-brand .tagline{color:#c4b7a3}
 #world3d{image-rendering:auto}#game{image-rendering:auto}
+
+/* RED v0.2: worn enamel, analogue lettering, restrained warm paper/metal palette. */
+:root{--red-paper:#e0d8bf;--red-edge:#938a6b;--red-oxide:#aa5143;--red-dark:#171b15}
+#routeMap{position:absolute;right:max(16px,calc((100vw - 880px)/2));top:calc(104px + env(safe-area-inset-top));width:92px;height:47px;opacity:.86;image-rendering:auto;border:1px solid #796f5555;box-shadow:0 2px 7px #0009;pointer-events:none}
+#hud .mission{padding-right:105px;min-height:22px}
+.menu-brand h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(60px,16vw,115px);line-height:.86;font-weight:900;letter-spacing:-.04em;color:#e0dac5;text-shadow:1px 2px #101610,3px 5px #2e3023,0 0 21px #10120cef}
+.menu-brand h1 span{color:#e0dac5}.menu-brand h1 em{font-size:.48em;letter-spacing:.38em;color:#b65a4c;text-shadow:1px 2px #25130e,0 0 19px #76352a99;margin-top:.20em}
+.menu-brand .tagline{font-size:clamp(14px,2.5vw,17px);color:#d0c8ab}.menu-brand .eyebrow{color:#aa9b7d}
+#menu{background:linear-gradient(0deg,#0d100df7 0%,#11170fdc 30%,#0c100b72 71%,#0f120e9e 100%)}
+.continue-box,.dialog{border-color:#938a6b80}
+.dialog{background:linear-gradient(#141a13ed,#141a13f5),url(assets/redui.webp);background-size:auto,170px;box-shadow:inset 0 0 35px #0709069c,0 14px 60px #000b}
+.dialog h2,.continue-box h2{font-family:Georgia,"Times New Roman",serif;color:var(--red-paper);letter-spacing:-.024em}
+.menu-actions .primary,.dialog .primary{background:linear-gradient(110deg,#6e2a21c7,#9c4a36cf),url(assets/redui.webp)!important;border-color:#a96b56!important;text-shadow:1px 1px #4a1b16}
+.secondary,.action,.icon-btn,.settings-mini button,.difficulty button{background:linear-gradient(#21291fdc,#111a15eb),url(assets/redui.webp);background-size:auto,135px;border-color:#827c606a;color:#d8d1b9}
+.action{box-shadow:inset 0 1px #b1a38322,inset 0 -3px #0a100a99}.reload{background:linear-gradient(#4c3b26e3,#2b2016ee),url(assets/redui.webp)}
+.difficulty button.selected{background:linear-gradient(#526047d9,#333d2de8),url(assets/redui.webp);border-color:#a6ac80}
+.difficulty #hardBtn.selected{background:linear-gradient(#6c3328dd,#3b2420ee),url(assets/redui.webp)}
+#film{opacity:.20;background:repeating-linear-gradient(0deg,transparent 0,transparent 3px,#0001 4px,#0001 5px);box-shadow:inset 0 0 90px #0007}
+@media(min-width:660px) and (min-height:620px){.menu-brand h1{font-size:min(13vh,112px)}}
+@media(max-width:430px){#routeMap{right:12px;top:calc(100px + env(safe-area-inset-top));width:76px;height:39px}#hud .mission{padding-right:83px}.menu-main{gap:12px}.menu-brand h1{font-size:clamp(57px,16vw,85px)}}
+@media(max-height:620px) and (orientation:portrait){.menu-main{gap:7px}.menu-brand h1{font-size:clamp(49px,13.5vw,72px)}}
+@media(max-height:500px) and (orientation:landscape){#routeMap{top:70px;width:76px;height:39px}.menu-brand h1{font-size:62px}.menu-brand h1 em{margin-top:.08em}}

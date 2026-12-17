@@ -12,31 +12,69 @@ function redTransit(id,leg){
  if(leg===1&&RED_SCREAMS.has(id))return "scream";
  return leg===1?"corner":leg===3?"side":"corner";
 }
-const RED_RAIL_CACHE=new Map();
+// Geometry families: orthogonal institutional plans, winding paths, mixed
+// campus architecture and narrow staggered service routes. All turns are authored
+// between combat spaces, so neither the player nor the ambush spawns in a wall.
+const RED_CURVED=new Set([6,8,15,30,31,47]);
+const RED_ORTHO=new Set([0,1,3,5,9,10,11,12,13,14,18,20,21,24,27,28,29,32,33,34,35,36,37,41,43,48,49,51,54]);
+const RED_WIDE=new Set([1,5,8,10,11,16,20,23,28,34,37,39,47]);
+const RED_RAIL_CACHE=new Map(),RED_PLAN_CACHE=new Map();
+function redPlan(id){
+ if(RED_PLAN_CACHE.has(id))return RED_PLAN_CACHE.get(id);
+ const d=id%2===0?1:-1,kind=RED_CURVED.has(id)?"winding":RED_ORTHO.has(id)?"orthogonal":id%3===0?"mixed":"staggered";
+ let turn=(s,ang,length,sharp=false)=>({s,ang,length,sharp});
+ let t;
+ if(kind==="winding")t=[turn(15.4,d*.82,8.5),turn(31.2,-d*1.52,10.2),turn(47.4,d*1.12,10.6)];
+ else if(kind==="orthogonal")t=[turn(16.0,d*Math.PI/2,0,true),turn(31.2,-d*Math.PI/2,0,true),turn(47.0,d*(id%4===0?0:Math.PI/2),0,true)];
+ else if(kind==="mixed")t=[turn(16.1,d*Math.PI/2,0,true),turn(31.4,-d*1.09,6.8),turn(47.2,d*.62,4.2)];
+ else t=[turn(15.7,d*.62,4.1),turn(31.0,-d*1.27,5.3),turn(46.8,d*.83,4.8)];
+ // Height changes must not coincide with a hard wall corner.
+ if(RED_LADDERS.has(id)||RED_DROPS.has(id))t[1]=turn(32.0,-d*.75,5.2);
+ t=t.filter(q=>q.ang!==0);let plan={kind,turns:t};RED_PLAN_CACHE.set(id,plan);return plan;
+}
 function redHeight(id,s){return (RED_LADDERS.has(id)?2.5:RED_DROPS.has(id)?-2.65:0)*redEase((s-28.4)/4.8)}
-function redHeading(id,s){
- let d=(id%2===0?1:-1),a=(id%5===0?1.28:1.52)*d,b=(id%3===0?1.12:1.54)*-d,c=(id%4===0?1.15:1.50)*d;
- // Alternate directions to make a stepped, non-self-intersecting building route.
- return a*redEase((s-12.2)/6.4)+b*redEase((s-27.1)/6.5)+c*redEase((s-42.7)/6.2);
+function redHeading(id,s,forCamera=false){
+ let a=0;for(let t of redPlan(id).turns){if(t.sharp){a+=t.ang*(forCamera?redEase((s-t.s+1.4)/2.8):s>=t.s?1:0)}
+ else a+=t.ang*redEase((s-t.s+t.length/2)/t.length)}return a;
 }
 function redRail(id,s){
- let path=RED_RAIL_CACHE.get(id);if(!path){path=[];let x=0,z=-6,step=.1;
+ let path=RED_RAIL_CACHE.get(id);if(!path){path=[];let x=0,z=-6,step=.05;
   for(let i=0;i<=Math.round((RED_LENGTH+14)/step);i++){let q=-6+i*step;path.push({x,z,y:redHeight(id,q),yaw:redHeading(id,q)});let a=redHeading(id,q+step*.5);x+=Math.sin(a)*step;z+=Math.cos(a)*step}
   RED_RAIL_CACHE.set(id,path)
  }
- let v=Math.max(0,Math.min(path.length-1,(s+6)*10)),i=Math.floor(v),a=path[i],b=path[Math.min(path.length-1,i+1)],t=v-i;
- return {x:redLerp(a.x,b.x,t),y:redLerp(a.y,b.y,t),z:redLerp(a.z,b.z,t),yaw:redHeading(id,s),s};
+ let v=Math.max(0,Math.min(path.length-1,(s+6)*20)),i=Math.floor(v+1e-8),a=path[i],b=path[Math.min(path.length-1,i+1)],t=v-i;
+ return {x:redLerp(a.x,b.x,t),y:redLerp(a.y,b.y,t),z:redLerp(a.z,b.z,t),yaw:redHeading(id,s,true),s};
 }
 function redProfile(id,s,r){
- let sh=roomShape(id,s<=31?s:5+(s-31)%26);
- let breadth=r.out?Math.min(r.w,["forest","bus"].includes(r.kind)?7.6:5.6):Math.min(r.w,4.65+(id%4)*.23);
+ let sh=roomShape(id,s<=31?s:5+(s-31)%26),plan=redPlan(id),out=RED_CURVED.has(id);
+ let breadth=r.out?Math.min(r.w,out?8.5:5.9):Math.min(r.w,3.55+(id%5)*.40);
  const pocket=(c,w)=>Math.max(0,1-Math.abs(s-c)/w);
- // Occasional real wider rooms, separated by narrow connecting corridors.
- let target=breadth*(.76+.15*sh.s)+1.0*pocket(21.5,3.8)+1.5*pocket(53.7,4.8);
- let mix=PORTALS[id]?redEase((s-5.5)/4.1):1;
- return {w:redLerp(1,target/r.w,mix),h:Math.max(.88,sh.h),half:target/2};
+ let target=breadth*(.74+.24*sh.s)+(RED_WIDE.has(id)?3.0:1.1)*pocket(21.5,4.8)+(RED_WIDE.has(id)?3.6:1.65)*pocket(53.7,5.0);
+ if(out)target+=1.8*pocket(37,8);
+ // Wider rooms and short narrow throats, not uniform tubes.
+ for(let t of plan.turns)if(!t.sharp&&t.length<6.0)target*=1-.24*pocket(t.s,t.length*.62);
+ let mix=PORTALS[id]?redEase((s-5.5)/4.1):1,w=redLerp(1,target/r.w,mix);
+ return {w,h:Math.max(.89,sh.h),half:w*r.w/2};
 }
-function redWorld(id,s,x=0,y=0){let f=redRail(id,s);return [f.x+Math.cos(f.yaw)*x,f.y+y,f.z-Math.sin(f.yaw)*x]}
+function redWorld(id,s,x=0,y=0){
+ let f=redRail(id,s),a=redHeading(id,s),px=f.x,pz=f.z;
+ // Intersect offset wall segments at a right-angle joint. Adjacent geometry
+ // meets at a miter rather than folding through the camera.
+ for(let t of redPlan(id).turns)if(t.sharp){let before=redHeading(id,t.s-.001),after=before+t.ang,
+   blend=Math.max(0,1-Math.abs(s-t.s)/2.8),miter=before+t.ang/2;
+   if(blend>0){let nx=Math.cos(a),nz=-Math.sin(a),mx=Math.cos(miter)/Math.cos(t.ang/2),mz=-Math.sin(miter)/Math.cos(t.ang/2);px+=x*redLerp(nx,mx,blend);pz+=x*redLerp(nz,mz,blend);return [px,f.y+y,pz]}}
+ return [px+Math.cos(a)*x,f.y+y,pz-Math.sin(a)*x];
+}
+// Shared architecture and enemy origin, one or two threats per stop.
+function redSites(id,wave){
+ let s=RED_STOPS[wave]+5.35,side=(id+wave)%2?1:-1;
+ let open=RED_CURVED.has(id)&&[6,8,31,47].includes(id);if([0,15,30].includes(id))side=1;
+ let k=open?"dark":((id+wave*3)%9===0&&wave>0?"hatch":(id+wave)%4===0?"dark":"door");
+ return [{kind:k,s,side}, {kind:open?"dark":(k==="door"&&![0,15,30].includes(id)&&(id+wave)%3===0?"door":"dark"),s:s+.53,side:-side}];
+}
+function redSite(id,wave,index){return redSites(id,wave)[Math.min(1,index)]}
+function redAllSites(id){return RED_STOPS.flatMap((_,w)=>redSites(id,w))}
+function redEmergence(e){return redEase(redClamp(e.age/(e.entry?.kind==="hatch"?1.18:.86)))}
 function redTravel(g,t){if(!g)return RED_STOPS[0];if(!g.entryMove)return redLerp(g.fromS,g.toS,redEase(t));
  let u=g.sceneChanged?redClamp((t-.34)/.66):redClamp(t);
  if(g.portal){let start=PORTALS[g.room.scene].place==="school"?-.5:PORTALS[g.room.scene].type==="lift"?1.2:1,stop=PORTALS[g.room.scene].type==="lift"?2.05:1.68;
