@@ -49,18 +49,18 @@ const WORLD3D=(()=>{
  ROOMS.push(...ROOM_VARIANTS.map(v=>({...ROOMS[v.base],...v,out:!!v.out})));
  function warp(id,p){let s=roomShape(id,p[2]);return [p[0]*s.s+s.x,p[1]*s.h,p[2]]}
  function extras(m,id,r,rand){
-  let k=r.kind,w=r.w,h=r.h,side=w/2,wood="#77674f",steel="#77847c",paper="#c1bba3",dark="#4e5b51";
+  let k=r.kind,w=r.w,h=r.h,side=w/2,event=PROP_EVENTS[id],wood="#77674f",steel="#77847c",paper="#c1bba3",dark="#4e5b51";
   const crate=(x,z)=>{B(m,x,.24,z,.70,.48,.73,"#746a50",mat.wood);B(m,x,.48,z,.71,.055,.75,"#8d805e",mat.wood);B(m,x,.25,z-.37,.25,.18,.02,paper,mat.wall)};
   const rack=(x,z,kind="books")=>shelf(m,x,z,1.1,4,kind);
   const tall=(x,z,c=steel)=>{B(m,x,1.25,z,1.13,2.5,.85,c,mat.metal);B(m,x,1.28,z-.44,1.02,2.36,.035,dark,mat.metal);for(let a=0;a<6;a++)B(m,x,.42+a*.32,z-.47,.82,.075,.02,c,mat.metal);B(m,x+.34,1.79,z-.49,.06,.19,.035,"#9fbb8a",mat.light,.48)};
   const counter=(x,z,d=2)=>{B(m,x,.53,z,1.45,1.06,d,steel,mat.metal);B(m,x,1.12,z,1.53,.12,d+.10,"#c1c7b6",mat.metal)};
-  for(let z=5;z<28;z+=3.9){let d=rand()<.5?-1:1,x=d*(side-.65-rand()*.27);if(k==="forest"||k==="drain"||k==="shelter"||k==="bus"||k==="balcony")x=d*(side-1);
+  for(let z=5;z<28;z+=3.9){if(event&&["trolley","paper","alarm"].includes(event.type)&&Math.abs(z-event.z)<2.2)continue;let d=rand()<.5?-1:1,x=d*(side-.65-rand()*.27);if(k==="forest"||k==="drain"||k==="shelter"||k==="bus"||k==="balcony")x=d*(side-1);
     if(rand()<.65)crate(x,z);else {B(m,x,.34,z,.43,.68,.48,"#52645a",mat.metal);B(m,x,.69,z,.49,.045,.54,"#78877a",mat.metal)}
     if(rand()<.53)for(let j=0;j<3;j++)B(m,x+(rand()-.5)*.36,.024,z+(rand()-.5)*.75,.24,.015,.35,paper,mat.wall);
     if(!r.out&&rand()<.6){let xx=d*(side-.15);B(m,xx,2.14,z,.06,.73,1.05,"#403e34",mat.wood);B(m,xx-d*.04,2.14,z,.035,.61,.91,"#a4a38b",mat.wall);B(m,xx-d*.07,2.2,z,.02,.10,.67,"#5c7563",mat.wall)}
   }
   if(id<27)return;
-  for(let z of [5,11,17,25]){let x=-side+1.18,y=side-1.12;
+  for(let z of [5,11,17,25]){if(event&&["trolley","paper","alarm"].includes(event.type)&&Math.abs(z-event.z)<1.7)continue;let x=-side+1.18,y=side-1.12;
    switch(k){
     case "faculty": for(let j=0;j<3;j++){B(m,x,.65+j*.58,z,1.6,.50,.72,wood,mat.wood);for(let a=0;a<4;a++)B(m,x-.60+a*.40,.65+j*.58,z-.37,.30,.37,.035,"#a79a77",mat.wood)}desk(m,y,z,1.3,.8);B(m,y,.84,z,.6,.08,.4,paper,mat.wall);break;
     case "headroom": desk(m,x,z,2.8,1.15,.84,"#654f3c");chair(m,x,z+1,"#503e32");rack(y,z);B(m,x,.95,z,.62,.14,.4,paper,mat.wall);break;
@@ -179,6 +179,77 @@ const WORLD3D=(()=>{
    }
   }return m
  }
+ // Each object uses the same geometry at rest, throughout its animation, and after it settles.
+ function ambientFixture(m,id,r,p){
+  let z=p.z,d=p.side,x=d*(r.w/2-1.02);
+  if(p.type==="trolley"){
+   // Parking bay, wall bumper, equipment shelves and painted floor outline.
+   B(m,d*(r.w/2-.18),.27,z,.12,.24,2.0,"#739181",mat.metal);
+   B(m,d*(r.w/2-.18),1.93,z,.13,.56,1.08,"#52675b",mat.metal);
+   B(m,d*(r.w/2-.18),1.88,z,.16,.12,1.1,"#a7ad98",mat.wall);
+   for(let off of [-.74,.74])B(m,x,.017,z+off,1.30,.032,.045,"#a4a080",mat.stone);
+   B(m,d*(r.w/2-.45),.017,z,.045,.032,1.53,"#a4a080",mat.stone);
+   B(m,d*(r.w/2-1.68),.017,z,.045,.032,1.53,"#a4a080",mat.stone);
+   if(p.variant==="sports"){B(m,d*(r.w/2-.45),1.18,z,.68,.07,.94,"#797056",mat.wood);m.ell(d*(r.w/2-.40),1.44,z,.24,.24,.24,"#966e48",mat.cloth,12)}
+   else{B(m,d*(r.w/2-.36),1.63,z,.52,.06,.9,"#a0ada0",mat.metal);for(let i=0;i<3;i++)B(m,d*(r.w/2-.37),1.77,z-.27+i*.27,.21,.22,.20,p.variant==="lab"?"#9aab9d":"#b3bcaa",mat.wall)}
+  }else if(p.type==="paper"){
+   let a=d*(r.w/2-1.13);desk(m,a,z,1.36,1.08,.82,"#85785b");chair(m,a,z+.79,"#6e6b56");
+   B(m,a+d*.42,.93,z+.23,.27,.14,.35,"#796f59",mat.wood);
+   B(m,d*(r.w/2-.07),1.8,z,.08,.66,1.38,"#827860",mat.wood);
+   for(let k=0;k<3;k++)B(m,d*(r.w/2-.13),1.83,z-.43+k*.40,.026,.44,.30,"#b6baa3",mat.wall);
+  }else if(p.type==="curtain"){
+   // Ceiling-mounted track covering the foot of the ward's left-hand bed.
+   let a=-r.w/2+.58,b=-1.2,y=r.h-.50;
+   R(m,[a,y,z],[b,y,z],.034,.034,"#a4b0a3",mat.metal,8);
+   for(let x of [a,(a+b)/2,b])R(m,[x,y,z],[x,r.h,z],.025,.025,"#758c80",mat.metal,6);
+  }else if(p.type==="alarm"){
+   let x=d*(r.w/2-.47);B(m,x,1.15,z,.70,2.30,1.45,"#59675f",mat.metal);B(m,x-d*.36,1.56,z,.03,.88,1.18,"#78877b",mat.metal);
+   for(let k=0;k<3;k++)B(m,x-d*.39,1.58,z-.34+k*.34,.04,.16,.18,"#6b8e72",mat.screen,.20);
+   B(m,x,2.34,z,.38,.08,.38,"#3f4c43",mat.metal);
+  }
+ }
+ function ambientProp(id,elapsed=0){
+  let p=PROP_EVENTS[id],r=ROOMS[id],m=new Mesh;if(!p)return m;
+  let z=p.z,d=p.side,side=r.w/2,t=Math.max(0,Math.min(1,elapsed/p.duration)),ease=t*t*(3-2*t);
+  m.transform=q=>warp(id,q);
+  if(p.type==="trolley"){
+   // Four casters remain on the floor; cart rolls out in a slight arc and stops away from the central path.
+   let x0=d*(side-1.03),x1=d*Math.max(1.05,side*.40),x=lerp(x0,x1,ease),zz=z-.66*ease,angle=d*(.10+.30*Math.sin(ease*Math.PI)+.24*ease);
+   // Create cart in local coordinates with its entire body turning as one object, wheel spokes rotate with distance.
+   const tx=q=>warp(id,[x+q[0]*Math.cos(angle)+q[2]*Math.sin(angle),q[1],zz-q[0]*Math.sin(angle)+q[2]*Math.cos(angle)]);
+   m.flat(x,.018,zz,.42,.65,"#303a32");m.transform=tx;
+   let metal="#899d91",dark="#4d6258",load=p.variant==="sports"?"#9a815d":p.variant==="medical"?"#b6c2b0":"#899d91";
+   for(let y of [.33,.81]){B(m,0,y,0,.68,.07,1.03,metal,mat.metal);for(let s of [-1,1]){B(m,s*.326,y+.045,0,.035,.075,1.04,metal,mat.metal);B(m,0,y+.045,s*.499,.68,.075,.035,metal,mat.metal)}}
+   for(let dx of [-1,1])for(let dz of [-1,1]){let xx=dx*.28,zzz=dz*.42;R(m,[xx,.17,zzz],[xx,.85,zzz],.031,.031,metal,mat.metal,8);R(m,[xx,.19,zzz],[xx,.27,zzz],.027,.027,dark,mat.metal,6);R(m,[xx-.035,.105,zzz],[xx+.035,.105,zzz],.105,.105,"#26352f",mat.metal,12);for(let k=0;k<4;k++){let a=k*Math.PI/2+ease*12;R(m,[xx+.043,.105,zzz],[xx+.043,.105+.073*Math.sin(a),zzz+.073*Math.cos(a)],.012,.012,"#88968b",mat.metal,4)}}
+   for(let s of [-1,1])R(m,[s*.28,.82,.45],[s*.28,1.0,.56],.029,.029,metal,mat.metal,8);R(m,[-.28,1,.56],[.28,1,.56],.029,.029,metal,mat.metal,8);
+   B(m,0,.52,-.12,.51,.30,.43,load,p.variant==="sports"?mat.wood:mat.metal);
+   if(p.variant==="sports"){m.ell(-.13,1.00,-.10,.16,.16,.16,"#a78e52",mat.cloth,10);m.ell(.17,.98,.12,.14,.14,.14,"#747e60",mat.cloth,10)}
+   else{for(let i=0;i<3;i++)B(m,(i-1)*.18,.94,-.11,.15,.17,.36,i===1?"#b9c5b5":load,mat.metal);B(m,.04,.87,.28,.42,.045,.25,"#c1c6ad",mat.cloth)}
+  }else if(p.type==="paper"){
+   // Separate loose sheets lift off the desk at different times, then settle on the floor.
+   let xDesk=d*(side-1.13);
+   for(let j=0;j<5;j++){
+    let v=Math.max(0,Math.min(1,(t-j*.06)/(1-j*.06))),e=v*v*(3-2*v),arc=Math.sin(v*Math.PI);
+    let sx=xDesk-d*.30+(j%2)*.12,ex=d*(.82+j*.19),xx=lerp(sx,ex,e),zz=lerp(z-.23+j*.09,z-1.10+j*.24,e),yy=lerp(.88+j*.016,.018+j*.005,e)+arc*(.34+j*.06);
+    // Roll and pitch around sheet centre rather than translating a flat box in the air.
+    let yaw=.23*j+v*(.70+j*.36),pitch=arc*Math.sin(v*8+j)*.8,roll=arc*Math.cos(v*9+j)*.65;
+    const point=(a,b)=>{let X=a*Math.cos(roll),Y=a*Math.sin(roll)*Math.cos(pitch)-b*Math.sin(pitch),Z=a*Math.sin(roll)*Math.sin(pitch)+b*Math.cos(pitch);return [xx+X*Math.cos(yaw)+Z*Math.sin(yaw),yy+Y,zz-X*Math.sin(yaw)+Z*Math.cos(yaw)]};
+    m.quad(point(-.12,-.17),point(.12,-.17),point(.12,.17),point(-.12,.17),j%2?"#c6c5aa":"#b8bba9",mat.wall);
+    for(let k=0;k<3;k++){let b=-.11+k*.07;m.quad(point(-.085,b),point(.07,b),point(.07,b+.012),point(-.085,b+.012),"#818b7d",mat.wall)}
+   }
+  }else if(p.type==="curtain"){
+   let a=-side+.58,b=-1.2,h=r.h-.50,length=(b-a)*(1-.78*ease),bottom=.46,n=16;
+   // Concertina folds bunch against the end of a physical track, remaining visible after the movement.
+   for(let j=0;j<n;j++){let x=a+j/n*length,x2=a+(j+1)/n*length,off=(j%2?.065:-.065)*(1+.35*ease),next=-off;
+    m.quad([x,bottom+.025*(j%3),z+off],[x2,bottom+.025*((j+1)%3),z+next],[x2,h-.06,z+next],[x,h-.06,z+off],j%2?"#77998f":"#91b0a0",mat.cloth);
+    if(j%2===0)R(m,[x,h-.075,z+off],[x,h,z],.016,.016,"#aab7aa",mat.metal,5);
+   }
+  }else if(p.type==="alarm"){
+   let x=d*(side-.47),glow=t>0&&t<1?.15+.62*Math.pow(Math.sin(t*Math.PI),2):.12;
+   m.ell(x,2.49,z,.15,.16,.15,"#b3965c",mat.light,12,glow);
+  }
+  m.transform=null;return m;
+ }
  function roomMesh(id){
   let r=ROOMS[id],m=new Mesh,rand=seeded(id),{w,h,kind}=r,L=30,side=w/2,portal=PORTALS[id];m.transform=p=>warp(id,p);
   let floorMat=["office","officehall","archive","library","halls","grandstairs"].includes(kind)?mat.carpet:["forest","bus"].includes(kind)?mat.stone:mat.tile;
@@ -217,7 +288,7 @@ const WORLD3D=(()=>{
   if(kind==="lobby"){for(let d of [-1,1])for(let z=4;z<29;z+=4.5){windowPanel(m,d*(side-.11),z,3.35,2.67,3.1);B(m,d*3.4,.62,z,1.2,1.24,1.8,"#626d63",mat.metal);B(m,d*3.4,1.30,z,1.32,.13,1.96,"#a9b2a1",mat.metal);R(m,[d*(side-.55),0,z],[d*(side-.55),h,z],.24,.24,"#a3ada0",mat.stone,6)}B(m,0,2.0,30.6,5.4,4.0,.08,"#456e65",mat.glass,.10);sign(m,0,4.15,30.50,1.22,.38,"#356b46")}
   // Generic back wall exit sign and scuffed wayfinding panels.
   if(!r.out||kind==="walkway")sign(m,0,3.12,30.65,1.18,.28,"#527e5b");
-  extras(m,id,r,rand);return m
+  extras(m,id,r,rand);if(PROP_EVENTS[id])ambientFixture(m,id,r,PROP_EVENTS[id]);return m
  }
  // Original palette and silhouettes; individual enemies use the same world-space skeleton,
  // with variations in clothing, facial geometry and animation.
@@ -286,7 +357,7 @@ const WORLD3D=(()=>{
  varying vec3 vc;varying vec2 vt;varying float vm;varying float va;varying float ve;varying vec3 vpos;varying vec3 view;
  void main(){vec3 q=p-cam;float x=q.x*rot.x-q.z*rot.y;float z=q.x*rot.y+q.z*rot.x;float y=q.y*pitch.x-z*pitch.y;z=q.y*pitch.y+z*pitch.x;vec4 clip=vec4(x*f/asp,y*f,1.00334*z-.200334,z);if(z>.2){vec2 px=clip.xy/clip.w*res*.5;px=floor(px+.5);clip.xy=px/(res*.5)*clip.w;}gl_Position=clip;vc=c;vt=uv;vm=material;va=opacity;ve=em;vpos=p;view=vec3(x,y,z);}`;
  const frag=`precision mediump float;varying vec3 vc;varying vec2 vt;varying float vm;varying float va;varying float ve;varying vec3 vpos;varying vec3 view;
- uniform vec3 fog;uniform float ambient;uniform float time;uniform float muzzle;uniform float weapon;uniform float weatherFog;
+ uniform vec3 fog;uniform float ambient;uniform float time;uniform float muzzle;uniform float weapon;uniform float weatherFog;uniform float power;
  float hash(vec2 a){return fract(sin(dot(a,vec2(127.1,311.7)))*43758.5453);}
  void main(){vec2 pix=floor(gl_FragCoord.xy);if(va<.99&&hash(pix)>va)discard;vec2 uv=vt;float n=hash(floor(uv*22.));float grain=.84+.26*n;float r=1.;
  if(vm<.5){r=.77+.23*hash(floor(uv*9.))+.15*n;}
@@ -299,17 +370,17 @@ const WORLD3D=(()=>{
  else if(vm<7.5){r=.67+.28*step(.48,fract(uv.y*48.))+.12*n;}
  else if(vm<8.5){r=.83+.14*hash(floor(uv*36.));}
  else if(vm<9.5){r=.66+.38*hash(floor(uv*13.));}
- float dist=max(0.,view.z);float ceiling=.15+.85*pow(max(0.,cos((vpos.z-1.)*1.23)),2.);float cone=clamp(1.-length(view.xy/max(2.,dist))*1.4,0.,1.);float light=ambient+(ceiling*.68+cone*.32)/(1.+dist*.026)+muzzle*.45/(1.+dist*.2);if(weapon>.5)light=.85+muzzle*.25;
- vec3 color=vc*grain*r*light; color=mix(color,vc*(.95+ve*.28),clamp(ve,0.,1.));float fogAmt=weapon>.5?0.:1.-exp(-dist*(.032+weatherFog));color=mix(color,fog,fogAmt*.80);float d=(mod(pix.x,2.)+mod(pix.y,2.)*2.)*.018-.026;color=floor(clamp(color+d,0.,1.)*31.+.5)/31.;gl_FragColor=vec4(color,1.);}`;
+ float dist=max(0.,view.z);float ceiling=.15+.85*pow(max(0.,cos((vpos.z-1.)*1.23)),2.);float cone=clamp(1.-length(view.xy/max(2.,dist))*1.4,0.,1.);float light=ambient+power*(ceiling*.68+cone*.32)/(1.+dist*.026)+muzzle*.45/(1.+dist*.2);if(weapon>.5)light=.85+muzzle*.25;
+ vec3 color=vc*grain*r*light; float emission=ve*mix(1.,power,step(9.5,vm));color=mix(color,vc*(.95+emission*.28),clamp(emission,0.,1.));float fogAmt=weapon>.5?0.:1.-exp(-dist*(.032+weatherFog));color=mix(color,fog,fogAmt*.80);float d=(mod(pix.x,2.)+mod(pix.y,2.)*2.)*.018-.026;color=floor(clamp(color+d,0.,1.)*31.+.5)/31.;gl_FragColor=vec4(color,1.);}`;
  function create(canvas){
   let gl;try{gl=canvas.getContext("webgl",{alpha:false,antialias:false,preserveDrawingBuffer:false,powerPreference:"high-performance"})}catch{}if(!gl)return null;
   function shader(type,source){let out=gl.createShader(type);gl.shaderSource(out,source);gl.compileShader(out);if(!gl.getShaderParameter(out,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(out));return out}
   let pr=gl.createProgram();try{gl.attachShader(pr,shader(gl.VERTEX_SHADER,vert));gl.attachShader(pr,shader(gl.FRAGMENT_SHADER,frag));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr))}catch(e){console.warn("3D renderer unavailable",e);return null}
-  gl.useProgram(pr);const loc={};for(let key of ["p","c","uv","material","opacity","em"])loc[key]=gl.getAttribLocation(pr,key);for(let key of ["cam","rot","pitch","asp","f","res","fog","ambient","time","muzzle","weapon","weatherFog"])loc[key]=gl.getUniformLocation(pr,key);
+  gl.useProgram(pr);const loc={};for(let key of ["p","c","uv","material","opacity","em"])loc[key]=gl.getAttribLocation(pr,key);for(let key of ["cam","rot","pitch","asp","f","res","fog","ambient","time","muzzle","weapon","weatherFog","power"])loc[key]=gl.getUniformLocation(pr,key);
   const buffers={},dynamic=gl.createBuffer(),gunBuffer=gl.createBuffer();let resolution=[0,0],aspect=1,F=1.38,logicalW=360,logicalH=640,camera={x:0,y:1.55,z:3,yaw:0,pitch:-.035},current=0;
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);
   function setAttrs(buffer){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);let stride=11*4;for(let [k,n,off] of [["p",3,0],["c",3,3],["uv",2,6],["material",1,8],["opacity",1,9],["em",1,10]]){if(loc[k]<0)continue;gl.enableVertexAttribArray(loc[k]);gl.vertexAttribPointer(loc[k],n,gl.FLOAT,false,stride,off*4)}}
-  function uniforms(cam,clock,muzzle,weapon=0,ambient=.38,fog=[.055,.077,.063],weatherFog=0){gl.uniform1f(loc.weatherFog,weatherFog);gl.uniform3f(loc.cam,cam.x,cam.y,cam.z);gl.uniform2f(loc.rot,Math.cos(cam.yaw),Math.sin(cam.yaw));gl.uniform2f(loc.pitch,Math.cos(cam.pitch),Math.sin(cam.pitch));gl.uniform1f(loc.asp,aspect);gl.uniform1f(loc.f,F);gl.uniform2f(loc.res,...resolution);gl.uniform3f(loc.fog,...fog);gl.uniform1f(loc.ambient,ambient);gl.uniform1f(loc.time,clock);gl.uniform1f(loc.muzzle,muzzle);gl.uniform1f(loc.weapon,weapon)}
+  function uniforms(cam,clock,muzzle,weapon=0,ambient=.38,fog=[.055,.077,.063],weatherFog=0,power=1){gl.uniform1f(loc.weatherFog,weatherFog);gl.uniform1f(loc.power,power);gl.uniform3f(loc.cam,cam.x,cam.y,cam.z);gl.uniform2f(loc.rot,Math.cos(cam.yaw),Math.sin(cam.yaw));gl.uniform2f(loc.pitch,Math.cos(cam.pitch),Math.sin(cam.pitch));gl.uniform1f(loc.asp,aspect);gl.uniform1f(loc.f,F);gl.uniform2f(loc.res,...resolution);gl.uniform3f(loc.fog,...fog);gl.uniform1f(loc.ambient,ambient);gl.uniform1f(loc.time,clock);gl.uniform1f(loc.muzzle,muzzle);gl.uniform1f(loc.weapon,weapon)}
   function resize(w,h){logicalW=w;logicalH=h;aspect=w/h;let hr=360,wr=Math.round(hr*aspect);wr=Math.max(125,Math.min(1000,wr));if(wr!==resolution[0]||hr!==resolution[1]){canvas.width=wr;canvas.height=hr;resolution=[wr,hr];gl.viewport(0,0,wr,hr)}}
   function staticRoom(id){if(!buffers[id]){let mesh=roomMesh(id),b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh.a),gl.STATIC_DRAW);buffers[id]={b,n:mesh.a.length/11}}return buffers[id]}
   function project(p,cam=camera){let q=[p[0]-cam.x,p[1]-cam.y,p[2]-cam.z],x=q[0]*Math.cos(cam.yaw)-q[2]*Math.sin(cam.yaw),z=q[0]*Math.sin(cam.yaw)+q[2]*Math.cos(cam.yaw),y=q[1]*Math.cos(cam.pitch)-z*Math.sin(cam.pitch);z=q[1]*Math.sin(cam.pitch)+z*Math.cos(cam.pitch);if(z<=.1)return null;return {x:logicalW*(.5+x*F/(aspect*z)*.5),y:logicalH*(.5-y*F/z*.5),z}}
@@ -324,8 +395,6 @@ const WORLD3D=(()=>{
    else{B(m,0,.10,.37,.23,.18,1.05,"#333e38",mat.metal);R(m,[0,.22,.05],[0,.22,1.10],.082,.073,edge,mat.metal,8);B(m,0,.095,.51,.28,.19,.32,"#665344",mat.wood);B(m,0,.275,1.04,.040,.035,.06,"#919b8b",mat.metal);R(m,[-.21,-.37,.05],[-.10,.04,.48],.11,.074,sleeve,mat.cloth,6);R(m,[-.10,.04,.48],[.08,.04,.50],.075,.06,skin,mat.stone,6)}
    if(flash>0&&!(hard&&w===1)){let zz=hard?1.02:w===0?.66:1.13;for(let k=0;k<7;k++){let ang=k*Math.PI*2/7;let p=[Math.cos(ang)*.18,.23+Math.sin(ang)*.16,zz+.04];m.tri([0,.23,zz+.29],p,[0,.23,zz],"#ffcf77",mat.light,undefined,1)}m.ell(0,.23,zz+.1,.10,.10,.15,"#fff1b8",mat.light,5,1)}m.transform=null;return m
   }
-  function mWheel(m,x,z){m.ell(x,.13,z,.11,.11,.09,"#323d36",mat.metal,7)}
-  function mBeacon(m,x,y,z,t){m.ell(x,y,z,.18,.17,.18,"#d3a057",mat.light,8,.45+Math.abs(Math.sin(t*16))*.5)}
   function draw(id,g,rail,clock,oldId,flash,shake,aim,mode){
    if(gl.isContextLost())return false;let moving=g?.phase==="moving",t=moving?rail:1,enter=moving&&oldId!==id,first=enter&&t<.34;current=first?oldId:id;let p=ROOMS[current];
    let travel=first?Math.min(7,5+t*4):enter?Math.max(0,(t-.34)/.66)*5.7:t*5.7;
@@ -333,11 +402,12 @@ const WORLD3D=(()=>{
    if(enter&&pEntry){let start=pEntry.place==="school"?-1.5:pEntry.type==="lift"?.2:0,stop=pEntry.type==="lift"?1.05:.68;travel=t<.52?lerp(start,stop,Math.max(0,(t-.34)/.18)):t<.76?stop:lerp(stop,5.7,Math.min(1,(t-.76)/.24))}
    let zz=1+travel,sh=roomShape(current,zz),ahead=roomShape(current,zz+6),direction=g?.branch===1?-1:1,turn=enter&&!pEntry?direction*(first?t/.34:Math.max(0,(.72-t)/.38))*.20:0;
    camera={x:sh.x+Math.sin(clock*6)*((moving&&mode==="play")?.040:.008),y:1.57+Math.sin(clock*9)*(moving&&mode==="play"?.045:.006),z:zz,yaw:Math.atan2(ahead.x-sh.x,6)+turn+Math.sin(clock*.55)*.012+(shake?Math.sin(clock*91)*shake*.0011:0),pitch:-.045+(moving?Math.sin(clock*9)*.008:0)+(shake?Math.cos(clock*83)*shake*.001:0)};
-   let weather=weatherFor(current),mist=weather?.type==="mist"&&weather.exposure==="open",fog=mist?[.075,.107,.091]:p.out?[.048,.078,.067]:[.052,.069,.057],amb=p.out?.29:.24;if(pEntry?.place==="school"&&zz<6.35)amb=.32;let ev=g?.incident,live=ev&&ev.fired&&ev.elapsed<ev.duration&&!first;if(live&&ev.type==="blackout")amb=.08;if(live&&ev.type==="thunder")amb+=Math.max(0,Math.sin(ev.elapsed*22))*(weather?.exposure==="covered"?.18:.35);if(live&&ev.type==="alarm")amb+=Math.max(0,Math.sin(ev.elapsed*16))*.13;
-   gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);uniforms(camera,clock,flash*3,0,amb,fog,mist?.042:0);let geo=staticRoom(current);setAttrs(geo.b);gl.drawArrays(gl.TRIANGLES,0,geo.n);
+   let weather=weatherFor(current),mist=weather?.type==="mist"&&weather.exposure==="open",fog=mist?[.075,.107,.091]:p.out?[.048,.078,.067]:[.052,.069,.057],amb=p.out?.29:.24;if(pEntry?.place==="school"&&zz<6.35)amb=.32;let a=atmosphere(first?null:g?.incident);amb=amb*(.65+.35*a.power)+a.lightning*(weather?.exposure==="covered"?.42:1);
+   gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);uniforms(camera,clock,flash*3,0,amb,fog,mist?.042:0,a.power);let geo=staticRoom(current);setAttrs(geo.b);gl.drawArrays(gl.TRIANGLES,0,geo.n);
    if(PORTALS[current]){let panels=portalPanels(current,g?.portal?.scene===current?g.portal.open:1);setAttrs(dynamic);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(panels.a),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,panels.a.length/11)}
+   if(PROP_EVENTS[current]){let prop=g?.prop?.scene===current?g.prop:g?.previousProp?.scene===current?g.previousProp:null;let model=ambientProp(current,prop?.elapsed||0);if(model.a.length){setAttrs(dynamic);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(model.a),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,model.a.length/11)}}
    if(weather?.type==="rain"){let rain=weatherMesh(current,clock);if(rain.a.length){setAttrs(dynamic);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(rain.a),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,rain.a.length/11)}}
-   if(g&&!first){let dyn=new Mesh;if(live){let t=Math.min(1,ev.elapsed/ev.duration),z=11;dyn.transform=q=>warp(current,q);if(ev.type==="curtain"){B(dyn,-1.2-t*1.55,1.65,z,2.4,2.55,.10,"#8cafa0",mat.cloth);R(dyn,[-3,3,z],[2,3,z],.035,.035,"#96aaa0",mat.metal,6)}else if(ev.type==="trolley"){let x=-2.4+t*5;B(dyn,x,.80,z,.88,.10,.7,"#a7b6a7",mat.metal);B(dyn,x,.36,z,.88,.08,.7,"#72877b",mat.metal);for(let d of [-1,1]){R(dyn,[x+d*.38,.18,z-.25],[x+d*.38,.86,z-.25],.035,.035,"#a1b3a6",mat.metal,6);mWheel(dyn,x+d*.35,z)}}else if(ev.type==="paper"){for(let j=0;j<16;j++){let x=-3+((j*.47+t*6)%6);B(dyn,x,.22+Math.sin(j+t*5)*.17+.32*t,z+(j%4)*.53,.28,.021,.39,"#b9bdab",mat.wall)}}else if(ev.type==="alarm"){mBeacon(dyn,0,ROOMS[current].h-.35,z,t)}dyn.transform=null}for(let e of g.enemies){let point=pose(e);dyn.opacity=.55;dyn.flat(point.x,.012,point.z,e.def.sprite===7?1.02:.46,.38,"#28382f");dyn.opacity=1;actor(dyn,e,point);e.box=enemyBox(e)}if(g.loot){let l=lootPose(g.loot);dyn.flat(l.x,.019,l.z,.50,.39,"#626348");B(dyn,l.x,.22,l.z,.68,.42,.58,"#a39659",mat.metal,.18);B(dyn,l.x,.44,l.z,.62,.08,.55,"#c7b480",mat.metal,.40);B(dyn,l.x,.24,l.z-.30,.08,.23,.025,"#e9d6a3",mat.light,.75);B(dyn,l.x,.24,l.z-.30,.25,.075,.025,"#e9d6a3",mat.light,.75)}
+   if(g&&!first){let dyn=new Mesh;for(let e of g.enemies){let point=pose(e);dyn.opacity=.55;dyn.flat(point.x,.012,point.z,e.def.sprite===7?1.02:.46,.38,"#28382f");dyn.opacity=1;actor(dyn,e,point);e.box=enemyBox(e)}if(g.loot){let l=lootPose(g.loot);dyn.flat(l.x,.019,l.z,.50,.39,"#626348");B(dyn,l.x,.22,l.z,.68,.42,.58,"#a39659",mat.metal,.18);B(dyn,l.x,.44,l.z,.62,.08,.55,"#c7b480",mat.metal,.40);B(dyn,l.x,.24,l.z-.30,.08,.23,.025,"#e9d6a3",mat.light,.75);B(dyn,l.x,.24,l.z-.30,.25,.075,.025,"#e9d6a3",mat.light,.75)}
     if(dyn.a.length){setAttrs(dynamic);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(dyn.a),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,dyn.a.length/11)}
    }
    if(g){let wm=weaponMesh(g.weapon,g.reload,g.fire,clock,flash,aim,g.hard);gl.clear(gl.DEPTH_BUFFER_BIT);uniforms({x:0,y:0,z:0,yaw:0,pitch:0},clock,flash*3,1,.8,fog);setAttrs(gunBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(wm.a),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,wm.a.length/11)}
@@ -345,5 +415,5 @@ const WORLD3D=(()=>{
   }
   return {resize,draw,enemyBox,lootBox,project,roomMesh};
  }
- return {create,roomMesh,weatherMesh,portalPanels,Mesh,ROOMS};
+ return {create,roomMesh,weatherMesh,portalPanels,ambientProp,Mesh,ROOMS};
 })();

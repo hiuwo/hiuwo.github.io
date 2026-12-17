@@ -101,7 +101,7 @@ function appendExpansion(){
  CHAPTERS[0].branches[1].name="Through the staff entrance gate";CHAPTERS[0].branches[1].copy="Cross the outdoor entrance to the staff annex, then search the textbook room.";
  CHAPTERS[1].branches[0].copy="Ride inside the old lift up to the machinery vestibule.";
  CHAPTERS[4].branches[0].name="Through the records security gate";CHAPTERS[4].branches[0].copy="Enter the secured archive and descend to the basement filing cage.";
- CHAPTERS[6].branches[0].name="Through the service security gate";CHAPTERS[6].branches[0].copy="Enter the restricted utility corridor and freezer bank.";CHAPTERS[2].branches[1].copy="Follow the exposed storm-water channel and picnic shelter.";CHAPTERS[4].branches[1].name="Through the server room";CHAPTERS[4].branches[1].copy="Follow the humming equipment through the staff pantry.";CHAPTERS[4].branches[1].risk="Shorter encounter · machinery blackout";
+ CHAPTERS[6].branches[0].name="Through the service security gate";CHAPTERS[6].branches[0].copy="Enter the restricted utility corridor and freezer bank.";CHAPTERS[2].branches[1].copy="Follow the exposed storm-water channel and picnic shelter.";CHAPTERS[4].branches[1].name="Through the server room";CHAPTERS[4].branches[1].copy="Follow the humming equipment through the staff pantry.";CHAPTERS[4].branches[1].risk="Shorter encounter · tight aisles";
  // Normal mode prioritises readability and reaction time. The spider is intentionally a fragile one-hit threat.
  for(let [id,d] of Object.entries(ENEMIES)){d.speed*=d.boss?.88:.72;if(id==="spider"){d.speed=.145;d.hp=1;d.fragile=true}else if(id==="wolf"){d.speed=.075;d.hp=5}if(d.behavior==="jerk")d.speed=Math.min(d.speed,.073)}
 }
@@ -133,17 +133,34 @@ const ENEMY_LOOKS={
  construct:{coat:"#738b97",height:.94,width:1.32,gait:"march",accessory:"helmet"},
  supervisor:{coat:"#38434a",height:1.13,width:.79,gait:"reach",accessory:"longcoat"}
 };
-const INCIDENTS={
- blackout:{title:"POWER FAILURE",copy:"The lights go out. Emergency power returns.",duration:2.1},
- lift:{title:"THE LIFT OPENS",copy:"A chime echoes from an empty car.",duration:2.4},
- gate:{title:"SECURITY GATE",copy:"A metal partition slides aside.",duration:2.1},
- curtain:{title:"CURTAIN MOVEMENT",copy:"The curtain draws itself back.",duration:2.0},
- trolley:{title:"SOMETHING MOVED",copy:"An unattended cart rolls across.",duration:2.1},
- thunder:{title:"THUNDER",copy:"Lightning flashes across the sky outside.",duration:1.8},
- paper:{title:"VENTILATION SURGE",copy:"A failing fan scatters loose papers across the corridor.",duration:2.0},
- alarm:{title:"EMERGENCY POWER",copy:"An amber beacon clicks on.",duration:2.2}
+// Atmospheric changes follow the architecture. They are not gameplay prompts or moving props.
+// Anchored environmental objects: a parked trolley, a stack of loose sheets, a mounted curtain or beacon.
+const PROP_EVENTS={
+ 42:{type:"trolley",z:10.7,side:1,duration:1.65,variant:"sports"},
+ 43:{type:"paper",z:10.7,side:-1,duration:2.05},
+ 46:{type:"trolley",z:10.7,side:-1,duration:1.65,variant:"kitchen"},
+ 48:{type:"trolley",z:10.7,side:1,duration:1.65,variant:"medical"},
+ 54:{type:"trolley",z:10.7,side:-1,duration:1.65,variant:"lab"},
+ 10:{type:"curtain",z:10.3,side:-1,duration:1.8},
+ 36:{type:"paper",z:10.7,side:-1,duration:2.05},
+ 52:{type:"paper",z:10.7,side:1,duration:2.05},
+ 55:{type:"alarm",z:10.7,side:1,duration:2.1}
 };
-const SCENE_EVENTS={0:"thunder",1:"blackout",2:"trolley",3:"blackout",4:"paper",5:"blackout",6:"thunder",7:"trolley",8:"thunder",9:"blackout",10:"curtain",11:"trolley",12:"blackout",13:"paper",14:"alarm",15:"thunder",16:"blackout",17:"paper",18:"alarm",19:"blackout",20:"alarm",21:"paper",22:"blackout",23:"trolley",24:"curtain",25:"blackout",26:"alarm",27:"paper",28:"blackout",29:"blackout",30:"thunder",31:"thunder",32:"trolley",33:"curtain",34:"alarm",35:"blackout",36:"paper",37:"blackout",38:"paper",39:"blackout",40:"alarm",41:"alarm",42:"trolley",43:"paper",44:"blackout",45:"trolley",46:"trolley",47:"thunder",48:"alarm",49:"curtain",50:"alarm",51:"paper",52:"blackout",53:"paper",54:"alarm",55:"alarm"};
+const INCIDENTS={blackout:{duration:1.45},thunder:{duration:1.20}};
+// Only roofed rooms with lighting can lose power; thunder requires an exposed rainy location.
+const SCENE_EVENTS={0:"thunder",1:"blackout",3:"blackout",5:"blackout",7:"blackout",8:"thunder",9:"blackout",12:"blackout",15:"thunder",16:"blackout",18:"blackout",19:"blackout",22:"blackout",25:"blackout",28:"blackout",30:"thunder",31:"thunder",34:"blackout",35:"blackout",37:"blackout",39:"blackout",41:"blackout",44:"blackout",47:"thunder",50:"blackout"};
+function incidentFor(id){
+ let type=SCENE_EVENTS[id];
+ return type==="thunder"&&weatherFor(id)?.type!=="rain"?null:type||null;
+}
+// A gentle, irregular loss and restoration of power, rather than a rapid strobe.
+function atmosphere(ev){
+ if(!ev?.fired||ev.elapsed<0||ev.elapsed>=ev.duration)return {power:1,lightning:0};
+ let t=ev.elapsed/ev.duration;
+ const dip=(c,w)=>Math.abs(t-c)<w?Math.pow(Math.cos((t-c)/w*Math.PI/2),2):0;
+ return ev.type==="blackout"?{power:1-.71*dip(.35,.32)-.27*dip(.82,.15),lightning:0}:
+ ev.type==="thunder"?{power:1,lightning:.27*dip(.19,.19)}:{power:1,lightning:0};
+}
 const HARD_PUZZLES=[
  [
  {title:"Library return code",clue:"Four books are labelled 17, 23, 31, 41. The next label is made by continuing the pattern of differences. What number opens the drawer?",options:["49","53","55","51"],correct:1,success:"The differences increase by two: +6, +8, +10, +12. 53 opens the drawer."},
