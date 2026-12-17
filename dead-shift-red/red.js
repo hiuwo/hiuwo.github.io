@@ -57,7 +57,7 @@ function redRail(id,s){
 }
 function redProfile(id,s,r){
  let sh=roomShape(id,s<=31?s:5+(s-31)%26),plan=redPlan(id),out=RED_CURVED.has(id);
- let breadth=r.out?Math.min(r.w,out?8.5:5.9):Math.min(r.w,2.42+(id%5)*.39);
+ let breadth=r.out?Math.min(r.w,out?8.5:5.9):Math.min(r.w,r.kind==="market"?5.65:2.42+(id%5)*.39);
  const pocket=(c,w)=>Math.max(0,1-Math.abs(s-c)/w);
  let target=breadth*(.74+.24*sh.s)+(RED_WIDE.has(id)?3.0:1.1)*pocket(21.5,4.8)+(RED_WIDE.has(id)?3.6:1.65)*pocket(53.7,5.0);
  if(out)target+=1.8*pocket(37,8);
@@ -121,9 +121,37 @@ for(let [id,name,base,gait,weakBase,speed,hp] of RED_NEW){
 for(const d of Object.values(ENEMIES)){if(d.boss){d.speed=Math.max(.075,d.speed*1.38);d.hp*=.90}else if(d.fragile){d.speed=.20}else{d.speed=Math.max(.102,d.speed*1.60);d.hp=Math.max(1.5,d.hp*.85)}}
 // Fixed visual family vulnerability: identical anatomy, including reskins/bosses,
 // always rewards the same hit region regardless of health, wave or difficulty.
-const RED_WEAK_BY_TILE=["head","leg","head","head","chest","chest","head","chest","head","chest","arm","chest"];
+const RED_WEAK_BY_TILE=["head","leg","chest","arm","leg","chest","abdomen","arm","head","abdomen","arm","chest"];
 function redWeak(id){return id==="spider"?["chest"]:[RED_WEAK_BY_TILE[RED_SPRITES[id]??0]]}
 for(let id of Object.keys(ENEMIES))ENEMIES[id].weak=redWeak(id);
+// Cross-chapter creatures share the same anatomical rule in every setting.
+const RED_COMMON=["spider","wraith","host","construct"];
+for(let id of RED_COMMON)ENEMIES[id].common=true;
+ENEMIES.wraith.name="WANDERING WRAITH";ENEMIES.host.name="THE HOLLOW";
+const RED_ANGLES=[-.56,-.25,.25,.56]; // four stable approaches, in radians
+const RED_CLOTH_COLORS=["#c7b294","#849d9e","#a57d73","#8c9b71","#ada0bb","#bfa777","#728ba8","#b7b3a0"];
+// Slots are anatomical, not screen-space. First plate always covers the weak region.
+const RED_GEAR_SLOTS=[
+ {name:"HELMET",region:"head",j:[0,0],t:0,w:.19,h:.143},
+ {name:"VEST",region:"chest",j:[1,2],t:.34,w:.26,h:.17},
+ {name:"BELLY PAD",region:"abdomen",j:[1,2],t:.79,w:.25,h:.125},
+ {name:"LEFT FOREARM",region:"arm",j:[4,5],t:.44,w:.115,h:.12},
+ {name:"RIGHT FOREARM",region:"arm",j:[7,8],t:.44,w:.115,h:.12},
+ {name:"LEFT SHIN",region:"leg",j:[10,11],t:.32,w:.12,h:.16},
+ {name:"RIGHT SHIN",region:"leg",j:[13,14],t:.32,w:.12,h:.16},
+ {name:"SHOULDER PAD",region:"arm",j:[3,4],t:.26,w:.135,h:.105}
+];
+function redGearPlan(id,hard,chapter,stage,wave,rand=Math.random){
+ if(ENEMIES[id].boss||ENEMIES[id].fragile||id==="spider"||stage===0&&wave===0)return [];
+ if(rand()>(hard?.12+.019*chapter+.02*stage:.075+.020*chapter+.020*stage))return [];
+ let weak=redWeak(id)[0],matching=RED_GEAR_SLOTS.map((q,i)=>q.region===weak?i:-1).filter(i=>i>=0);
+ let first=matching[Math.floor(rand()*matching.length)],count=hard?Math.min(8,2+chapter):rand()<.74?1:2;
+ let rest=RED_GEAR_SLOTS.map((q,i)=>i).filter(i=>i!==first);
+ for(let i=rest.length-1;i>0;i--){let j=Math.floor(rand()*(i+1));[rest[i],rest[j]]=[rest[j],rest[i]]}
+ return [first,...rest].slice(0,count).map(i=>({slot:i,hp:hard?1:3,broken:false,hard}));
+}
+function redArmorBlocks(e,region){return !!e.gear?.some(g=>!g.broken&&RED_GEAR_SLOTS[g.slot].region===region)}
+
 // Four main areas. Branches preserve their own architecture and route reward;
 // the old double-detour loop is removed from the campaign.
 const RED_BRANCH_COPY=[
@@ -147,6 +175,13 @@ function redWaves(room,chapter,stage,hard){
  if((chapter===2||chapter===6)&&stage!==0)groups[2]=["spider","spider",p(0)];
  if(hard){groups[1].push(p(0));if(stage>0)groups[3].push(p(1))}
  if(stage===0&&chapter===0)groups[0]=["teacher"];
+ // In every chapter, later encounters may include roaming common species.
+ // Replace a regular slot rather than inflate the pressure or replace a boss.
+ for(let w=0;w<groups.length;w++){if(stage===0&&w===0)continue;
+   let chance=.06+chapter*.027+stage*.04+w*.012+(hard?.035:0);
+   if(Math.random()<chance){let eligible=groups[w].map((id,i)=>ENEMIES[id].boss?-1:i).filter(i=>i>=0);
+    if(eligible.length)groups[w][eligible[Math.floor(Math.random()*eligible.length)]]=RED_COMMON[Math.floor(Math.random()*RED_COMMON.length)];}
+ }
  return groups;
 }
 // Aspect ratios used by the WebGL-free compatibility renderer.

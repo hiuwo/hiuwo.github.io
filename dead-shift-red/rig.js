@@ -77,8 +77,25 @@ function redAnatomy(tile,u,v){
  if(Math.hypot((u-a[0])*.75,v-a[1])<headRadius&&v<n[1]+.005)return "head";
  let mid=(n[0]+pel[0])/2,t=redClamp((v-n[1])/(pel[1]-n[1])),center=redLerp(n[0],pel[0],t);
  let torsoWidth=redLerp(Math.abs(p[3][0]-p[6][0])*.47,Math.abs(p[9][0]-p[12][0])*.55,t)+.045;
- if(v>=n[1]-.015&&v<=pel[1]+.065&&Math.abs(u-center)<torsoWidth)return "chest";
+ if(v>=n[1]-.015&&v<=pel[1]+.065&&Math.abs(u-center)<torsoWidth)return v>redLerp(n[1],pel[1],.57)?"abdomen":"chest";
  let best={d:1e9,zone:"chest"};
  for(let [i,j,zone] of RED_BONES){let A=p[i],B=p[j],dx=(B[0]-A[0])*.75,dy=B[1]-A[1],xx=(u-A[0])*.75,yy=v-A[1],q=redClamp((xx*dx+yy*dy)/(dx*dx+dy*dy||1)),d=Math.hypot(xx-q*dx,yy-q*dy);if(d<best.d)best={d,zone}}
  return best.zone;
+}
+
+// Material palette follows the original painting's clothing, not its skin.
+function redCloth(tile,u,v){
+ if([4,9,10].includes(tile))return 0; // bare creature / exposed shell
+ let z=redAnatomy(tile,u,v),p=RED_JOINTS[tile];
+ if(z==="head")return 0;
+ if(z==="chest"||z==="abdomen")return 1;
+ if(z==="leg")return v<(tile===1||tile===3||tile===6||tile===8?.87:.94)?1:0;
+ if(z==="arm"){let side=u<p[1][0]?3:6,el=p[side+1];return v<el[1]-.018?1:tile===6||tile===8?.85:0}
+ return 0;
+}
+function redGearAnchor(tile,slot){
+ let q=RED_GEAR_SLOTS[slot],p=RED_JOINTS[tile],a=p[q.j[0]],b=p[q.j[1]],u=redLerp(a[0],b[0],q.t),v=redLerp(a[1],b[1],q.t);
+ if(slot===0)v-=.022;
+ if(slot===1||slot===2){let w=Math.min(q.w,Math.abs(p[3][0]-p[6][0])*.87);return {u,v,w:Math.max(.19,w),h:q.h}}
+ return {u,v,w:q.w,h:q.h};
 }
