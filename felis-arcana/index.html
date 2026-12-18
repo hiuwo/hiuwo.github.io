@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#191b28"><meta name="description" content="Draw ancient runes, recruit feline guardians and protect sleeping humans in a magical Hong Kong."><meta property="og:title" content="Felis Arcana — Chapter I"><meta property="og:description" content="Draw runes and protect sleeping humans in a magical Hong Kong."><meta property="og:image" content="https://hiuwo.github.io/felis-arcana/share-preview.jpg"><meta property="og:url" content="https://hiuwo.github.io/felis-arcana/"><meta name="twitter:card" content="summary_large_image"><title>Felis Arcana</title><link rel="stylesheet" href="style.css"></head>
+<body><main id="game">
+<div id="world"></div><div class="vignette"></div><div id="labels"></div>
+<div id="hud" hidden><div class="top"><div class="status"><div class="name"><span id="catName">Familiar</span><small>CHAPTER I</small></div><div class="bar health"><i id="hp"></i><span>Vitality</span></div><div class="bar mana"><i id="mp"></i><span>Mana</span></div><div class="bar focus"><i id="fp"></i><span>Focus</span></div></div><button class="round small" id="bookBtn" aria-label="Grimoire">▤</button><button class="round small" id="pauseBtn" aria-label="Pause">Ⅱ</button></div>
+<div id="objective"><span class="eyebrow" id="location">HOME · EVENING</span><b id="goal"></b></div>
+<div id="party" hidden><span id="partyNames">Ink</span><button id="command">Follow</button></div>
+<div id="boss" hidden><span>THE SLEEPER</span><div class="bossBar"><i id="bossHp"></i></div><small id="bossNote"></small></div>
+<div id="toast" role="status"></div>
+<div id="controls">
+<div id="joystick" aria-label="Move"><div id="stick"></div></div>
+<div class="right-controls"><button class="round action" id="sense"><span>◉</span>Sense</button><button class="round action" id="interact"><span>✦</span>Act</button><button class="round action" id="attack"><span>✧</span>Paw</button><button class="round action" id="dodge"><span>⤴</span>Dodge</button><button class="round magic" id="magic"><span>ᛟ</span>Rune</button></div>
+</div>
+<div id="hint">WASD / arrows to move · Space to act</div>
+</div>
+<section id="castPanel" hidden><header><div><span class="eyebrow" id="castTime">FOCUS · TIME SLOWED</span><h2 id="spellName">Draw a rune</h2></div><button id="closeCast" class="iconbutton">×</button></header><div id="runeRefs"></div><div class="drawWrap"><canvas id="runePad" aria-label="Draw a single continuous rune stroke"></canvas><div id="drawHint">Draw one continuous stroke · lift to recognise</div></div><div id="queue"></div><div class="cast-actions"><button id="undo">Undo</button><button id="clear">Clear</button><button id="release" class="primary" disabled>Cast</button></div><p class="micro" id="castInfo">Tap an enemy to aim, or cast at the nearest threat.</p></section>
+<div id="dialogue" hidden><span id="speaker"></span><p id="line"></p><button id="next">Continue <span>›</span></button></div>
+<section id="menu" class="overlay"><div class="title-screen"><div class="sigil">✧</div><div class="kicker">A FELINE GUARDIAN'S TALE</div><h1>Felis<br><em>Arcana</em></h1><div class="title-divider">✦</div><p>While humans sleep,<br>their smallest guardians go to war.</p><div class="menu-buttons"><button class="primary" id="startBtn">New adventure</button><button id="continueBtn" hidden>Continue chapter</button><button id="helpBtn">How to play</button></div><div class="credit">made by hiuwo · v0.1.0</div></div></section>
+<section id="custom" class="overlay" hidden><div class="panel"><span class="eyebrow">YOUR FAMILIAR</span><h2>Every cat has a secret.</h2><p>Choose your companion's appearance.</p><label for="nameInput">Name</label><input id="nameInput" value="Yuzu" maxlength="18" autocomplete="off"><div id="coats"></div><button id="begin" class="primary">Begin Chapter I</button><button id="backMenu">Back</button></div></section>
+<section id="modal" class="overlay" hidden><article class="panel"><div class="modalhead"><h2 id="modalTitle"></h2><button id="closeModal" class="iconbutton">×</button></div><div id="modalBody"></div></article></section>
+<div id="fade"></div><div id="loading">Preparing the apartment…</div>
+</main><script type="module" src="game.js"></script></body></html>
