@@ -96,6 +96,28 @@ function classify(sample,takes,labels,vowelHint=null){
  const ok=top.d<1.8&&gap>.18&&sample.period>=.75&&comparableVowel;
  return {label:ok?top.label:null,reason:ok?'Closest calibrated acoustic pattern':!comparableVowel?'Choose the vowel you are singing for a fairer comparison':top.d>=1.8?'Outside your recorded examples':'Register patterns overlap',confidence:ok?clamp((gap-.1)/.8,0,1)*clamp(1-top.d/2.4,0,1):0,ranked,vowel:inferred};
 }
-const api={features,aggregate,inferVowel,classify,qualify,distance,vowels,median};
+// Experimental paired contrast: restrict comparisons to repeated recordings of one
+// explicitly selected vowel on the same pitch. No pitch-derived label, no probability.
+function comparePaired(sample,takes,labels,vowelHint){
+ const fail=(reason,ranked=[])=>({label:null,reason,ranked});
+ if(!sample||!finite(sample.m)||sample.period<.8)return fail('Waiting for a stable voiced note.');
+ if(!vowelHint||!vowels[vowelHint])return fail('Select the vowel you are singing first.');
+ const target=Math.round(sample.m);
+ if(Math.abs(sample.m-target)>.5)return fail('Hold a steady note.');
+ const groups=labels.map(label=>{
+  const group=takes.filter(t=>t.label===label&&t.vowel===vowelHint&&t.target===target&&finite(t.data?.m)&&Math.abs(t.data.m-target)<=.8&&t.data.period>=.75);
+  if(group.length<2)return null;
+  const ref=group.map(t=>t.data),center=aggregate(ref),spread=median(ref.map(s=>distance(center,s))),d=distance(sample,center);
+  const best=group.slice().sort((a,b)=>distance(sample,a.data)-distance(sample,b.data))[0];
+  return {label,group,center,spread,d,best,similarity:Math.round(100*Math.exp(-.8*d*d))};
+ }).filter(Boolean).sort((a,b)=>a.d-b.d);
+ if(groups.length<2)return fail('Need two repeated takes in each of two labels, at this same note and vowel.');
+ const top=groups[0],other=groups[1];
+ if(top.spread>.75||other.spread>.75)return fail('Repeated references vary too much for a meaningful comparison.',groups);
+ if(distance(top.center,other.center)<top.spread+other.spread+.65)return fail('Reference patterns overlap. No label inferred.',groups);
+ if(top.d>1.0||other.d-top.d<.45)return fail('Live sound is ambiguous or outside the repeated samples.',groups);
+ return {label:top.label,reason:'Closest acoustic sample among '+groups.length+' comparable labels; not register identification.',ranked:groups};
+}
+const api={features,aggregate,inferVowel,classify,comparePaired,qualify,distance,vowels,median};
 if(typeof module!=='undefined')module.exports=api;else root.VoxRegister=api;
 })(typeof window!=='undefined'?window:globalThis);
