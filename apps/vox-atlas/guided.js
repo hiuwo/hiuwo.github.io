@@ -17,14 +17,14 @@ function guideKey(kind){const a=currentTarget(kind);return a.m+'-'+a.vowel+(kind
 function guideReady(kind){return readyGuides[kind]===guideKey(kind)&&guidePlaying===null&&performance.now()>mutedUntil}
 function invalidateGuide(kind){readyGuides[kind]=null;if(guidePlaying===kind){guideSerial++;guidePlaying=null;silence();mutedUntil=performance.now()+300}}
 function refreshGuideButtons(){
- for(const kind of Object.keys(guideMap)){const g=guideMap[kind],pending=kind==='range'?!!pendingRange:kind==='cal'?!!pendingCal:false,busy=!!cal||!!work||!!recording||guidePlaying!==null||startingMic;
+ for(const kind of Object.keys(guideMap)){const g=guideMap[kind],pending=kind==='range'?!!pendingRange:kind==='cal'?!!pendingCal:false,busy=!!cal||!!work||!!recording||guidePlaying!==null||startingMic||!!window.VoxWelcome?.finding();
   $(g.play).disabled=busy||pending;$(g.capture).disabled=busy||pending||!guideReady(kind);
-  $(g.pitch).disabled=!!cal||!!work||!!recording||pending||guidePlaying===kind;$(g.vowel).disabled=$(g.pitch).disabled;
+  $(g.pitch).disabled=!!cal||!!work||!!recording||pending||guidePlaying===kind||!!window.VoxWelcome?.finding();$(g.vowel).disabled=$(g.pitch).disabled;
   if(g.status&&!cal){$(g.status).textContent=pending?'REVIEW':guidePlaying===kind?'GUIDE PLAYING':guideReady(kind)?'READY TO RECORD':'PLAY THE GUIDE'}
  }
  $('rangeCancel').disabled=cal?.kind!=='range';$('calCancel').disabled=cal?.kind!=='cal';
  $('rangeDown').disabled=$('rangeTarget').disabled||Number($('rangeTarget').value)<=34;$('rangeUp').disabled=$('rangeTarget').disabled||Number($('rangeTarget').value)>=84;
- $('calSuggest').disabled=!!cal||!!pendingCal||guidePlaying!==null||!!recording||!!work;$('voiceGuide').disabled=$('calSuggest').disabled;$('nextRegister').disabled=$('calSuggest').disabled;
+ $('calSuggest').disabled=!!cal||!!pendingCal||guidePlaying!==null||!!recording||!!work;$('voiceGuide').disabled=$('calSuggest').disabled;$('nextRegister').disabled=$('calSuggest').disabled;window.VoxWelcome?.refresh();
 }
 function fillNotes(id,defaultM){const s=$(id);for(let n=34;n<=84;n++){const o=document.createElement('option');o.value=n;o.textContent=note(n)+' · '+hz(n).toFixed(0)+' Hz';s.append(o)}s.value=clamp(defaultM,34,84)}
 function centralNote(){const v=profile.comfort.length?profile.comfort:observed();return v.length?clamp(Math.round(v[Math.floor(v.length/2)]),34,84):57}
@@ -86,7 +86,7 @@ function saveRange(feeling){if(!pendingRange)return;const r=pendingRange,n=r.m;
  if(feeling!=='discard'){profile.rangeChecks[n]={...r,feeling};profile.notes[n]=Math.max(profile.notes[n]||0,r.seconds);if(feeling==='comfortable'&&!profile.comfort.includes(n)){profile.comfort.push(n);profile.comfort.sort((a,b)=>a-b)}else if(feeling==='effort'){profile.comfort=profile.comfort.filter(x=>x!==n)}save();
  $('rangeStatusText').textContent=note(n)+' saved as '+(feeling==='comfortable'?'comfortable':'matched, with some effort')+'. '+(feeling==='comfortable'?'Choose an adjacent note only if appropriate.':'Stay within your comfortable area.')}
  else $('rangeStatusText').textContent='Guided result discarded. Other live observations may remain.';
- pendingRange=null;$('rangeResult').hidden=true;$('rangeBar').style.width='0%';renderGuidedRange();refreshGuideButtons()
+ pendingRange=null;$('rangeResult').hidden=true;$('rangeBar').style.width='0%';renderGuidedRange();window.VoxWelcome?.rangeSaved(feeling,n);refreshGuideButtons()
 }
 function renderGuidedRange(){const values=Object.values(profile.rangeChecks).sort((a,b)=>a.m-b.m);$('rangeTestCount').textContent=values.length+' guided note'+(values.length===1?'':'s');$('rangeSeen').textContent=rangeStr(observed());$('rangeComfortNow').textContent=rangeStr(profile.comfort);const list=$('guidedNotes');list.replaceChildren();for(const r of values){const b=document.createElement('button');b.className='note-chip '+(r.feeling==='comfortable'?'comfort':'effort');b.textContent=note(r.m)+(r.feeling==='comfortable'?' ✓':' · effort');b.onclick=()=>{if(cal||pendingRange)return;$('rangeTarget').value=r.m;changeTarget('range')};list.append(b)}if(!values.length){let p=document.createElement('span');p.className='fine';p.textContent='Your confirmed notes will appear here.';list.append(p)}renderRangeValues();drawRange('guidedRangeChart')}
 function sameLabel(l){return profile.registerTakes.filter(x=>x.label===l)}
