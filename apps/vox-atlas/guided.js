@@ -19,7 +19,7 @@ function invalidateGuide(kind){readyGuides[kind]=null;if(guidePlaying===kind){gu
 function refreshGuideButtons(){
  for(const kind of Object.keys(guideMap)){const g=guideMap[kind],pending=kind==='range'?!!pendingRange:kind==='cal'?!!pendingCal:false,busy=!!cal||!!work||!!recording||guidePlaying!==null||startingMic||!!window.VoxWelcome?.finding();
   $(g.play).disabled=busy||pending;$(g.capture).disabled=busy||pending;
-  $(g.pitch).disabled=!!cal||!!work||!!recording||pending||guidePlaying===kind||!!window.VoxWelcome?.finding();$(g.vowel).disabled=$(g.pitch).disabled;
+  $(g.pitch).disabled=!!cal||!!work||!!recording||pending||!!window.VoxWelcome?.finding();$(g.vowel).disabled=$(g.pitch).disabled;
   if(g.status&&!cal){$(g.status).textContent=pending?'REVIEW':guidePlaying===kind?'GUIDE PLAYING':'READY TO RECORD'}
  }
  $('rangeCancel').disabled=cal?.kind!=='range';$('calCancel').disabled=cal?.kind!=='cal';
@@ -38,7 +38,8 @@ function vowelTone(m,key,length=1.15){
  const sum=parts.reduce((a,b)=>a+b,0);parts.forEach((v,k)=>{const o=ac.createOscillator(),a=ac.createGain();o.frequency.value=f*(k+1);a.gain.value=v/sum;o.connect(a).connect(g);o.start(when);o.stop(when+length+.015);sounding.add(o);o.onended=()=>{sounding.delete(o);o.disconnect();a.disconnect()}});setTimeout(()=>{try{g.disconnect()}catch{}},(length+.25)*1000)
 }
 async function playGuide(kind){
- if(cal||work||recording||guidePlaying!==null)return;
+ if(cal||work||recording||startingMic||window.VoxWelcome?.finding())return;
+ if(guidePlaying!==null)invalidateGuide(guidePlaying);
  if((kind==='range'&&pendingRange)||(kind==='cal'&&pendingCal))return;
  const token=++guideSerial,key=guideKey(kind),t=currentTarget(kind);guidePlaying=kind;readyGuides[kind]=null;refreshGuideButtons();
  try{await ensureAudio();if(token!==guideSerial)return;silence();guideEnds=performance.now()+1650;mutedUntil=guideEnds;vowelTone(t.m,t.vowel);const msg=note(t.m)+' · '+R.vowels[t.vowel].label+' guide playing…';
@@ -89,7 +90,7 @@ function saveRange(feeling){if(!pendingRange)return;const r=pendingRange,n=r.m;
  else $('rangeStatusText').textContent='Guided result discarded. Other live observations may remain.';
  pendingRange=null;$('rangeResult').hidden=true;$('rangeBar').style.width='0%';renderGuidedRange();window.VoxWelcome?.rangeSaved(feeling,n);refreshGuideButtons()
 }
-function renderGuidedRange(){const values=Object.values(profile.rangeChecks).sort((a,b)=>a.m-b.m);$('rangeTestCount').textContent=values.length+' guided note'+(values.length===1?'':'s');$('rangeSeen').textContent=rangeStr(observed());$('rangeComfortNow').textContent=rangeStr(profile.comfort);const list=$('guidedNotes');list.replaceChildren();for(const r of values){const b=document.createElement('button');b.className='note-chip '+(r.feeling==='comfortable'?'comfort':'effort');b.textContent=note(r.m)+(r.feeling==='comfortable'?' ✓':' · effort');b.onclick=()=>{if(cal||pendingRange)return;$('rangeTarget').value=r.m;changeTarget('range')};list.append(b)}if(!values.length){let p=document.createElement('span');p.className='fine';p.textContent='Your confirmed notes will appear here.';list.append(p)}renderRangeValues();drawRange('guidedRangeChart')}
+function renderGuidedRange(){const values=Object.values(profile.rangeChecks).sort((a,b)=>a.m-b.m);$('rangeTestCount').textContent=values.length+' guided note'+(values.length===1?'':'s');$('rangeSeen').textContent=rangeStr(observed());$('rangeComfortNow').textContent=rangeStr(profile.comfort);const list=$('guidedNotes');list.replaceChildren();for(const r of values){const b=document.createElement('button');b.className='note-chip '+(r.feeling==='comfortable'?'comfort':'effort');b.textContent=note(r.m)+(r.feeling==='comfortable'?' ✓':' · effort');b.onclick=()=>{if(cal||pendingRange)return;$('rangeTarget').value=r.m;changeTarget('range');playGuide('range')};list.append(b)}if(!values.length){let p=document.createElement('span');p.className='fine';p.textContent='Your confirmed notes will appear here.';list.append(p)}renderRangeValues()}
 function sameLabel(l){return profile.registerTakes.filter(x=>x.label===l)}
 function labelDetail(label){const v=sameLabel(label),pitches=new Set(v.map(t=>t.target)),vowels=new Set(v.map(t=>t.vowel));return {count:v.length,pitches:pitches.size,vowels:vowels.size,ready:pitches.size>=3}}
 function renderCalibration(){
@@ -116,17 +117,17 @@ const pitchPresets={
  soprano:{'Chest-like':[55,59,62],'Mix-like':[62,65,69],'Head-like':[67,71,74],'Falsetto-like':[67,71,74]}
 };
 pitchPresets.male=pitchPresets.baritone;pitchPresets.female=pitchPresets.mezzo;pitchPresets.auto=pitchPresets.male;
-function presetName(){const v=profile.pitchGuide;if(v!=='auto'&&pitchPresets[v])return v;const c=profile.comfort.slice().sort((a,b)=>a-b);return c.length&&R.median(c)>=61?'female':'male'}
+function presetName(){const v=profile.pitchGuide;if(v!=='auto'&&pitchPresets[v])return v;const suggestion=window.VoxWelcome?.suggestedPreset();if(suggestion&&pitchPresets[suggestion])return suggestion;const c=profile.comfort.slice().sort((a,b)=>a-b);return c.length&&R.median(c)>=61?'female':'male'}
 function pitchPlan(label=selectedLabel){
  const anchors=pitchPresets[presetName()][label].slice(),lo=anchors[0],hi=anchors.at(-1),confirmed=profile.comfort;
  const n=anchors.filter(m=>confirmed.includes(m)).length,automatic=!profile.pitchGuide||profile.pitchGuide==='auto';
- return {anchors,lo,hi,context:(automatic?'General '+(presetName()==='female'?'higher':'lower')+' guide. ':'')+(n?n+' suggested note'+(n===1?'':'s')+' already confirmed comfortable. ':'')+'Use the piano to adjust or skip any uncomfortable pitch.'}
+ return {anchors,lo,hi,context:(automatic?'Auto suggested '+(window.VoxWelcome?.suggestedPreset()?presetName().replace('mezzo','mezzo-soprano'):(presetName()==='female'?'higher':'lower'))+' practice guide. ':'')+(n?n+' suggested note'+(n===1?'':'s')+' already confirmed comfortable. ':'')+'Use the piano to adjust or skip any uncomfortable pitch.'}
 }
 function renderPitchGuide(){const plan=pitchPlan();$('guideRange').textContent=note(plan.lo)+' – '+note(plan.hi);$('guideRangeHint').textContent=plan.context;window.VoxInstrument?.renderMap()}
 function renderSamplePlan(){
  const plan=pitchPlan(),existing=sameLabel(selectedLabel),el=$('samplePlan');el.replaceChildren();
  plan.anchors.forEach((m,i)=>{const done=existing.some(t=>t.target===m),b=document.createElement('button');b.className='sample-step'+(done?' done':'')+(m===Number($('calPitch').value)?' next':'');b.type='button';b.disabled=$('calPitch').disabled;
- const k=document.createElement('span'),n=document.createElement('strong');k.textContent=(done?'✓ ':'')+'Note '+(i+1);n.textContent=note(m)+' · AH';b.append(k,n);b.onclick=()=>{if($('calPitch').disabled)return;$('calPitch').value=m;$('calVowel').value='ah';changeTarget('cal');renderSamplePlan()};el.append(b)})
+ const k=document.createElement('span'),n=document.createElement('strong');k.textContent=(done?'✓ ':'')+'Note '+(i+1);n.textContent=note(m)+' · AH';b.append(k,n);b.onclick=()=>{if($('calPitch').disabled)return;$('calPitch').value=m;$('calVowel').value='ah';changeTarget('cal');renderSamplePlan();playGuide('cal')};el.append(b)})
 }
 function suggestCalibration(){
  const {anchors}=pitchPlan(),existing=sameLabel(selectedLabel),done=new Set(existing.map(t=>t.target)),count=done.size;
@@ -137,7 +138,7 @@ function suggestCalibration(){
   if(overlap.length)m=overlap.sort((a,b)=>existing.filter(t=>t.target===a&&t.vowel==='ah').length-existing.filter(t=>t.target===b&&t.vowel==='ah').length)[0]
  }
  $('calPitch').value=m;$('calVowel').value=v;changeTarget('cal');
- $('calStatus').textContent=(count<3?'Suggested sample: ':'Optional repeat: ')+note(m)+' · '+R.vowels[v].label+'. Choose an easier note or skip if needed. Play guide is optional.';
+ $('calStatus').textContent=(count<3?'Suggested sample: ':'Optional repeat: ')+note(m)+' · '+R.vowels[v].label+'. Choose an easier note or skip if needed. Tap a piano key to hear its guide if needed.';
  renderPitchGuide();renderSamplePlan()
 }
 function acceptCal(){if(!pendingCal)return;
@@ -251,8 +252,8 @@ function drawAnatomy(t){
 function animation(t){requestAnimationFrame(animation);if(view==='lab'&&t-lastArt>48){lastArt=t;drawAnatomy(t)}}
 document.querySelectorAll('[data-anatomy]').forEach(b=>b.onclick=()=>{anatomyDemo=b.dataset.anatomy==='rest'?null:b.dataset.anatomy;drawAnatomy(performance.now())});
 document.querySelectorAll('[data-mouth]').forEach(b=>b.onclick=()=>{mouthDemo=b.dataset.mouth;drawAnatomy(performance.now())});
-$('rangeDown').onclick=()=>{$('rangeTarget').value=clamp(Number($('rangeTarget').value)-1,34,84);changeTarget('range')};
-$('rangeUp').onclick=()=>{$('rangeTarget').value=clamp(Number($('rangeTarget').value)+1,34,84);changeTarget('range')};
+$('rangeDown').onclick=()=>{$('rangeTarget').value=clamp(Number($('rangeTarget').value)-1,34,84);changeTarget('range');playGuide('range')};
+$('rangeUp').onclick=()=>{$('rangeTarget').value=clamp(Number($('rangeTarget').value)+1,34,84);changeTarget('range');playGuide('range')};
 $('rangeCapture').onclick=()=>startGuided('range');$('calCapture').onclick=()=>startGuided('cal');
 $('rangeCancel').onclick=$('calCancel').onclick=cancelGuided;
 $('rangeComfort').onclick=()=>saveRange('comfortable');$('rangeEffort').onclick=()=>saveRange('effort');$('rangeSkip').onclick=()=>saveRange('discard');
