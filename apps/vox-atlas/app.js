@@ -8,15 +8,25 @@ try{const p=JSON.parse(localStorage.getItem(KEY));if(p&&p.version===1)profile={.
 let storageError=false;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(profile))}catch(e){if(!storageError){storageError=true;notice('Profile could not be saved. Browser storage may be unavailable. Export your profile before leaving.')}}}
 function notice(s){$('notice').textContent=s;$('notice').hidden=!s}
-let view='range',ac=null,stream=null,analyser=null,timeData=null,freqData=null,raf=0,lastTick=0,lastFormant=0,mutedUntil=0,startingMic=false;
+let view=document.getElementById('home')?'home':'range',ac=null,stream=null,analyser=null,timeData=null,freqData=null,raf=0,lastTick=0,lastFormant=0,mutedUntil=0,startingMic=false;
 let cur=null,pitchTrail=[],trace=[],specRows=[],lpc=null,stableNote=null,stableTime=0,lastSave=0,lastUI=0,centers=[],cal=null,work=null,lastResult=null,recording=null,recTimer=0,recParts=[],liveClipURLs=[];
-function openView(name){if(!['range','calibrate','lab','train','atlas','science'].includes(name))return;if(cal){notice('Stop the current guided capture before changing tabs.');return;}view=name;document.querySelectorAll('.view').forEach(el=>el.classList.toggle('active',el.id===name));document.querySelectorAll('[data-view]').forEach(el=>{el.classList.toggle('active',el.dataset.view===name);el.setAttribute('aria-selected',el.dataset.view===name)});window.scrollTo({top:0,behavior:'instant'});if(name==='atlas'){renderProfile();loadClips()}if(name==='range')renderGuidedRange();if(name==='calibrate'){if(!pendingCal&&!work&&!recording&&guidePlaying===null&&!guideReady('cal'))suggestCalibration();renderCalibration()}if(name==='train'){renderExercise();renderTraining()}refreshGuideButtons();renderCharts()}
+function openView(name){
+ if(!['home','finish','range','calibrate','lab','train','atlas','science'].includes(name))return false;
+ if(name!==view&&(cal||work||recording||startingMic||guidePlaying!==null||window.VoxWelcome?.finding())){notice('Stop the current recording, exercise or guide before changing screens.');return false}
+ if(name!==view&&(pendingCal||pendingRange)){notice('Review or discard the current recording before changing screens.');return false}
+ view=name;document.querySelectorAll('.view').forEach(el=>el.classList.toggle('active',el.id===name));document.querySelectorAll('[data-view]').forEach(el=>{el.classList.toggle('active',el.dataset.view===name);el.setAttribute('aria-selected',el.dataset.view===name)});
+ window.scrollTo({top:0,behavior:'instant'});notice('');
+ if(name==='atlas'){renderProfile();loadClips()}if(name==='range')renderGuidedRange();
+ if(name==='calibrate'){if(!pendingCal&&!work&&!recording&&guidePlaying===null&&!guideReady('cal'))suggestCalibration();renderCalibration()}
+ if(name==='train'){renderExercise();renderTraining()}
+ refreshGuideButtons();renderCharts();window.VoxWelcome?.onView(name);return true
+}
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>openView(b.dataset.view));document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>openView(b.dataset.jump));
 const contexts=()=>window.AudioContext||window.webkitAudioContext;
 async function ensureAudio(){const C=contexts();if(!C)throw new Error('This browser does not support Web Audio.');if(!ac||ac.state==='closed')ac=new C();if(ac.state==='suspended')await ac.resume();return ac}
 async function startMic(){if(stream)return true;if(startingMic)return false;startingMic=true;$('mic').disabled=true;notice('');
 try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('Microphone access requires HTTPS and a supported browser.');await ensureAudio();const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});stream=s;analyser=ac.createAnalyser();analyser.fftSize=8192;analyser.smoothingTimeConstant=.08;const src=ac.createMediaStreamSource(stream);src.connect(analyser);timeData=new Float32Array(analyser.fftSize);freqData=new Float32Array(analyser.frequencyBinCount);stream.getTracks().forEach(t=>t.addEventListener('ended',()=>{if(stream===s)stopMic('Microphone was disconnected.')}));$('mic').textContent='Disable mic';$('mic').classList.add('ghost');$('micStatus').innerHTML='<i></i> Mic on';$('micStatus').classList.add('live');lastTick=0;raf=requestAnimationFrame(loop);return true}catch(e){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}analyser=null;notice(e.name==='NotAllowedError'?'Microphone permission was blocked. Allow microphone access in your browser, then retry.':e.message||'Could not access microphone.');return false}finally{startingMic=false;$('mic').disabled=false}}
-function stopMic(message=''){if(work)endExercise(false);if(cal)cancelGuided();if(recording)stopRecording();if(stream){const s=stream;stream=null;s.getTracks().forEach(t=>t.stop())}cancelAnimationFrame(raf);analyser=null;cur=null;lpc=null;trace=[];specRows=[];pitchTrail=[];stableNote=null;stableTime=0;save();$('mic').textContent='Enable mic';$('mic').classList.remove('ghost');$('micStatus').innerHTML='<i></i> Mic off';$('micStatus').classList.remove('live');updateLive();renderCharts();if(message)notice(message)}
+function stopMic(message=''){window.VoxWelcome?.cancelFinder();if(work)endExercise(false);if(cal)cancelGuided();if(recording)stopRecording();if(stream){const s=stream;stream=null;s.getTracks().forEach(t=>t.stop())}cancelAnimationFrame(raf);analyser=null;cur=null;lpc=null;trace=[];specRows=[];pitchTrail=[];stableNote=null;stableTime=0;save();$('mic').textContent='Enable mic';$('mic').classList.remove('ghost');$('micStatus').innerHTML='<i></i> Mic off';$('micStatus').classList.remove('live');updateLive();renderCharts();if(message)notice(message)}
 $('mic').onclick=()=>stream?stopMic():startMic();
 function stats(values){if(!values.length)return {mean:0,sd:0};const mean=values.reduce((a,b)=>a+b,0)/values.length;return {mean,sd:Math.sqrt(values.reduce((a,b)=>a+(b-mean)**2,0)/values.length)}}
 function loop(t){if(!stream||!analyser)return;raf=requestAnimationFrame(loop);if(t-lastTick<65)return;const dt=lastTick?Math.min(.11,(t-lastTick)/1000):.065;lastTick=t;
@@ -34,7 +44,7 @@ function loop(t){if(!stream||!analyser)return;raf=requestAnimationFrame(loop);if
  trace.push({t,m,period:pp.period});trace=trace.filter(x=>t-x.t<12000);
  const nBins=Math.min(freqData.length,Math.floor(5000*analyser.fftSize/ac.sampleRate));
  if(t>mutedUntil){const row=new Float32Array(100);for(let k=0;k<100;k++){let lo=Math.floor(k*nBins/100),hi=Math.min(nBins,Math.floor((k+1)*nBins/100)+1),v=-110;for(let j=lo;j<hi;j++)v=Math.max(v,freqData[j]);row[k]=v}specRows.push(row)}else specRows.push(new Float32Array(100).fill(-110));if(specRows.length>180)specRows.shift();
- if(cal)guidedFrame(t,dt);
+ window.VoxWelcome?.frame(t,dt);if(cal)guidedFrame(t,dt);
  if(work)exerciseTick(t,dt);
  if(t-lastUI>95){lastUI=t;updateLive(pp);renderCharts()}
  if(t-lastSave>1800){lastSave=t;save();renderRangeValues();if(view==='atlas'||view==='range')drawRange()}
@@ -93,12 +103,12 @@ const exercises=[
  {name:'Sustained pitch',tag:'CONTROL',desc:'Sustain one comfortable vowel without forcing. Take breaks whenever needed.',p:[0,0,0],kind:'Pitch stability'}
 ];
 let selected=0,baseChanged=false,elapsed=0;
-for(let n=36;n<=79;n++){const opt=document.createElement('option');opt.value=n;opt.textContent=note(n);$('base').append(opt)}
+for(let n=34;n<=84;n++){const opt=document.createElement('option');opt.value=n;opt.textContent=note(n);$('base').append(opt)}
 function recommendBase(){let p=exercises[selected].p,max=Math.max(...p),min=Math.min(...p);let safe=profile.comfort.length?profile.comfort:observed(),center=safe.length?(safe[0]+safe.at(-1))/2:55;
  if(selected===2&&profile.bridges.length)center=profile.bridges[Math.floor(profile.bridges.length/2)];
  let start=Math.round(center-(max+min)/2);
  if(safe.length>1&&safe.at(-1)-safe[0]>=max-min)start=clamp(start,safe[0]-min,safe.at(-1)-max);
- return clamp(start,36,79)
+ return clamp(start,34,84-max)
 }
 function renderExercises(){$('exerciseList').replaceChildren();exercises.forEach((e,i)=>{const b=document.createElement('button');b.className='exercise'+(i===selected?' selected':'');b.disabled=!!work;const strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=e.name;small.textContent=e.kind;b.append(strong,small);b.onclick=()=>{selected=i;baseChanged=false;lastResult=null;$('result').hidden=true;renderExercise()};$('exerciseList').append(b)})}
 function renderExercise(){const e=exercises[selected];$('exerciseTitle').textContent=e.name;$('exerciseDescription').textContent=e.desc;$('difficultyTag').textContent=e.tag;if(!baseChanged&&!work)$('base').value=recommendBase();renderExercises();renderPhrase()}
@@ -131,7 +141,7 @@ async function startExercise(){if(work||cal||recording||guidePlaying!==null){not
 function exerciseTick(t,dt){
  if(!work)return;const a=work,dur=a.len*1000;
  if(t>=a.finish){endExercise(true);return}
- const mode=t<a.demoEnd?'listen':t<a.begin?'countdown':'sing';
+ const mode=t<a.demoEnd?'listen':t<a.begin?'countdown':'sing';window.VoxWelcome?.trainingPhase(mode);
  if(mode==='countdown'){
   const count=clamp((t-a.demoEnd)/dur,0,3),remaining=Math.max(1,Math.ceil(3-count));
   $('phase').textContent='Get ready · '+remaining;$('targetNote').textContent=note(a.notes[0]);$('yourNote').textContent='Start on '+note(a.notes[0])+' when the chevrons fill';drawPhrase(mode,-1,0,count);
@@ -144,20 +154,20 @@ function exerciseTick(t,dt){
  }
 }
 function endExercise(completed){if(!work)return;const a=work;work=null;silence();mutedUntil=performance.now()+250;renderTraining();setTimeout(refreshGuideButtons,300);
- if(!completed){$('phase').textContent='Stopped';return}
+ if(!completed){$('phase').textContent='Stopped';window.VoxWelcome?.refresh();return}
  const coverage=a.total?Math.round(a.voiced/a.total*100):0,score=a.total?Math.round(a.matched/a.total*100):0,mean=a.errors.length?Math.round(stats(a.errors).mean):null;
  $('result').hidden=false;$('score').textContent=score+'%';$('coverage').textContent=coverage+'%';$('error').textContent=mean===null?'—':mean+'¢';
  $('resultHint').textContent=coverage<35?'Little voiced audio was detected. Try a quiet room, check microphone permission and repeat at an easy pitch.':score>=80?'Good target-note matching. If it felt easy, repeat once or try a neighbouring key within your comfortable range.':'Try the slower tempo or a more comfortable starting note. Focus on an easy sound, not a perfect score.';
  $('effort').value='';$('saveRound').disabled=false;
  lastResult={date:new Date().toISOString(),exercise:exercises[a.exercise].name,base:a.base,len:a.len,score,coverage,mean,effort:null};
- $('phase').textContent='Round complete';drawPhrase('complete',-1);
+ $('phase').textContent='Round complete';drawPhrase('complete',-1);window.VoxWelcome?.refresh();
 }
 $('startExercise').onclick=startExercise;$('stopExercise').onclick=()=>endExercise(false);$('repeatRound').onclick=()=>startExercise();
 $('effort').onchange=()=>{if($('effort').value==='hard'){const msg='Stop for now if there was discomfort. Do not increase the range or volume. Rest and consider a qualified voice professional if discomfort persists.';$('resultHint').textContent=msg;$('repeatRound').disabled=true;$('startExercise').disabled=true}else{$('repeatRound').disabled=false;$('startExercise').disabled=false}};
 $('saveRound').onclick=()=>{if(!lastResult)return;const effort=$('effort').value;if(!effort){notice('Select how the round felt before saving.');return}lastResult.effort=effort;profile.sessions.push(lastResult);profile.sessions=profile.sessions.slice(-200);save();$('saveRound').disabled=true;
- if(effort==='easy'&&lastResult.score>=80&&profile.comfort.length>1){const max=Math.max(...exercises[selected].p);const lo=profile.comfort[0],hi=profile.comfort.at(-1),old=lastResult.base;const alternate=old+1+max<=hi?old+1:old-1>=lo?old-1:old;$('base').value=clamp(alternate,36,79);baseChanged=true;if(alternate!==old)$('resultHint').textContent+=' Next round is transposed one semitone within your marked comfortable range.'}
+ if(!window.VoxWelcome?.guided()&&effort==='easy'&&lastResult.score>=80&&profile.comfort.length>1){const max=Math.max(...exercises[selected].p);const lo=profile.comfort[0],hi=profile.comfort.at(-1),old=lastResult.base;const alternate=old+1+max<=hi?old+1:old-1>=lo?old-1:old;$('base').value=clamp(alternate,34,84-max);baseChanged=true;if(alternate!==old)$('resultHint').textContent+=' Next round is transposed one semitone within your marked comfortable range.'}
  else if(effort==='moderate'||lastResult.score<65){$('tempo').value='1.55';baseChanged=true;if(effort!=='hard')$('resultHint').textContent+=' Next round set to slow tempo.'}
- renderPhrase();renderProfile();notice('Practice round saved.');lastResult=null;};
+ const savedRound=lastResult;renderPhrase();renderProfile();notice('Practice round saved.');lastResult=null;window.VoxWelcome?.roundSaved(savedRound);};
 function renderSessions(){const data=profile.sessions.slice(-8).reverse();$('sessionCount').textContent=profile.sessions.length+' rounds';const div=$('sessions');div.replaceChildren();if(!data.length){const p=document.createElement('p');p.className='fine';p.textContent='No saved rounds yet.';div.append(p)}for(const s of data){const row=document.createElement('div');row.className='session';const x=document.createElement('div'),title=document.createElement('b'),meta=document.createElement('span'),score=document.createElement('strong');title.textContent=s.exercise+' · '+note(s.base);meta.textContent=new Date(s.date).toLocaleDateString()+' · '+s.effort+' · coverage '+s.coverage+'%';x.append(title,meta);score.textContent=s.score+'% matched';row.append(x,score);div.append(row)}}
 function renderProfile(){renderRangeValues();renderAtlasCalibration();renderSessions();drawRange('rangeChart');drawProgress()}
 $('export').onclick=()=>{const blob=new Blob([JSON.stringify(profile,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='vox-atlas-profile-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
@@ -168,6 +178,6 @@ async function loadClips(){try{const clips=await txClips('readonly',s=>s.getAll(
 async function startRecording(){if(!guideReady('clip'))return notice('Play and finish the clip guide first.');if(recording||cal||work)return notice('Stop the current exercise or calibration first.');if(!('MediaRecorder'in window))return notice('Audio recordings are not supported by this browser.');if(!await startMic())return;try{await clipDB();recParts=[];const r=new MediaRecorder(stream);r.ondataavailable=e=>{if(e.data.size)recParts.push(e.data)};r.onstop=async()=>{try{const blob=new Blob(recParts,{type:r.mimeType||recParts[0]?.type||'audio/webm'});if(blob.size)await txClips('readwrite',s=>s.add({date:new Date().toISOString(),blob}));$('recordStatus').textContent='Clip saved on this browser.';await loadClips()}catch(e){notice('Could not save recording: '+e.message)}finally{recording=null;invalidateGuide('clip');$('finishRecording').disabled=true;refreshGuideButtons();renderCalibration()}};r.start();recording=r;invalidateGuide('clip');$('record').disabled=true;$('finishRecording').disabled=false;$('recordStatus').textContent='Recording… maximum 30 seconds.';recTimer=setTimeout(stopRecording,30000);renderCalibration()}catch(e){notice(e.message)}}
 function stopRecording(){if(recording&&recording.state!=='inactive'){clearTimeout(recTimer);recording.stop();$('finishRecording').disabled=true}}
 $('record').onclick=startRecording;$('finishRecording').onclick=stopRecording;
-$('reset').onclick=async()=>{if(!confirm('Delete all your local Vox Atlas profile data and recordings? This cannot be undone.'))return;if(work)endExercise(false);if(cal)cancelGuided();if(recording){notice('Stop the recording and wait for it to save before clearing data.');return}stopMic();profile=fresh();$('voiceGuide').value=profile.pitchGuide;clearPending();suggestCalibration();save();try{await txClips('readwrite',s=>s.clear())}catch(e){notice('Profile cleared, but recording storage could not be accessed.');renderProfile();return}lastResult=null;$('result').hidden=true;renderProfile();renderGuidedRange();renderCalibration();loadClips();updateLive();notice('Local profile and clips cleared.')};
+$('reset').onclick=async()=>{if(!confirm('Delete all your local Vox Atlas profile data and recordings? This cannot be undone.'))return;if(work)endExercise(false);if(cal)cancelGuided();if(recording){notice('Stop the recording and wait for it to save before clearing data.');return}stopMic();profile=fresh();window.VoxWelcome?.reset();$('voiceGuide').value=profile.pitchGuide;clearPending();suggestCalibration();save();try{await txClips('readwrite',s=>s.clear())}catch(e){notice('Profile cleared, but recording storage could not be accessed.');renderProfile();return}lastResult=null;$('result').hidden=true;renderProfile();renderGuidedRange();renderCalibration();loadClips();updateLive();notice('Local profile and clips cleared.')};
 window.addEventListener('pagehide',()=>{save();if(stream){stream.getTracks().forEach(t=>t.stop())}});
 function initAtlas(){makeKeyboard();renderRangeValues();renderExercise();renderTraining();renderProfile();updateLive();renderCharts()}
