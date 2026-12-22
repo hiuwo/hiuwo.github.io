@@ -88,7 +88,7 @@ body[data-mode=guided] #range[data-coach=playing] #rangeCapture{display:none!imp
 /* v0.6: discovery journey, shared voice reference graphic, unified playground. */
 .journey-cards h3 small{display:inline-block;font-weight:400;font-size:10px;color:var(--dim);margin-left:2px}
 body[data-mode=guided] .layout main{max-width:1080px}
-.journey-nav{position:sticky;top:0;z-index:20;background:#10191d;padding:10px 0 13px}
+.journey-nav{position:relative;z-index:2;background:#10191d;padding:10px 0 13px}
 .journey-nav ol{gap:0;justify-content:space-around}
 .journey-nav li button{display:flex;align-items:center;gap:5px;padding:5px 4px;background:none;border:0;color:inherit;white-space:nowrap}
 .journey-nav li:not(:last-child)::after{display:none}
