@@ -15,15 +15,15 @@
   const buttons=new Map();
   for(let n=low;n<=high;n++){
    const b=document.createElement('button');b.type='button';const dark=black.has(n%12);
-   b.className='select-key '+(dark?'black':'white');b.dataset.midi=n;b.setAttribute('aria-label','Select '+note(n));b.setAttribute('aria-pressed','false');b.title=note(n)+' · '+Math.round(hz(n))+' Hz';
+   b.className='select-key '+(dark?'black':'white');b.dataset.midi=n;b.setAttribute('aria-label','Play and select '+note(n));b.setAttribute('aria-pressed','false');b.title=note(n)+' · '+Math.round(hz(n))+' Hz';
    const whiteIndex=whites.indexOf(n);const prev=whites.filter(x=>x<n).length-1;
    if(dark){b.style.left=(prev<0?0:offset+(prev+1)*unit-10)+'px';b.style.width='20px'}
    else{b.style.left=(offset+whiteIndex*unit)+'px';b.style.width=unit+'px'}
    const txt=document.createElement('span');txt.textContent=dark?note(n):note(n);b.append(txt);
-   b.onclick=()=>{if(select.disabled)return;select.value=String(n);select.onchange?.();sync(true);draw()};
+   b.onclick=()=>{if(select.disabled)return;select.value=String(n);select.onchange?.();sync(true);draw();const kind={rangeTarget:'range',calPitch:'cal',clipPitch:'clip'}[id];if(kind)playGuide(kind);else playReference(n)};
    keys.append(b);buttons.set(n,b)
   }
-  const hint=document.createElement('div');hint.className='piano-hint';hint.textContent='Tap a key to select · swipe for other octaves';
+  const hint=document.createElement('div');hint.className='piano-hint';hint.textContent='Tap a key to hear and select · swipe for other octaves';
   root.append(header,scroll,hint);root.dataset.ready='true';select.closest('label')?.classList.add('piano-replaced');
   pickers.push({root,id,select,value,scroll,buttons,last:null,open:false});
  }
@@ -60,9 +60,7 @@
   if(view==='train')return $('trainScope');
   if(view==='atlas')return $('clipScope');
   if(view==='range'){
-   if(window.VoxWelcome?.guided()){
-    const phase=$('range').dataset.guidePhase;if(phase==='find')return $('finderScope');if(phase==='ready')return null;
-   }
+   const phase=$('range').dataset.guidePhase;if(phase==='find')return $('finderScope');
    return $('rangeScope');
   }return null
  }
