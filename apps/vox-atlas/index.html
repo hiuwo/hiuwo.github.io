@@ -2,14 +2,14 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10191d">
 <title>Vox Atlas — Personal vocal laboratory</title><meta name="description" content="Analyse your singing voice in real time, build your vocal profile and practise pitch and register transitions.">
-<link rel="stylesheet" href="style.css?v=060">
+<link rel="stylesheet" href="style.css?v=061">
 </head><body data-mode="home">
 <header class="mast"><div class="identity"><a class="back" href="../" aria-label="Back to Apps">← Apps</a><span class="sep"></span><a href="./" class="logo"><span class="logo-icon" aria-hidden="true">≋</span> vox<span>atlas</span></a></div><div class="mast-right"><span class="local"><i></i> Local audio only</span><span class="status mast-status" id="micStatus"><i></i> Mic off</span><button class="primary small" id="mic">Enable mic</button><button class="ghost small mode-switch" id="modeSwitch">Expert Studio ↗</button></div></header>
 <div class="layout">
 <aside class="sidebar"><div class="side-brand">YOUR STUDIO</div><nav class="tabs" aria-label="Studio views">
 <button data-view="learn"><span>01</span> Learn</button><button data-view="range"><span>02</span> Test range</button><button data-view="calibrate"><span>03</span> Calibrate</button><button data-view="lab"><span>◉</span> Playground</button><button data-view="atlas"><span>▥</span> My atlas</button><button data-view="train"><span>↗</span> Train</button></nav>
 <div class="side-range"><div class="eyebrow">OBSERVED RANGE</div><strong id="sideRange">—</strong><small id="sideRangeHint">Enable the mic to begin.</small></div>
-<div class="side-foot">Made by hiuwo<br>Vox Atlas · v0.6</div></aside>
+<div class="side-foot">Made by hiuwo<br>Vox Atlas · v0.6.1</div></aside>
 <main>
 <div id="notice" class="notice" role="status" hidden></div>
 <section id="home" class="view active">
@@ -88,5 +88,5 @@
 <section class="panel span"><div class="panel-top"><h2>Recorded clips</h2></div><p class="dim">Record short clips for listening back. Audio stays in this browser and is never uploaded.</p><div class="piano-picker" data-piano="clipPitch"></div><div class="controls"><label class="note-fallback">Clip reference note<select id="clipPitch"></select></label><label>Vowel<select id="clipVowel"><option value="oo">OO</option><option value="ah">AH</option><option value="ee">EE</option></select></label></div><div class="buttons"><button id="clipPlay" class="ghost">▶ Play guide</button><button id="record" class="ghost" disabled>Record clip</button><button id="finishRecording" class="ghost" disabled>Stop recording</button></div><div id="clipScope" class="scope-host"></div><div id="clips" class="sessions"></div><p class="fine" id="recordStatus">Maximum 30 seconds per clip.</p></section></div>
 <div class="privacy"><button class="text-button" id="reset">Clear all local profile data</button><span>Data stays on this browser; clearing site storage removes it. Export a JSON backup to keep your observations.</span></div><div class="journey-next"><span>Training is optional. Start with a comfortable pitch.</span><button class="primary" id="atlasTrain">Try a guided exercise →</button></div></section>
 <div id="liveScope" class="live-scope" hidden><div class="scope-header"><strong>Live voice</strong><span id="scopeReadout">Mic off</span></div><div class="scope-plots"><div><label>Pitch trace <small>· dashed line = target</small></label><canvas id="scopeTrace" aria-label="Live pitch trace and target note"></canvas></div><div><label>Spectrogram <small>· sound energy</small></label><canvas id="scopeSpec" aria-label="Live voice spectrogram"></canvas></div></div><p class="fine scope-help">Your voice appears here as you sing. The tone guide is muted in the analysis.</p></div>
-<footer class="footer">Vox Atlas v0.6 · Practice instrument, not medical assessment. <a href="../">Apps by hiuwo</a></footer>
-</main></div><script src="analysis.js?v=020"></script><script src="register.js?v=060"></script><script src="app.js?v=060"></script><script src="guided.js?v=060"></script><script src="welcome.js?v=060"></script><script src="instrument.js?v=060"></script></body></html>
+<footer class="footer">Vox Atlas v0.6.1 · Practice instrument, not medical assessment. <a href="../">Apps by hiuwo</a></footer>
+</main></div><script src="analysis.js?v=020"></script><script src="register.js?v=060"></script><script src="app.js?v=060"></script><script src="guided.js?v=060"></script><script src="welcome.js?v=061"></script><script src="instrument.js?v=060"></script></body></html>
