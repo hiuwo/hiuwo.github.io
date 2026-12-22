@@ -237,7 +237,7 @@ function drawLips(g,key){
 }
 let smoothPitch=.35,smoothKey=null,lastArt=0,smoothLight=.5;
 function drawAnatomy(t){
- if(view!=='science')return;let f=cur?.f,voiced=!!cur,demo=!voiced&&!!anatomyDemo;
+ if(view!=='lab')return;let f=cur?.f,voiced=!!cur,demo=!voiced&&!!anatomyDemo;
  if(demo)f=anatomyDemo==='low'?130.8:392;
  const active=voiced||demo,goal=active?clamp((Math.log2(f/85))/2.6,0,1):.35;smoothPitch+=.18*(goal-smoothPitch);const style=null;const light=style==='Chest-like'?.18:style==='Falsetto-like'?.85:style==='Mix-like'?.48:.50;smoothLight+=.12*(light-smoothLight);
  const phase=t/1000*2*Math.PI*(1.6+smoothPitch*2.1);
@@ -248,7 +248,7 @@ function drawAnatomy(t){
  if(wide){modelPanel(g,0,12,half,h-27,z=>drawVowel(z,smoothKey,active,phase));modelPanel(g,half,12,half,h-27,z=>drawLips(z,smoothKey))}else{modelPanel(g,0,7,w,half-10,z=>drawVowel(z,smoothKey,active,phase));modelPanel(g,0,half,w,half-14,z=>drawLips(z,smoothKey))}
  anatomyText(g,voiced?(key?'ACOUSTIC VOWEL MODEL':'VOWEL UNRESOLVED'):mouthDemo?'DEMO VOWEL':'NEUTRAL EXAMPLE',w/2,h-7,'#b3dccc',10,'center')}
 }
-function animation(t){requestAnimationFrame(animation);if(view==='science'&&t-lastArt>32){lastArt=t;drawAnatomy(t)}}
+function animation(t){requestAnimationFrame(animation);if(view==='lab'&&t-lastArt>48){lastArt=t;drawAnatomy(t)}}
 document.querySelectorAll('[data-anatomy]').forEach(b=>b.onclick=()=>{anatomyDemo=b.dataset.anatomy==='rest'?null:b.dataset.anatomy;drawAnatomy(performance.now())});
 document.querySelectorAll('[data-mouth]').forEach(b=>b.onclick=()=>{mouthDemo=b.dataset.mouth;drawAnatomy(performance.now())});
 $('rangeDown').onclick=()=>{$('rangeTarget').value=clamp(Number($('rangeTarget').value)-1,34,84);changeTarget('range')};
