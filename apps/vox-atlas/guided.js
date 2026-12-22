@@ -18,18 +18,18 @@ function guideReady(kind){return readyGuides[kind]===guideKey(kind)&&guidePlayin
 function invalidateGuide(kind){readyGuides[kind]=null;if(guidePlaying===kind){guideSerial++;guidePlaying=null;silence();mutedUntil=performance.now()+300}}
 function refreshGuideButtons(){
  for(const kind of Object.keys(guideMap)){const g=guideMap[kind],pending=kind==='range'?!!pendingRange:kind==='cal'?!!pendingCal:false,busy=!!cal||!!work||!!recording||guidePlaying!==null||startingMic||!!window.VoxWelcome?.finding();
-  $(g.play).disabled=busy||pending;$(g.capture).disabled=busy||pending||!guideReady(kind);
+  $(g.play).disabled=busy||pending;$(g.capture).disabled=busy||pending;
   $(g.pitch).disabled=!!cal||!!work||!!recording||pending||guidePlaying===kind||!!window.VoxWelcome?.finding();$(g.vowel).disabled=$(g.pitch).disabled;
-  if(g.status&&!cal){$(g.status).textContent=pending?'REVIEW':guidePlaying===kind?'GUIDE PLAYING':guideReady(kind)?'READY TO RECORD':'PLAY THE GUIDE'}
+  if(g.status&&!cal){$(g.status).textContent=pending?'REVIEW':guidePlaying===kind?'GUIDE PLAYING':'READY TO RECORD'}
  }
  $('rangeCancel').disabled=cal?.kind!=='range';$('calCancel').disabled=cal?.kind!=='cal';
  $('rangeDown').disabled=$('rangeTarget').disabled||Number($('rangeTarget').value)<=34;$('rangeUp').disabled=$('rangeTarget').disabled||Number($('rangeTarget').value)>=84;
- $('calSuggest').disabled=!!cal||!!pendingCal||guidePlaying!==null||!!recording||!!work;$('voiceGuide').disabled=$('calSuggest').disabled;$('nextRegister').disabled=$('calSuggest').disabled;window.VoxWelcome?.refresh();
+ $('calSuggest').disabled=!!cal||!!pendingCal||guidePlaying!==null||!!recording||!!work;$('voiceGuide').disabled=$('calSuggest').disabled;$('nextRegister').disabled=$('calSuggest').disabled;window.VoxWelcome?.refresh();window.VoxInstrument?.sync();
 }
-function fillNotes(id,defaultM){const s=$(id);for(let n=34;n<=84;n++){const o=document.createElement('option');o.value=n;o.textContent=note(n)+' · '+hz(n).toFixed(0)+' Hz';s.append(o)}s.value=clamp(defaultM,34,84)}
+function fillNotes(id,defaultM){const s=$(id);for(let n=84;n>=34;n--){const o=document.createElement('option');o.value=n;o.textContent=note(n)+' · '+hz(n).toFixed(0)+' Hz';s.append(o)}s.value=clamp(defaultM,34,84)}
 function centralNote(){const v=profile.comfort.length?profile.comfort:observed();return v.length?clamp(Math.round(v[Math.floor(v.length/2)]),34,84):57}
 function refreshTarget(kind){let t=currentTarget(kind);if(kind==='range'){$('rangeTargetDisplay').textContent=note(t.m);$('rangeTargetHz').textContent=hz(t.m).toFixed(1)+' Hz'}else if(kind==='cal'){$('calTargetDisplay').textContent=note(t.m);$('calTargetHz').textContent=hz(t.m).toFixed(1)+' Hz'}}
-function changeTarget(kind){invalidateGuide(kind);refreshTarget(kind);refreshGuideButtons()}
+function changeTarget(kind){invalidateGuide(kind);refreshTarget(kind);refreshGuideButtons();if(kind==='cal'){renderSamplePlan();window.VoxInstrument?.renderMap()}}
 function vowelTone(m,key,length=1.15){
  const fk=R.vowels[key]||R.vowels.oo, f=hz(m),when=ac.currentTime+.035,g=ac.createGain();
  g.connect(ac.destination);g.gain.setValueAtTime(.0001,when);g.gain.exponentialRampToValueAtTime(.11,when+.06);g.gain.setValueAtTime(.11,when+length-.16);g.gain.exponentialRampToValueAtTime(.0001,when+length);
@@ -50,14 +50,15 @@ function startPreview(a){if(!('MediaRecorder' in window))return;try{const r=new 
   if(!pendingCal||pendingCal.id!==a.id||!a.parts.length)return;
   if(reviewURL)URL.revokeObjectURL(reviewURL);reviewURL=URL.createObjectURL(new Blob(a.parts,{type:r.mimeType||a.parts[0].type}));$('calReviewAudio').src=reviewURL;$('calReviewAudio').hidden=false
  };r.start()}catch(e){}}
-async function startGuided(kind){if(cal||work||recording||!guideReady(kind))return;const key=guideKey(kind);if(!await startMic()){refreshGuideButtons();return}if(cal||work||recording||key!==guideKey(kind)||!guideReady(kind))return;
+function canCapture(kind){return !cal&&!work&&!recording&&!startingMic&&guidePlaying===null&&!window.VoxWelcome?.finding()&&!(kind==='cal'?pendingCal:pendingRange)}
+async function startGuided(kind){if(!canCapture(kind))return;const key=guideKey(kind);if(!await startMic()){refreshGuideButtons();return}if(!canCapture(kind)||key!==guideKey(kind))return;
  const t=currentTarget(kind);cal={id:++captureSerial,kind,label:selectedLabel,target:t.m,vowel:t.vowel,started:performance.now(),seconds:0,frames:[],attempt:0,errors:[],consecutive:0};readyGuides[kind]=null;notice('');if(kind==='cal')startPreview(cal);
  const g=guideMap[kind];$(g.status).textContent='LISTENING';if(kind==='range'){$('rangeBar').style.width='0%';$('rangeStatusText').textContent='Sing now, gently. Hold the note for about two seconds.'}else{$('calBar').style.width='0%';$('calStatus').textContent='Sing now. Sustain the intended note, vowel and coordination.'}
  refreshGuideButtons();renderCalibration();
 }
 function guidedFrame(t,dt){if(!cal)return;const a=cal,elapsed=(t-a.started)/1000,match=cur?Math.abs((cur.m-a.target)*100):Infinity,good=!!cur&&!!cur.register&&match<=85&&cur.period>=.75&&cur.db<-3&&cur.db>-58;
  const heard=a.kind==='range'?'rangeHeard':'calHeard',qual=a.kind==='range'?'rangeMatch':'calQuality',bar=a.kind==='range'?'rangeBar':'calBar',status=a.kind==='range'?'rangeStatusText':'calStatus';
- $(heard).textContent=cur?'Your note: '+note(cur.m)+' · '+cur.f.toFixed(1)+' Hz':'Your note: —';$(qual).textContent=good?'Matched':cur?(cur.m<a.target?'Too low':'Too high'):'Waiting…';
+ $(heard).textContent=cur?'Your note: '+note(cur.m)+' · '+cur.f.toFixed(1)+' Hz':'Your note: —';$(qual).textContent=good?'Matched':cur?(match>85?(cur.m<a.target?'Too low':'Too high'):'Hold steady'):'Waiting…';
  if(elapsed>.12){a.attempt+=dt;if(good){a.consecutive+=dt;if(a.consecutive>=.14){a.seconds+=dt;a.frames.push(cur.register);a.errors.push(match)}}else a.consecutive=0}
  const needed=a.kind==='cal'?2.1:1.55;$(bar).style.width=clamp(a.seconds/needed*100,0,100)+'%';
  $(status).textContent=good?'Stable matched audio · '+a.seconds.toFixed(1)+' / '+needed.toFixed(1)+' s':cur?'Match '+note(a.target)+' gently, or stop and choose another note.':'Waiting for voiced audio. Try a quiet room and a comfortable tone.';
@@ -71,10 +72,10 @@ function finishGuided(success){
  if(a.kind==='range'){
   $('rangeGuideStatus').textContent=ok?'REVIEW':'TRY ANOTHER NOTE';
   if(ok){pendingRange={m:a.target,date:new Date().toISOString(),error:Math.round(R.median(a.errors)),detected:stat.m,seconds:a.seconds};$('rangeResult').hidden=false;$('rangeResultTitle').textContent=note(a.target)+' captured';$('rangeResultText').textContent='Median pitch error '+pendingRange.error+'¢. How did the note feel?';$('rangeStatusText').textContent='Review and rate this note.'}
-  else{$('rangeStatusText').textContent='Not enough reliable matched audio. Try the guide at another comfortable pitch.';$('rangeBar').style.width='0%'}
+  else{$('rangeStatusText').textContent='Not enough reliable matched audio. Try another comfortable pitch or listen to the guide.';$('rangeBar').style.width='0%'}
  }else{
   if(ok){pendingCal={id:a.id,label:a.label,target:a.target,vowel:a.vowel,data:stat,date:new Date().toISOString(),seconds:a.seconds,error:Math.round(R.median(a.errors))};$('calReview').hidden=false;$('calReviewText').textContent=a.label+' · '+note(a.target)+' · '+R.vowels[a.vowel].label+' · '+a.seconds.toFixed(1)+' s of matched audio. Median pitch error '+pendingCal.error+'¢.';$('calStatus').textContent='Review, listen back if available, and accept only a correctly labelled easy take.'}
-  else{$('calStatus').textContent='Not enough matched reliable audio. No sample saved. Replay the guide, change pitch or take a break.';$('calBar').style.width='0%'}
+  else{$('calStatus').textContent='Not enough matched reliable audio. No sample saved. Try another pitch, use the guide if helpful or take a break.';$('calBar').style.width='0%'}
   stopPreview(a)
  }
  refreshGuideButtons();renderCalibration()
@@ -90,70 +91,73 @@ function saveRange(feeling){if(!pendingRange)return;const r=pendingRange,n=r.m;
 }
 function renderGuidedRange(){const values=Object.values(profile.rangeChecks).sort((a,b)=>a.m-b.m);$('rangeTestCount').textContent=values.length+' guided note'+(values.length===1?'':'s');$('rangeSeen').textContent=rangeStr(observed());$('rangeComfortNow').textContent=rangeStr(profile.comfort);const list=$('guidedNotes');list.replaceChildren();for(const r of values){const b=document.createElement('button');b.className='note-chip '+(r.feeling==='comfortable'?'comfort':'effort');b.textContent=note(r.m)+(r.feeling==='comfortable'?' ✓':' · effort');b.onclick=()=>{if(cal||pendingRange)return;$('rangeTarget').value=r.m;changeTarget('range')};list.append(b)}if(!values.length){let p=document.createElement('span');p.className='fine';p.textContent='Your confirmed notes will appear here.';list.append(p)}renderRangeValues();drawRange('guidedRangeChart')}
 function sameLabel(l){return profile.registerTakes.filter(x=>x.label===l)}
-function labelDetail(label){const v=sameLabel(label),pitches=new Set(v.map(t=>t.target)),vowels=new Set(v.map(t=>t.vowel));return {count:v.length,pitches:pitches.size,vowels:vowels.size,ready:R.qualify(profile.registerTakes,label)}}
+function labelDetail(label){const v=sameLabel(label),pitches=new Set(v.map(t=>t.target)),vowels=new Set(v.map(t=>t.vowel));return {count:v.length,pitches:pitches.size,vowels:vowels.size,ready:pitches.size>=3}}
 function renderCalibration(){
  const cont=$('calibrationCards');cont.replaceChildren();
  for(const label of REF_LABELS){const d=labelDetail(label),b=document.createElement('button');b.className='cal-card v2'+(label===selectedLabel?' selected':'');b.disabled=!!cal||!!pendingCal||!!recording||!!work||guidePlaying!==null;b.setAttribute('aria-pressed',label===selectedLabel);
- const title=document.createElement('strong');title.textContent=label;const counter=document.createElement('span');counter.className='meta';counter.textContent=d.count>=2?d.count+' takes · ready':d.count+' / 2 core takes';const met=document.createElement('div');met.className='meter';const fill=document.createElement('i');fill.style.width=clamp(d.count/2*100,0,100)+'%';met.append(fill);const detail=document.createElement('span');detail.className='meta';detail.textContent=d.pitches+' pitches · '+d.vowels+' vowels'+(d.ready?' · initial usable':'');b.append(title,counter,met,detail);b.onclick=()=>{if(cal||pendingCal||work||recording||guidePlaying!==null)return;selectedLabel=label;invalidateGuide('cal');suggestCalibration();renderCalibration()};cont.append(b)
+ const title=document.createElement('strong');title.textContent=label;const counter=document.createElement('span');counter.className='meta';counter.textContent=d.ready?d.pitches+' pitches · saved':d.pitches+' / 3 pitches';const met=document.createElement('div');met.className='meter';const fill=document.createElement('i');fill.style.width=clamp(d.pitches/3*100,0,100)+'%';met.append(fill);const detail=document.createElement('span');detail.className='meta';detail.textContent=d.pitches+' pitches · '+d.vowels+' vowels'+(d.ready?' · sampled':'');b.append(title,counter,met,detail);b.onclick=()=>{if(cal||pendingCal||work||recording||guidePlaying!==null)return;selectedLabel=label;invalidateGuide('cal');suggestCalibration();renderCalibration()};cont.append(b)
  }
- $('referenceCount').textContent=REF_LABELS.filter(l=>labelDetail(l).ready).length+' / 4 ready';
- const count=sameLabel(selectedLabel).length;$('calTitle').textContent=selectedLabel+' · '+(count>=2?'optional sample':'take '+(count+1)+' of 2');$('calInstruction').textContent=descriptions[selectedLabel];
+ $('referenceCount').textContent=REF_LABELS.filter(l=>labelDetail(l).ready).length+' / 4 sampled';
+ const count=labelDetail(selectedLabel).pitches;$('calTitle').textContent=selectedLabel+' · '+(count>=3?'extra sample':'note '+(count+1)+' of 3');$('calInstruction').textContent=descriptions[selectedLabel];
  renderPitchGuide();renderSamplePlan();
- const next=REF_LABELS.find(l=>l!==selectedLabel&&!labelDetail(l).ready);$('nextRegister').hidden=count<2||!next;$('nextRegister').textContent=next?'Next: '+next+' →':'Next register →';
+ const next=REF_LABELS.find(l=>l!==selectedLabel&&!labelDetail(l).ready);$('nextRegister').hidden=count<3||!next;$('nextRegister').textContent=next?'Next: '+next+' →':'Next register →';
  const list=$('calHistory');list.replaceChildren();const takes=sameLabel(selectedLabel).slice().reverse();if(!takes.length){const p=document.createElement('p');p.className='fine';p.textContent='No independent takes for this label yet.';list.append(p)}
  for(const t of takes.slice(0,12)){const row=document.createElement('div');row.className='session';const item=document.createElement('div'),title=document.createElement('b'),meta=document.createElement('span');title.textContent=note(t.target)+' · '+t.vowel.toUpperCase();meta.textContent=t.seconds.toFixed(1)+' s · H1−H2 '+t.data.raw12.toFixed(1)+' dB';item.append(title,meta);const remove=document.createElement('button');remove.className='text-button';remove.textContent='Remove';remove.disabled=!!cal||!!pendingCal;remove.onclick=()=>{if(confirm('Remove this calibration take?')){profile.registerTakes=profile.registerTakes.filter(z=>z.id!==t.id);save();renderCalibration();renderAtlasCalibration()}};row.append(item,remove);list.append(row)}
  refreshGuideButtons()
 }
 function renderAtlasCalibration(){const list=$('atlasCalSummary');list.replaceChildren();for(const l of REF_LABELS){const d=labelDetail(l),a=document.createElement('div');a.className='cal-card';const title=document.createElement('strong');title.textContent=l;const meta=document.createElement('small');meta.textContent=d.count+' takes · '+d.pitches+' pitches · '+d.vowels+' vowels';a.append(title,meta);list.append(a)}}
-// Same-vowel, nearby-pitch anchors maximise meaningful comparisons between labels.
-const pitchPresets={male:{lo:55,hi:60,anchors:[57,59]},female:{lo:60,hi:65,anchors:[62,64]},auto:{lo:55,hi:60,anchors:[57,59]}};
-function pitchPlan(){
- const mode=pitchPresets[profile.pitchGuide]?profile.pitchGuide:'auto',preset=pitchPresets[mode];
- const confirmed=[...new Set(profile.comfort)].filter(n=>Number.isFinite(n)&&n>=34&&n<=84).sort((a,b)=>a-b);
- let anchors=preset.anchors.slice(),pool=confirmed,lo=preset.lo,hi=preset.hi,context='Starting guide only · change any note that feels uncomfortable.';
- if(confirmed.length){
-  if(mode==='auto'){const bridge=profile.bridges.filter(n=>n>=confirmed[0]&&n<=confirmed.at(-1));const center=bridge.length?bridge[Math.floor(bridge.length/2)]:confirmed[Math.floor((confirmed.length-1)/2)];anchors=[center,center+2]}
-  else{const overlap=confirmed.filter(n=>n>=lo&&n<=hi);if(overlap.length>=2)pool=overlap}
-  const nearest=(x,exclude)=>pool.filter(n=>n!==exclude).sort((a,b)=>Math.abs(a-x)-Math.abs(b-x))[0];
-  const first=nearest(anchors[0]),second=nearest(anchors[1],first)??first;anchors=[first,second];lo=Math.min(...anchors);hi=Math.max(...anchors);
-  context='Adapted to your confirmed comfortable notes. Change or skip a note if it does not suit this register.';
- }
- return {anchors,lo,hi,context}
+// Flexible practice starting points, not physiological boundaries or voice classification.
+const pitchPresets={
+ bass:{'Chest-like':[48,51,54],'Mix-like':[54,56,58],'Head-like':[58,60,63],'Falsetto-like':[58,62,65]},
+ baritone:{'Chest-like':[51,54,57],'Mix-like':[57,59,61],'Head-like':[60,62,65],'Falsetto-like':[60,64,67]},
+ tenor:{'Chest-like':[54,57,60],'Mix-like':[60,62,64],'Head-like':[63,65,68],'Falsetto-like':[63,67,69]},
+ contralto:{'Chest-like':[52,55,59],'Mix-like':[59,62,65],'Head-like':[64,67,71],'Falsetto-like':[64,67,71]},
+ mezzo:{'Chest-like':[55,57,60],'Mix-like':[60,64,67],'Head-like':[65,69,72],'Falsetto-like':[65,69,72]},
+ soprano:{'Chest-like':[55,59,62],'Mix-like':[62,65,69],'Head-like':[67,71,74],'Falsetto-like':[67,71,74]}
+};
+pitchPresets.male=pitchPresets.baritone;pitchPresets.female=pitchPresets.mezzo;pitchPresets.auto=pitchPresets.male;
+function presetName(){const v=profile.pitchGuide;if(v!=='auto'&&pitchPresets[v])return v;const c=profile.comfort.slice().sort((a,b)=>a-b);return c.length&&R.median(c)>=61?'female':'male'}
+function pitchPlan(label=selectedLabel){
+ const anchors=pitchPresets[presetName()][label].slice(),lo=anchors[0],hi=anchors.at(-1),confirmed=profile.comfort;
+ const n=anchors.filter(m=>confirmed.includes(m)).length,automatic=!profile.pitchGuide||profile.pitchGuide==='auto';
+ return {anchors,lo,hi,context:(automatic?'General '+(presetName()==='female'?'higher':'lower')+' guide. ':'')+(n?n+' suggested note'+(n===1?'':'s')+' already confirmed comfortable. ':'')+'Use the piano to adjust or skip any uncomfortable pitch.'}
 }
-function renderPitchGuide(){const plan=pitchPlan();$('guideRange').textContent=plan.lo===plan.hi?note(plan.lo):note(plan.lo)+' – '+note(plan.hi);$('guideRangeHint').textContent=plan.context}
+function renderPitchGuide(){const plan=pitchPlan();$('guideRange').textContent=note(plan.lo)+' – '+note(plan.hi);$('guideRangeHint').textContent=plan.context;window.VoxInstrument?.renderMap()}
 function renderSamplePlan(){
- const plan=pitchPlan(),existing=sameLabel(selectedLabel),count=existing.length,el=$('samplePlan');el.replaceChildren();
- const steps=[{v:'AH',m:plan.anchors[0],title:'Core 1'},{v:'AH',m:plan.anchors[1],title:'Core 2'},{v:'OO',m:plan.anchors[0],title:'Optional'}];
- steps.forEach((s,i)=>{const b=document.createElement('div');b.className='sample-step'+(i<count?' done':i===count?' next':'');const k=document.createElement('span'),n=document.createElement('strong');k.textContent=(i<count?'✓ ':'')+s.title;n.textContent=i<count?note(existing[i].target)+' · '+existing[i].vowel.toUpperCase():note(s.m)+' · '+s.v;b.append(k,n);el.append(b)})
+ const plan=pitchPlan(),existing=sameLabel(selectedLabel),el=$('samplePlan');el.replaceChildren();
+ plan.anchors.forEach((m,i)=>{const done=existing.some(t=>t.target===m),b=document.createElement('button');b.className='sample-step'+(done?' done':'')+(m===Number($('calPitch').value)?' next':'');b.type='button';b.disabled=$('calPitch').disabled;
+ const k=document.createElement('span'),n=document.createElement('strong');k.textContent=(done?'✓ ':'')+'Note '+(i+1);n.textContent=note(m)+' · AH';b.append(k,n);b.onclick=()=>{if($('calPitch').disabled)return;$('calPitch').value=m;$('calVowel').value='ah';changeTarget('cal');renderSamplePlan()};el.append(b)})
 }
 function suggestCalibration(){
- const {anchors}=pitchPlan(),existing=sameLabel(selectedLabel),count=existing.length;
- // Two core AH samples. Repeat the first if there is only one confirmed easy note;
- // optional OO at the same pitch adds vowel coverage without confounding the core.
- let m=count===0?anchors[0]:count===1?anchors[1]:anchors[0],v=count<2?'ah':'oo';
- if(count===1&&anchors[0]!==anchors[1]&&existing[0].target===m)m=anchors[0];
- if(count>=3){const pairs=[...new Set(anchors)].flatMap(m=>['ah','oo','ee'].map(v=>({m,v,count:existing.filter(t=>t.target===m&&t.vowel===v).length})));pairs.sort((a,b)=>a.count-b.count);({m,v}=pairs[0])}
+ const {anchors}=pitchPlan(),existing=sameLabel(selectedLabel),done=new Set(existing.map(t=>t.target)),count=done.size;
+ const candidates=anchors.filter(m=>!done.has(m));let m=candidates[0]??anchors[1],v='ah';
+ if(count>=3){
+  // Offer a repeated same-note AH contrast if another register has a recording here.
+  const overlap=anchors.filter(n=>profile.registerTakes.some(t=>t.label!==selectedLabel&&t.vowel==='ah'&&t.target===n));
+  if(overlap.length)m=overlap.sort((a,b)=>existing.filter(t=>t.target===a&&t.vowel==='ah').length-existing.filter(t=>t.target===b&&t.vowel==='ah').length)[0]
+ }
  $('calPitch').value=m;$('calVowel').value=v;changeTarget('cal');
- $('calStatus').textContent=(count<2?'Core sample '+(count+1)+' of 2: ':'Optional extra: ')+note(m)+' · '+R.vowels[v].label+'. Change the note if it is not easy, then play the guide.';
+ $('calStatus').textContent=(count<3?'Suggested sample: ':'Optional repeat: ')+note(m)+' · '+R.vowels[v].label+'. Choose an easier note or skip if needed. Play guide is optional.';
  renderPitchGuide();renderSamplePlan()
 }
 function acceptCal(){if(!pendingCal)return;
  const t={...pendingCal,id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8)};
- profile.registerTakes.push(t);profile.registerTakes=profile.registerTakes.slice(-240);save();closeReview();invalidateGuide('cal');$('calBar').style.width='0%';suggestCalibration();renderCalibration();renderAtlasCalibration();notice(t.label+' sample saved. '+(sameLabel(t.label).length>=2?'Core samples complete — try another register or live comparison.':'One more core sample recommended.'))
+ profile.registerTakes.push(t);profile.registerTakes=profile.registerTakes.slice(-240);save();closeReview();invalidateGuide('cal');$('calBar').style.width='0%';suggestCalibration();renderCalibration();renderAtlasCalibration();notice(t.label+' sample saved. '+(labelDetail(t.label).ready?'Three pitches saved — try another familiar register.':'Try another comfortable pitch.'))
 }
 function updateRegisterLive(){
  const s=cur?.register;
  if(s&&cur.t!==latestTick){latestTick=cur.t;registerWindow.push(s);if(registerWindow.length>6)registerWindow.shift()}
  if(!s){registerWindow=[];registerLive=null;liveVowel=null}
  else{
-  const sm=R.aggregate(registerWindow);liveVowel=R.inferVowel(sm,profile.registerTakes);registerLive=R.classify(sm,profile.registerTakes,REF_LABELS,$('liveVowel').value||null);
+  const sm=R.aggregate(registerWindow);liveVowel=R.inferVowel(sm,profile.registerTakes);registerLive=profile.experimentalRegister===true&&registerWindow.length>=5&&Math.max(...registerWindow.map(f=>f.m))-Math.min(...registerWindow.map(f=>f.m))<=.8?R.comparePaired(sm,profile.registerTakes,REF_LABELS,$('liveVowel').value||null):null;
  }
- const count=REF_LABELS.filter(l=>labelDetail(l).ready).length,res=registerLive,valid=!!s;
- $('register').textContent=count<2?'Collect references':!valid?'Awaiting voice':res?.label||'Uncertain';
- $('similarity').textContent=count<2?'At least 2 takes in two known labels.':!valid?'Sing a sustained vowel you calibrated.':res.reason;
- const ctx=$('liveVowel').value, v=ctx?R.vowels[ctx].label+' (selected)':liveVowel?.key?liveVowel.label+' ('+(liveVowel.personal?'personal':'approximate')+')':'unresolved';
- $('matchContext').textContent=valid?'Vowel context: '+v+'. Match scores are relative acoustic similarity, not probabilities or anatomy.':'Compare similar pitches and vowels; unresolved states remain uncertain.';
- $('anatomyRegister').textContent=res?.label||'Uncertain';$('mouthVowel').textContent=liveVowel?.key?liveVowel.label:'—';$('mouthEvidence').textContent=liveVowel?.key?(liveVowel.personal?'Personal F1/F2':'Approx. F1/F2'):valid?'Unresolved':'Waiting';
+ const res=registerLive,valid=!!s,enabled=profile.experimentalRegister===true;
+ $('registerPanel')?.classList.toggle('experimental-off',!enabled);
+ $('register').textContent=!enabled?'Matching disabled':!valid?'Awaiting voice':res?.label?'Closest sample: '+res.label:'No reliable comparison';
+ $('similarity').textContent=!enabled?'Microphone-only register recognition is unreliable. Enable only to explore acoustic similarities.':!valid?'Sing a sustained vowel you calibrated.':res?.reason||'Wait for a steady note.';
+ const ctx=$('liveVowel').value,v=ctx?R.vowels[ctx].label+' (selected)':liveVowel?.key?liveVowel.label+' (approximate)':'unresolved';
+ $('matchContext').textContent=enabled?'Vowel: '+v+'. A closest sample is not a register diagnosis.':'Pitch, harmonics and resonance remain available without register prediction.';
+ $('anatomyRegister').textContent=enabled?(res?.label?'Sample: '+res.label:'Unresolved'):'Disabled';$('mouthVowel').textContent=liveVowel?.key?liveVowel.label:'—';$('mouthEvidence').textContent=liveVowel?.key?(liveVowel.personal?'Personal F1/F2':'Approx. F1/F2'):valid?'Unresolved':'Waiting';
  if(performance.now()-lastMatchUpdate>190||!valid){lastMatchUpdate=performance.now();const box=$('matchBars');box.replaceChildren();for(const item of (res?.ranked||[])){const line=document.createElement('div');line.className='match-line';const l=document.createElement('span'),m=document.createElement('div'),i=document.createElement('i'),n=document.createElement('strong');l.textContent=item.label;m.className='meter';i.style.width=item.similarity+'%';i.style.background=palette[item.label];m.append(i);n.textContent=item.similarity;line.append(l,m,n);box.append(line)}}
  if(view==='range'){$('rangeSeen').textContent=rangeStr(observed());$('rangeComfortNow').textContent=rangeStr(profile.comfort)}
 }
@@ -235,7 +239,7 @@ let smoothPitch=.35,smoothKey=null,lastArt=0,smoothLight=.5;
 function drawAnatomy(t){
  if(view!=='science')return;let f=cur?.f,voiced=!!cur,demo=!voiced&&!!anatomyDemo;
  if(demo)f=anatomyDemo==='low'?130.8:392;
- const active=voiced||demo,goal=active?clamp((Math.log2(f/85))/2.6,0,1):.35;smoothPitch+=.18*(goal-smoothPitch);const style=voiced?registerLive?.label:null;const light=style==='Chest-like'?.18:style==='Falsetto-like'?.85:style==='Mix-like'?.48:.50;smoothLight+=.12*(light-smoothLight);
+ const active=voiced||demo,goal=active?clamp((Math.log2(f/85))/2.6,0,1):.35;smoothPitch+=.18*(goal-smoothPitch);const style=null;const light=style==='Chest-like'?.18:style==='Falsetto-like'?.85:style==='Mix-like'?.48:.50;smoothLight+=.12*(light-smoothLight);
  const phase=t/1000*2*Math.PI*(1.6+smoothPitch*2.1);
  const a=canvas('foldAnimation');if(a){const {g,w,h}=a,wide=w>=400;const half=wide?w/2:h/2;if(wide){modelPanel(g,0,12,half,h-28,z=>drawFoldView(z,smoothPitch,phase,active,smoothLight));modelPanel(g,half,12,half,h-28,z=>drawCTView(z,smoothPitch,active));g.strokeStyle='#385251';g.beginPath();g.moveTo(half,30);g.lineTo(half,h-28);g.stroke()}else{modelPanel(g,0,7,w,half-10,z=>drawFoldView(z,smoothPitch,phase,active,smoothLight));modelPanel(g,0,half,w,half-14,z=>drawCTView(z,smoothPitch,active))}
  anatomyText(g,voiced?(style?'ILLUSTRATIVE '+style.toUpperCase()+' PATTERN':'LIVE PITCH-DRIVEN MODEL'):demo?'DEMONSTRATION · '+Math.round(f)+' Hz':'REST / NO VOICE DETECTED',w/2,h-7,'#b3dccc',10,'center')}
@@ -252,9 +256,9 @@ $('rangeUp').onclick=()=>{$('rangeTarget').value=clamp(Number($('rangeTarget').v
 $('rangeCapture').onclick=()=>startGuided('range');$('calCapture').onclick=()=>startGuided('cal');
 $('rangeCancel').onclick=$('calCancel').onclick=cancelGuided;
 $('rangeComfort').onclick=()=>saveRange('comfortable');$('rangeEffort').onclick=()=>saveRange('effort');$('rangeSkip').onclick=()=>saveRange('discard');
-$('calSave').onclick=acceptCal;$('calDiscard').onclick=()=>{closeReview();invalidateGuide('cal');$('calBar').style.width='0%';$('calStatus').textContent='Sample discarded. Replay the guide before another take.';renderCalibration()};
+$('calSave').onclick=acceptCal;$('calDiscard').onclick=()=>{closeReview();invalidateGuide('cal');$('calBar').style.width='0%';$('calStatus').textContent='Sample discarded. Record again when ready.';renderCalibration()};
 $('nextRegister').onclick=()=>{if(cal||pendingCal||work||recording||guidePlaying!==null)return;const next=REF_LABELS.find(l=>l!==selectedLabel&&!labelDetail(l).ready);if(next){selectedLabel=next;suggestCalibration();renderCalibration()}};
-$('calSuggest').onclick=suggestCalibration;$('voiceGuide').value=pitchPresets[profile.pitchGuide]?profile.pitchGuide:'auto';$('voiceGuide').onchange=()=>{profile.pitchGuide=$('voiceGuide').value;save();suggestCalibration();renderCalibration()};$('liveVowel').onchange=updateRegisterLive;
+$('calSuggest').onclick=suggestCalibration;$('voiceGuide').value=pitchPresets[profile.pitchGuide]?profile.pitchGuide:'auto';$('voiceGuide').onchange=()=>{profile.pitchGuide=$('voiceGuide').value;save();suggestCalibration();renderCalibration()};$('liveVowel').onchange=updateRegisterLive;const ex=$('enableExperimental');if(ex){ex.checked=profile.experimentalRegister===true;ex.onchange=()=>{profile.experimentalRegister=ex.checked;save();registerLive=null;updateRegisterLive();renderCharts()}}
 $('calReviewAudio').addEventListener('play',()=>{mutedUntil=performance.now()+Math.max(8000,($('calReviewAudio').duration||10)*1000+400)});
 for(const e of ['ended','pause'])$('calReviewAudio').addEventListener(e,()=>{mutedUntil=performance.now()+300;setTimeout(refreshGuideButtons,350)});
 for(const kind of Object.keys(guideMap)){const g=guideMap[kind];fillNotes(g.pitch,centralNote());$(g.pitch).onchange=()=>changeTarget(kind);$(g.vowel).onchange=()=>changeTarget(kind);$(g.play).onclick=()=>playGuide(kind);refreshTarget(kind)}
