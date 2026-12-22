@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id), D=VoxDSP, {clamp,midi,hz,note}=D;
 const REF_LABELS=['Chest-like','Head-like','Falsetto-like','Mix-like'];
-const fresh=()=>({version:1,modelVersion:2,notes:{},comfort:[],bridges:[],refs:Object.fromEntries(REF_LABELS.map(x=>[x,[]])),registerTakes:[],rangeChecks:{},sessions:[]});
+const fresh=()=>({version:1,modelVersion:2,pitchGuide:'auto',notes:{},comfort:[],bridges:[],refs:Object.fromEntries(REF_LABELS.map(x=>[x,[]])),registerTakes:[],rangeChecks:{},sessions:[]});
 const KEY='vox-atlas-profile-v1';
 let profile=fresh();
 try{const p=JSON.parse(localStorage.getItem(KEY));if(p&&p.version===1)profile={...fresh(),...p,refs:{...fresh().refs,...p.refs}}}catch(e){}
@@ -10,7 +10,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(profile))}catch(e){i
 function notice(s){$('notice').textContent=s;$('notice').hidden=!s}
 let view='range',ac=null,stream=null,analyser=null,timeData=null,freqData=null,raf=0,lastTick=0,lastFormant=0,mutedUntil=0,startingMic=false;
 let cur=null,pitchTrail=[],trace=[],specRows=[],lpc=null,stableNote=null,stableTime=0,lastSave=0,lastUI=0,centers=[],cal=null,work=null,lastResult=null,recording=null,recTimer=0,recParts=[],liveClipURLs=[];
-function openView(name){if(!['range','calibrate','lab','train','atlas','science'].includes(name))return;if(cal){notice('Stop the current guided capture before changing tabs.');return;}view=name;document.querySelectorAll('.view').forEach(el=>el.classList.toggle('active',el.id===name));document.querySelectorAll('[data-view]').forEach(el=>{el.classList.toggle('active',el.dataset.view===name);el.setAttribute('aria-selected',el.dataset.view===name)});window.scrollTo({top:0,behavior:'instant'});if(name==='atlas'){renderProfile();loadClips()}if(name==='range')renderGuidedRange();if(name==='calibrate')renderCalibration();if(name==='train'){renderExercise();renderTraining()}refreshGuideButtons();renderCharts()}
+function openView(name){if(!['range','calibrate','lab','train','atlas','science'].includes(name))return;if(cal){notice('Stop the current guided capture before changing tabs.');return;}view=name;document.querySelectorAll('.view').forEach(el=>el.classList.toggle('active',el.id===name));document.querySelectorAll('[data-view]').forEach(el=>{el.classList.toggle('active',el.dataset.view===name);el.setAttribute('aria-selected',el.dataset.view===name)});window.scrollTo({top:0,behavior:'instant'});if(name==='atlas'){renderProfile();loadClips()}if(name==='range')renderGuidedRange();if(name==='calibrate'){if(!pendingCal&&!work&&!recording&&guidePlaying===null&&!guideReady('cal'))suggestCalibration();renderCalibration()}if(name==='train'){renderExercise();renderTraining()}refreshGuideButtons();renderCharts()}
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>openView(b.dataset.view));document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>openView(b.dataset.jump));
 const contexts=()=>window.AudioContext||window.webkitAudioContext;
 async function ensureAudio(){const C=contexts();if(!C)throw new Error('This browser does not support Web Audio.');if(!ac||ac.state==='closed')ac=new C();if(ac.state==='suspended')await ac.resume();return ac}
@@ -102,27 +102,46 @@ function recommendBase(){let p=exercises[selected].p,max=Math.max(...p),min=Math
 }
 function renderExercises(){$('exerciseList').replaceChildren();exercises.forEach((e,i)=>{const b=document.createElement('button');b.className='exercise'+(i===selected?' selected':'');b.disabled=!!work;const strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=e.name;small.textContent=e.kind;b.append(strong,small);b.onclick=()=>{selected=i;baseChanged=false;lastResult=null;$('result').hidden=true;renderExercise()};$('exerciseList').append(b)})}
 function renderExercise(){const e=exercises[selected];$('exerciseTitle').textContent=e.name;$('exerciseDescription').textContent=e.desc;$('difficultyTag').textContent=e.tag;if(!baseChanged&&!work)$('base').value=recommendBase();renderExercises();renderPhrase()}
-function renderPhrase(active=-1){const base=Number($('base').value);$('phrase').replaceChildren();exercises[selected].p.forEach((n,i)=>{const s=document.createElement('span');s.textContent=note(base+n);s.className=i===active?'current':'';$('phrase').append(s)})}
+function renderPhrase(){
+ const base=Number($('base').value),lane=$('phrase');lane.replaceChildren();
+ exercises[selected].p.forEach(n=>{const s=document.createElement('span');s.className='phrase-note';const label=document.createElement('b');label.textContent=note(base+n);s.append(label);lane.append(s)});
+ drawPhrase('ready',-1,0,0)
+}
+function drawPhrase(mode,active,frac=0,count=0){
+ const lane=$('phrase');lane.dataset.mode=mode;
+ [...lane.children].forEach((el,i)=>{
+  const current=i===active&&(mode==='listen'||mode==='sing'),done=(mode==='listen'||mode==='sing')&&i<active||mode==='complete';
+  el.classList.toggle('current',current);el.classList.toggle('played',done);
+  el.classList.toggle('up-next',(mode==='countdown'&&i===0)||((mode==='listen'||mode==='sing')&&i===active+1));
+  el.style.setProperty('--note-fill',(done?100:current?clamp(frac,0,1)*100:0)+'%');
+  if(current)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current');
+ });
+ const arrows=$('beatCue');arrows.dataset.mode=mode;
+ [...arrows.children].forEach((el,i)=>el.style.setProperty('--cue-fill',(mode==='countdown'?clamp(count-i,0,1)*100:mode==='sing'||mode==='complete'?100:0)+'%'));
+ $('phraseMode').textContent=mode==='listen'?'LISTEN · REFERENCE':mode==='countdown'?'GET READY':mode==='sing'?'SING · YOUR TURN':mode==='complete'?'PHRASE COMPLETE':'NOTE SEQUENCE';
+ $('phraseCue').textContent=mode==='listen'?'Follow the blue notes':mode==='countdown'?'Starts in '+Math.max(1,Math.ceil(3-count))+' beats':mode==='sing'?'Note '+(active+1)+' / '+lane.children.length:mode==='complete'?'Round finished':'Listen, then sing';
+}
 $('base').onchange=()=>{baseChanged=true;renderPhrase()};
-function renderTraining(){const paused=!work;$('startExercise').disabled=!paused;$('stopExercise').disabled=paused;$('base').disabled=!paused;$('tempo').disabled=!paused;renderExercises();if(!work){$('phase').textContent='Ready';$('targetNote').textContent='—';$('yourNote').textContent='Your pitch: —';$('practiceProgress').style.width='0';renderPhrase()}}
-async function startExercise(){if(work||cal||recording||guidePlaying!==null){notice('Finish the current capture or guide first.');return}if(!await startMic())return;if(work)return;lastResult=null;$('result').hidden=true;notice('');await ensureAudio();silence();const len=Number($('tempo').value),base=Number($('base').value),notes=exercises[selected].p.map(n=>base+n);let t=performance.now(),demo=len*notes.length*1000,begin=t+demo+1100,finish=begin+demo;
- work={exercise:selected,base,len,notes,t,begin,finish,voiced:0,matched:0,total:0,errors:[],last:-1,lastPhase:'',observations:0};mutedUntil=begin-350;
+function renderTraining(){const paused=!work;$('startExercise').disabled=!paused;$('stopExercise').disabled=paused;$('base').disabled=!paused;$('tempo').disabled=!paused;renderExercises();if(!work){$('phase').textContent='Ready';$('targetNote').textContent='—';$('yourNote').textContent='Your pitch: —';renderPhrase()}}
+async function startExercise(){if(work||cal||recording||guidePlaying!==null){notice('Finish the current capture or guide first.');return}if(!await startMic())return;if(work)return;lastResult=null;$('result').hidden=true;notice('');await ensureAudio();silence();const len=Number($('tempo').value),base=Number($('base').value),notes=exercises[selected].p.map(n=>base+n);const dur=len*1000,t=performance.now()+40,demo=dur*notes.length,demoEnd=t+demo,begin=demoEnd+dur*3,finish=begin+demo;
+ work={exercise:selected,base,len,notes,t,demoEnd,begin,finish,voiced:0,matched:0,total:0,errors:[],last:-1,lastPhase:'',observations:0};mutedUntil=begin-350;
  notes.forEach((n,i)=>tone(n,Math.min(.7,len*.65),i*len+.04));
- $('phase').textContent='Listen to the reference';$('targetNote').textContent=note(notes[0]);$('yourNote').textContent='Your turn comes after the phrase';$('practiceProgress').style.width='0';renderTraining();refreshGuideButtons();
+ $('phase').textContent='Listen to the reference';$('targetNote').textContent=note(notes[0]);$('yourNote').textContent='Your turn comes after the phrase';renderTraining();drawPhrase('listen',0,0);refreshGuideButtons();
 }
 function exerciseTick(t,dt){
- if(!work)return;const a=work,dur=a.len*1000,phase=t<a.begin?'listen':'sing',i=phase==='listen'?Math.floor((t-a.t)/dur):Math.floor((t-a.begin)/dur);
+ if(!work)return;const a=work,dur=a.len*1000;
  if(t>=a.finish){endExercise(true);return}
- if(phase==='listen'){
-  if(t>a.begin-1050){$('phase').textContent='Get ready…';$('targetNote').textContent='—';$('yourNote').textContent='Sing when the phrase starts';renderPhrase(-1)}
-  else if(i!==a.last||phase!==a.lastPhase){$('phase').textContent='Listen';$('targetNote').textContent=note(a.notes[Math.min(i,a.notes.length-1)]);renderPhrase(i)}
+ const mode=t<a.demoEnd?'listen':t<a.begin?'countdown':'sing';
+ if(mode==='countdown'){
+  const count=clamp((t-a.demoEnd)/dur,0,3),remaining=Math.max(1,Math.ceil(3-count));
+  $('phase').textContent='Get ready · '+remaining;$('targetNote').textContent=note(a.notes[0]);$('yourNote').textContent='Start on '+note(a.notes[0])+' when the chevrons fill';drawPhrase(mode,-1,0,count);
  }else{
-  if(i!==a.last||phase!==a.lastPhase){$('phase').textContent='Your turn · '+(i+1)+' / '+a.notes.length;$('targetNote').textContent=note(a.notes[i]);renderPhrase(i)}
-  $('yourNote').textContent='Your pitch: '+(cur?note(cur.m):'—');
-  // Ignore onset and transition edges; count silence for coverage.
-  const frac=((t-a.begin)%dur)/dur;if(frac>.18&&frac<.88){a.total+=dt;if(cur){a.voiced+=dt;a.observations++;const error=Math.abs(cur.m-a.notes[i])*100;a.errors.push(error);if(error<=45)a.matched+=dt}}
+  const pos=Math.max(0,(t-(mode==='listen'?a.t:a.begin))/dur),i=clamp(Math.floor(pos),0,a.notes.length-1),frac=clamp(pos-i,0,1);
+  $('phase').textContent=mode==='listen'?'Listen · '+(i+1)+' / '+a.notes.length:'Your turn · '+(i+1)+' / '+a.notes.length;
+  $('targetNote').textContent=note(a.notes[i]);$('yourNote').textContent=mode==='listen'?'Your turn comes after the phrase':'Your pitch: '+(cur?note(cur.m):'—');
+  drawPhrase(mode,i,frac);
+  if(mode==='sing'&&frac>.18&&frac<.88){a.total+=dt;if(cur){a.voiced+=dt;a.observations++;const error=Math.abs(cur.m-a.notes[i])*100;a.errors.push(error);if(error<=45)a.matched+=dt}}
  }
- a.last=i;a.lastPhase=phase;$('practiceProgress').style.width=clamp((t-a.t)/(a.finish-a.t)*100,0,100)+'%';
 }
 function endExercise(completed){if(!work)return;const a=work;work=null;silence();mutedUntil=performance.now()+250;renderTraining();setTimeout(refreshGuideButtons,300);
  if(!completed){$('phase').textContent='Stopped';return}
@@ -131,7 +150,7 @@ function endExercise(completed){if(!work)return;const a=work;work=null;silence()
  $('resultHint').textContent=coverage<35?'Little voiced audio was detected. Try a quiet room, check microphone permission and repeat at an easy pitch.':score>=80?'Good target-note matching. If it felt easy, repeat once or try a neighbouring key within your comfortable range.':'Try the slower tempo or a more comfortable starting note. Focus on an easy sound, not a perfect score.';
  $('effort').value='';$('saveRound').disabled=false;
  lastResult={date:new Date().toISOString(),exercise:exercises[a.exercise].name,base:a.base,len:a.len,score,coverage,mean,effort:null};
- $('phase').textContent='Round complete';$('practiceProgress').style.width='100%';
+ $('phase').textContent='Round complete';drawPhrase('complete',-1);
 }
 $('startExercise').onclick=startExercise;$('stopExercise').onclick=()=>endExercise(false);$('repeatRound').onclick=()=>startExercise();
 $('effort').onchange=()=>{if($('effort').value==='hard'){const msg='Stop for now if there was discomfort. Do not increase the range or volume. Rest and consider a qualified voice professional if discomfort persists.';$('resultHint').textContent=msg;$('repeatRound').disabled=true;$('startExercise').disabled=true}else{$('repeatRound').disabled=false;$('startExercise').disabled=false}};
@@ -149,6 +168,6 @@ async function loadClips(){try{const clips=await txClips('readonly',s=>s.getAll(
 async function startRecording(){if(!guideReady('clip'))return notice('Play and finish the clip guide first.');if(recording||cal||work)return notice('Stop the current exercise or calibration first.');if(!('MediaRecorder'in window))return notice('Audio recordings are not supported by this browser.');if(!await startMic())return;try{await clipDB();recParts=[];const r=new MediaRecorder(stream);r.ondataavailable=e=>{if(e.data.size)recParts.push(e.data)};r.onstop=async()=>{try{const blob=new Blob(recParts,{type:r.mimeType||recParts[0]?.type||'audio/webm'});if(blob.size)await txClips('readwrite',s=>s.add({date:new Date().toISOString(),blob}));$('recordStatus').textContent='Clip saved on this browser.';await loadClips()}catch(e){notice('Could not save recording: '+e.message)}finally{recording=null;invalidateGuide('clip');$('finishRecording').disabled=true;refreshGuideButtons();renderCalibration()}};r.start();recording=r;invalidateGuide('clip');$('record').disabled=true;$('finishRecording').disabled=false;$('recordStatus').textContent='Recording… maximum 30 seconds.';recTimer=setTimeout(stopRecording,30000);renderCalibration()}catch(e){notice(e.message)}}
 function stopRecording(){if(recording&&recording.state!=='inactive'){clearTimeout(recTimer);recording.stop();$('finishRecording').disabled=true}}
 $('record').onclick=startRecording;$('finishRecording').onclick=stopRecording;
-$('reset').onclick=async()=>{if(!confirm('Delete all your local Vox Atlas profile data and recordings? This cannot be undone.'))return;if(work)endExercise(false);if(cal)cancelGuided();if(recording){notice('Stop the recording and wait for it to save before clearing data.');return}stopMic();profile=fresh();clearPending();save();try{await txClips('readwrite',s=>s.clear())}catch(e){notice('Profile cleared, but recording storage could not be accessed.');renderProfile();return}lastResult=null;$('result').hidden=true;renderProfile();renderGuidedRange();renderCalibration();loadClips();updateLive();notice('Local profile and clips cleared.')};
+$('reset').onclick=async()=>{if(!confirm('Delete all your local Vox Atlas profile data and recordings? This cannot be undone.'))return;if(work)endExercise(false);if(cal)cancelGuided();if(recording){notice('Stop the recording and wait for it to save before clearing data.');return}stopMic();profile=fresh();$('voiceGuide').value=profile.pitchGuide;clearPending();suggestCalibration();save();try{await txClips('readwrite',s=>s.clear())}catch(e){notice('Profile cleared, but recording storage could not be accessed.');renderProfile();return}lastResult=null;$('result').hidden=true;renderProfile();renderGuidedRange();renderCalibration();loadClips();updateLive();notice('Local profile and clips cleared.')};
 window.addEventListener('pagehide',()=>{save();if(stream){stream.getTracks().forEach(t=>t.stop())}});
 function initAtlas(){makeKeyboard();renderRangeValues();renderExercise();renderTraining();renderProfile();updateLive();renderCharts()}
