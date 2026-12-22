@@ -100,6 +100,7 @@
   $('range').dataset.guidePhase=stage;
   $('finderVisual').dataset.listening=String(!!finder);$('findStart').disabled=finding();$('findStart').hidden=!!finder;$('findCancel').hidden=!finder;$('useReference').disabled=finding();
   if(view==='range'){
+   drawRange('guidedRangeChart');
    if(stage==='ready'){bubble('range','You have a comfortable starting area.','Try the next lower or higher note only while it feels easy. Then continue, or calibrate later.');$('beginnerSavedNote').textContent=confirmed===null?'—':note(confirmed)}
    else if(stage==='find')bubble('range','Let’s start with your own voice.','Make a gentle “mm” sound, as if you’re saying yes. No need to know the name of your note.');
    else if(pendingRange){$('range').dataset.coach='review';bubble('range','How did that feel?','Choose Comfortable only if singing was easy. You can try a different pitch if it took some effort.');$('rangeResultText').textContent='We heard a sustained sound close to the guide. Was this note comfortable?'}
