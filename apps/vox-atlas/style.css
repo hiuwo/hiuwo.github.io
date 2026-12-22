@@ -120,3 +120,32 @@ body[data-mode=guided] #beginnerReady{margin-bottom:16px}
 body[data-mode=guided] #beginnerFinder{margin-bottom:16px}
 body[data-mode=guided] .mast #mic{display:inline-block!important}
 @media(max-width:760px){.journey-nav{gap:5px;flex-wrap:wrap;position:relative}.journey-nav ol{order:3;flex-basis:100%;justify-content:space-between;overflow:auto}.journey-nav li button{flex-direction:column;gap:3px;padding:4px}.journey-nav li b{font-size:10px}.journey-nav li span{width:23px;height:23px}.voice-map-row{grid-template-columns:104px minmax(0,1fr);gap:7px}.voice-map-axis{margin-left:111px}.voice-map-label strong{font-size:11px}.voice-map-axis span{font-size:9px}.voice-map-axis span:nth-child(3){font-size:0}.voice-map-axis span:nth-child(3)::after{content:'C4';font-size:9px}.hum-insight{grid-template-columns:1fr 1fr}.register-lesson-grid{grid-template-columns:1fr}.journey-next{align-items:stretch;flex-direction:column}.journey-next button{width:100%}body[data-mode=guided] #range .range-intro{grid-template-columns:1fr}.voice-map-track{margin-right:6px}.voice-map-axis{margin-right:6px}}
+/* v0.7 · two-endpoint voice mapping and full-resolution live scopes */
+#rangePlay,#calPlay,#clipPlay{display:none!important}
+#range[data-guide-phase=find] .range-intro,#range:not([data-guide-phase=find]) #beginnerFinder,#range:not([data-guide-phase=find]) #finderScope,#range[data-guide-phase=find] #rangeScope{display:none!important}
+#range[data-guide-phase=listen] .range-intro{display:grid!important}
+#range .range-intro{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px}
+.endpoint-panel{margin-bottom:16px;padding:20px}
+.endpoint-tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0}
+.endpoint-choice{display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-align:left;background:#17292d;border:1px solid #385652;border-radius:12px;padding:14px 16px;color:var(--ink)}
+.endpoint-choice.selected{border-color:#a4f2c8;background:#203c35;box-shadow:0 0 0 1px #a4f2c855}
+.endpoint-choice span{font-weight:650;font-size:13px}.endpoint-choice strong{color:var(--mint);font-size:clamp(23px,3vw,34px);font-family:ui-monospace,monospace}.endpoint-choice small{color:var(--dim);font-size:12px}
+.endpoint-capture{display:grid;grid-template-columns:minmax(140px,.6fr) minmax(0,1.4fr);align-items:center;gap:22px;padding:15px 5px 8px}
+.endpoint-capture .finder-visual{width:160px;height:160px;margin:0 auto}.endpoint-capture .finder-core{width:126px;height:126px}.endpoint-instruction .finder-help{min-height:0;text-align:left;margin:10px 0;line-height:1.5}.endpoint-instruction h3{margin:0;font-size:19px}.endpoint-instruction .finder-meter{margin:14px 0;max-width:none}.endpoint-instruction .result{margin-top:8px}
+.live-range-readout{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--dim)}
+.live-range-readout strong{color:var(--mint);font:700 16px ui-monospace,monospace;background:#1d3a31;padding:7px 10px;border-radius:7px;min-width:48px;text-align:center}
+.voice-map-live{position:absolute;top:-3px;bottom:-3px;width:3px;transform:translateX(-50%);border-radius:2px;background:#fff4b2;box-shadow:0 0 8px #ffdb7b;z-index:6;pointer-events:none;transition:left 90ms linear}
+.voice-map-live[hidden]{display:none!important}
+.closest-reference .voice-map-label strong{color:#c6f4d9}.closest-reference .voice-map-track{outline:1px solid #83d0a3}
+.personal-map .voice-map-track{height:42px}.voice-map-personal-band{position:absolute;top:6px;bottom:6px;border-radius:4px;background:#69bd8c5c;border:1px solid #8fe8b9;z-index:1}
+.voice-map-dot{z-index:2}.voice-map-endpoint{position:absolute;top:1px;bottom:1px;background:#a4f2c8;width:2px;transform:translateX(-50%);z-index:4}.voice-map-endpoint b{position:absolute;top:-1px;left:5px;color:#ccffe1;font:700 10px ui-monospace,monospace;white-space:nowrap;background:#172c26b8;padding:1px 3px;border-radius:3px}.voice-map-endpoint.high b{left:auto;right:5px;top:auto;bottom:0}
+.voice-map-legend{display:flex;flex-wrap:wrap;gap:10px 14px}.voice-map-legend>span{display:flex;gap:5px;align-items:center}.legend-dot{width:9px;height:9px;border-radius:50%;background:#74c5e9}.legend-dot.live{background:#fff4b2;border-radius:1px;width:3px;height:12px}.legend-dot.tested{width:16px;border:1px solid #8fe8b9;background:#69bd8c5c;border-radius:2px}.legend-dot.easy{background:var(--mint)}.legend-dot.bridge{background:#f1ba91}
+#sharedVoicePanel[hidden]{display:none!important}
+#finderScope,#rangeScope{margin:0 0 16px}.scope-plots{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.scope-plots canvas{height:320px}.scope-plots #scopeSpec{height:320px}.scope-plots label{font-size:13px}.scope-plots small{font-size:11px}.scope-header span{font-size:12px}
+#calScope .scope-plots,#clipScope .scope-plots{grid-template-columns:1fr}
+#lab .trace .chart,#lab .spectrum .chart{height:340px}
+#lab .resonance-panel .chart{height:210px;min-height:170px}
+#lab .resonance-panel{min-width:0}
+#atlas .range-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.global-privacy{margin:35px 0 18px;padding-top:16px;border-top:1px solid var(--border);display:flex;gap:14px;align-items:center;justify-content:space-between}.global-privacy button{color:#cfb4ae}.global-privacy button:hover{color:#f5bcb1}.global-privacy span{font-size:12px;color:var(--dim)}
+@media(max-width:760px){.endpoint-panel{padding:14px}.endpoint-capture{grid-template-columns:1fr;gap:13px}.endpoint-capture .finder-visual{width:115px;height:115px}.endpoint-capture .finder-core{width:91px;height:91px}.endpoint-choice{padding:12px 9px}.endpoint-choice span{font-size:11px}.endpoint-choice strong{font-size:20px}.endpoint-choice small{font-size:10px}.scope-plots{grid-template-columns:1fr}.scope-plots canvas,#lab .trace .chart,#lab .spectrum .chart{height:320px}.scope-plots #scopeSpec{height:290px}#range .range-intro{grid-template-columns:1fr}#atlas .range-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.live-range-readout{gap:5px}.live-range-readout strong{font-size:12px}.global-privacy{align-items:flex-start;flex-direction:column}.voice-map-endpoint b{font-size:9px}.voice-map-live{transition:none}}
