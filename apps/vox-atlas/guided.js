@@ -151,21 +151,21 @@ function shape(g,fill,stroke,width,fn){g.beginPath();fn(g);if(fill){g.fillStyle=
 function anatomyText(g,s,x,y,color='#b9d1c7',size=10,align='left'){g.font=size+'px system-ui,sans-serif';g.fillStyle=color;g.textAlign=align;g.fillText(s,x,y);g.textAlign='left'}
 function leader(g,from,to,text,align='left',color='#b3cac0'){g.strokeStyle=color;g.lineWidth=.8;g.beginPath();g.moveTo(from[0],from[1]);g.lineTo(to[0],to[1]);g.stroke();anatomyText(g,text,to[0]+(align==='left'?3:-3),to[1]+3,color,10,align)}
 function modelPanel(g,x,y,w,h,fn,W=250,H=245){g.save();const k=Math.min(w/W,h/H);g.translate(x+(w-W*k)/2,y+(h-H*k)/2);g.scale(k,k);fn(g);g.restore()}
-function drawFoldView(g,pitchNorm,phase,voiced,demonstration){
+function drawFoldView(g,pitchNorm,phase,voiced,lightness){
  anatomyText(g,'SUPERIOR VIEW',125,16,'#a4f2c8',11,'center');
  anatomyText(g,'Anterior',125,33,'#9cb7ae',10,'center');
  // Vocal-fold attachment geometry and paired arytenoid cartilages.
- const top=58-pitchNorm*7,bottom=174+pitchNorm*13,opening=voiced?3+10*(.5+.5*Math.sin(phase)):20;
+ const top=58-pitchNorm*7,bottom=174+pitchNorm*13,opening=voiced?2+4*lightness+(7+6*lightness)*(.5+.5*Math.sin(phase)):20;const bodyWidth=48-11*lightness,edgeWidth=24-8*lightness;
  shape(g,'#512d34','#b38084',1.3,p=>{p.ellipse(125,119,72,86,0,0,Math.PI*2)});
  shape(g,'#170f19','#9b626b',1,p=>{p.ellipse(125,123,47,66,0,0,Math.PI*2)});
  for(const sign of [-1,1]){
   const X=x=>125+sign*x;
   // TA/vocalis core of the fold; medial vocal ligament surface drawn separately.
-  shape(g,'#a85660','#dda0a1',.8,p=>{p.moveTo(X(2),top);p.bezierCurveTo(X(24),top+10,X(50),82,X(48),bottom-8);p.quadraticCurveTo(X(42),bottom+20,X(14),bottom+5);p.quadraticCurveTo(X(opening+8),120,X(2),top);p.closePath()});
-  shape(g,'#efbbb5','#ffe1d8',1.1,p=>{p.moveTo(X(1),top);p.bezierCurveTo(X(opening),top+28,X(opening+2),bottom-35,X(14),bottom);p.lineTo(X(23),bottom+2);p.bezierCurveTo(X(26),bottom-29,X(24),top+25,X(4),top);p.closePath()});
+  shape(g,'#a85660','#dda0a1',.8,p=>{p.moveTo(X(2),top);p.bezierCurveTo(X(24),top+10,X(bodyWidth+2),82,X(bodyWidth),bottom-8);p.quadraticCurveTo(X(bodyWidth-6),bottom+20,X(14),bottom+5);p.quadraticCurveTo(X(opening+8),120,X(2),top);p.closePath()});
+  shape(g,'#efbbb5','#ffe1d8',1.1,p=>{p.moveTo(X(1),top);p.bezierCurveTo(X(opening),top+28,X(opening+2),bottom-35,X(14),bottom);p.lineTo(X(edgeWidth-1),bottom+2);p.bezierCurveTo(X(edgeWidth+2),bottom-29,X(edgeWidth),top+25,X(4),top);p.closePath()});
   shape(g,'#7d5460','#d49694',1,p=>{p.ellipse(X(21),bottom+8,13,11,sign*.15,0,Math.PI*2)});
  }
- leader(g,[90,110],[36,83],'TA body','right','#e9a1a0');leader(g,[125,127],[178,111],'Glottis','left','#bad8c4');leader(g,[141,bottom+8],[178,205],'Arytenoid','left','#c9b6bf');
+ leader(g,[90,110],[52,82],'TA body','right','#e9a1a0');leader(g,[125,127],[178,111],'Glottis','left','#bad8c4');leader(g,[141,bottom+8],[178,205],'Arytenoid','left','#c9b6bf');
  anatomyText(g,'Posterior',125,231,'#9cb7ae',10,'center')
 }
 function drawCTView(g,pitchNorm,voiced){
@@ -198,7 +198,7 @@ function drawVowel(g,key,active,phase){
  shape(g,'#b76a71','#e6a2a0',1.1,p=>{p.moveTo(105,jaw-4);p.quadraticCurveTo(103,ty+17,tx,ty);p.quadraticCurveTo(163+front*13,ty+9,181+round*3,122+open*14);p.quadraticCurveTo(155,jaw+8,110,jaw+1);p.closePath()});
  shape(g,'#d58c85','#f0b4a4',1,p=>{p.moveTo(185,109);p.quadraticCurveTo(199+round*14,106,196+round*13,113);p.lineTo(185,116);p.closePath();p.moveTo(185,119+open*14);p.quadraticCurveTo(200+round*13,118+open*15,195+round*13,126+open*15);p.lineTo(184,128+open*16);p.closePath()});
  shape(g,'#ebcbb7','#f0cab9',.8,p=>{p.moveTo(87,192);p.lineTo(101,192);p.lineTo(100,200);p.lineTo(87,200);p.closePath()});
- leader(g,[146,97],[193,72],'Palate','left');leader(g,[tx,ty+4],[38,127],'Tongue','right','#f2b0a5');leader(g,[150,jaw+10],[189,199],'Jaw','left');leader(g,[94,193],[23,221],'Larynx','left');
+ leader(g,[146,97],[193,72],'Palate','left');leader(g,[tx,ty+4],[52,127],'Tongue','right','#f2b0a5');leader(g,[150,jaw+10],[189,199],'Jaw','left');leader(g,[94,193],[23,221],'Larynx','left');
  if(active){const yy=183-((phase*14)%64);shape(g,'#b5f4cd',null,0,p=>p.arc(95,yy,2.7,0,Math.PI*2))}
  anatomyText(g,'Typical vowel configuration',125,240,'#a3bcb1',10,'center')
 }
@@ -211,14 +211,14 @@ function drawLips(g,key){
  if(open>.5){shape(g,'#ba777b',null,0,p=>{p.ellipse(125,130+h*.54,w*.64,h*.31,0,0,Math.PI*2)})}
  anatomyText(g,key?R.vowels[key].label:'Neutral example',125,223,'#a4f2c8',14,'center');anatomyText(g,'Illustrative, not camera tracking',125,240,'#9cb7ae',10,'center')
 }
-let smoothPitch=.35,smoothKey=null,lastArt=0;
+let smoothPitch=.35,smoothKey=null,lastArt=0,smoothLight=.5;
 function drawAnatomy(t){
  if(view!=='science')return;let f=cur?.f,voiced=!!cur,demo=!voiced&&!!anatomyDemo;
  if(demo)f=anatomyDemo==='low'?130.8:392;
- const active=voiced||demo,goal=active?clamp((Math.log2(f/85))/2.6,0,1):.35;smoothPitch+=.18*(goal-smoothPitch);
+ const active=voiced||demo,goal=active?clamp((Math.log2(f/85))/2.6,0,1):.35;smoothPitch+=.18*(goal-smoothPitch);const style=voiced?registerLive?.label:null;const light=style==='Chest-like'?.18:style==='Falsetto-like'?.85:style==='Mix-like'?.48:.50;smoothLight+=.12*(light-smoothLight);
  const phase=t/1000*2*Math.PI*(1.6+smoothPitch*2.1);
- const a=canvas('foldAnimation');if(a){const {g,w,h}=a,wide=w>=400;const half=wide?w/2:h/2;if(wide){modelPanel(g,0,12,half,h-28,z=>drawFoldView(z,smoothPitch,phase,active,demo));modelPanel(g,half,12,half,h-28,z=>drawCTView(z,smoothPitch,active));g.strokeStyle='#385251';g.beginPath();g.moveTo(half,30);g.lineTo(half,h-28);g.stroke()}else{modelPanel(g,0,7,w,half-10,z=>drawFoldView(z,smoothPitch,phase,active,demo));modelPanel(g,0,half,w,half-14,z=>drawCTView(z,smoothPitch,active))}
- anatomyText(g,voiced?'LIVE ACOUSTIC-DRIVEN MODEL':demo?'DEMONSTRATION · '+Math.round(f)+' Hz':'REST / NO VOICE DETECTED',w/2,h-7,'#b3dccc',10,'center')}
+ const a=canvas('foldAnimation');if(a){const {g,w,h}=a,wide=w>=400;const half=wide?w/2:h/2;if(wide){modelPanel(g,0,12,half,h-28,z=>drawFoldView(z,smoothPitch,phase,active,smoothLight));modelPanel(g,half,12,half,h-28,z=>drawCTView(z,smoothPitch,active));g.strokeStyle='#385251';g.beginPath();g.moveTo(half,30);g.lineTo(half,h-28);g.stroke()}else{modelPanel(g,0,7,w,half-10,z=>drawFoldView(z,smoothPitch,phase,active,smoothLight));modelPanel(g,0,half,w,half-14,z=>drawCTView(z,smoothPitch,active))}
+ anatomyText(g,voiced?(style?'ILLUSTRATIVE '+style.toUpperCase()+' PATTERN':'LIVE PITCH-DRIVEN MODEL'):demo?'DEMONSTRATION · '+Math.round(f)+' Hz':'REST / NO VOICE DETECTED',w/2,h-7,'#b3dccc',10,'center')}
  const key=voiced?liveVowel?.key:mouthDemo;if(key!==smoothKey)smoothKey=key;
  const b=canvas('mouthAnimation');if(b){const {g,w,h}=b,wide=w>=400,half=wide?w/2:h/2;
  if(wide){modelPanel(g,0,12,half,h-27,z=>drawVowel(z,smoothKey,active,phase));modelPanel(g,half,12,half,h-27,z=>drawLips(z,smoothKey))}else{modelPanel(g,0,7,w,half-10,z=>drawVowel(z,smoothKey,active,phase));modelPanel(g,0,half,w,half-14,z=>drawLips(z,smoothKey))}
