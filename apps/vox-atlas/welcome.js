@@ -12,7 +12,7 @@
  function showHome(){if(!canLeave())return;if(stream)stopMic();setMode('home');openView('home')}
  function expert(target='lab'){if(!canLeave())return;setMode('expert');openView(target)}
  function begin(){if(!canLeave())return;confirmed=recentComfort();round=null;roundSaved=false;trainPhase='';stage=confirmed!==null?'ready':'find';setMode('guided');if(confirmed!==null)setTarget(confirmed);$('finderHelp').textContent='Press the button, allow microphone access, and hold a relaxed hum for a moment.';openView('range')}
- function selectManual(n=recentComfort()??(profile.pitchGuide==='female'?62:profile.pitchGuide==='male'?55:57)){if(finding())return;stage='listen';setTarget(n);$('rangeStatusText').textContent='Listen to the tone, then sing it back on “oo”, as in food.';refreshGuideButtons()}
+ function selectManual(n=recentComfort()??(profile.pitchGuide==='female'?62:profile.pitchGuide==='male'?55:57)){if(finding())return;stage='listen';setTarget(n);$('rangeStatusText').textContent='Play the tone if helpful, or record directly on “oo”, as in food.';refreshGuideButtons()}
  function findAgain(){if(!canLeave())return;stage='find';$('finderHelp').textContent='Press the button and hum gently at a pitch that feels natural.';refresh()}
  async function startFinder(){
   if(!guided()||view!=='range'||stage!=='find'||finding()||cal||work||recording||guidePlaying!==null)return;
@@ -23,7 +23,7 @@
  }
  function finishFinder(n=null,why=''){
   finder=null;startingFinder=false;$('finderProgress').style.width='0%';$('finderSymbol').textContent='mm';$('finderLabel').textContent='HUM GENTLY';
-  if(Number.isFinite(n)){selectManual(n);$('rangeStatusText').textContent='Your hum suggests '+note(n)+'. Hear this note first, then try to sing it back comfortably.'}
+  if(Number.isFinite(n)){selectManual(n);$('rangeStatusText').textContent='Your hum suggests '+note(n)+'. Hear this note if helpful, or record directly.'}
   else{$('finderHelp').textContent=why||'Listening stopped. Try again whenever you are ready.';refreshGuideButtons()}
  }
  function cancelFinder(){if(finder)finishFinder(null,'Listening stopped. You can try again or choose a reference tone.')}
@@ -65,7 +65,7 @@
    else if(cal?.kind==='range'){$('range').dataset.coach='record';bubble('range','Sing now, on “oo”.','Copy the reference tone gently. Hold it for a moment. Stop if uncomfortable.')}
    else if(guidePlaying==='range'){$('range').dataset.coach='playing';bubble('range','Listen to the reference.','Wait for the tone to finish before you sing.')}
    else if(guideReady('range')){$('range').dataset.coach='record-ready';bubble('range','Your turn.','Press Record note and sing the same pitch on “oo”, as in food.')}
-   else{$('range').dataset.coach='listen';bubble('range','Hear the note first.','Press Play guide to hear the sound. If it feels too high or low, adjust the note or try another hum.')}
+   else{$('range').dataset.coach='listen';bubble('range','Choose a comfortable note.','Tap a piano key, then record your “oo”. You can play the guide first if you want to hear the pitch.')}
   }
   if(view==='train'){
    const review=!$('result').hidden&&!work;
@@ -78,7 +78,7 @@
    else if(work)bubble('train','Listen first.','Hear the blue notes. Wait for the arrows before singing.');
    else bubble('train','Copy your own easy note.','Listen to the three blue notes. Then wait for the arrows and hum gently as the green notes fill.');
   }
-  if(view==='finish')refreshFinish();
+  if(view==='finish')refreshFinish();window.VoxInstrument?.sync();window.VoxInstrument?.draw();
  }
  function onView(name){
   if(name==='home')refreshHome();
