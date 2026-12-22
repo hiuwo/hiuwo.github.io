@@ -70,11 +70,11 @@ function inferVowel(sample,takes){
  const top=ranked[0],gap=ranked[1].d-top.d;
  return top.d<1.65&&gap>.22?{...top,reason:top.personal?'Closest personal vowel':'Approximate reference vowel'}:{key:null,label:'Ambiguous vowel',personal:false,reason:'F1/F2 overlap or differ from references'};
 }
-function qualify(takes,label){return takes.filter(t=>t.label===label).length>=3}
+function qualify(takes,label){return takes.filter(t=>t.label===label).length>=2}
 function classify(sample,takes,labels,vowelHint=null){
  const all=labels.filter(l=>qualify(takes,l));
  if(!sample)return {label:null,reason:'Waiting for a stable voiced note',ranked:[]};
- if(all.length<2)return {label:null,reason:'Record at least 3 independent takes in two known registers',ranked:[]};
+ if(all.length<2)return {label:null,reason:'Record at least 2 independent takes in two known registers',ranked:[]};
  const inferred=inferVowel(sample,takes),vv=vowelHint||(inferred.personal?inferred.key:null);
  // Restrict to comparable pitch and vowel if known; otherwise compare resonance distance.
  const ranked=all.map(label=>{
