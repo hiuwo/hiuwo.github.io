@@ -1,14 +1,14 @@
-# Neko Kekkai — Six Loops (v1.0.0)
+# Neko Kekkai — Six Loops (v2.0.0)
 
-An original portrait-first browser game by hiuwo: six looping Japanese settings, eight inspectable subjects per loop, a randomly selected disguised spirit, single-stroke seals, a timing-based paw duel, and six outcome-specific cat postcards.
+An original portrait-first browser game by hiuwo. Six looping Japanese settings, 48 individual inspectable subjects, randomly selected disguised spirits, single-stroke seals, and progressively harder timing-based paw duels.
 
 ## Controls
-- Scroll or swipe vertically to walk; tap figures and props to examine. Arrow keys and hold-to-walk buttons also work.
-- Three wrong accusations let the spirit escape; this does not end the run.
-- Trace a seal by following the start dot and line. A correct one removes 8 HP from the spirit.
-- Swipe left or use Left/A to dodge; swipe right or use Right/D to strike. A precise dodge before a strike opens a guaranteed 11-damage counter. Regular strikes do 5 damage; poor timing and enemy evasion create recovery windows.
-- Each level advances after either outcome. The final score card can be downloaded as JPEG.
-- Relaxed timing is in the field guide. Save checkpoints are local to the browser.
-- Sound starts after a user interaction. All artwork and audio were specifically generated for this game. This is a sprite-based 2.5D game, not a true 3D environment.
+- Scroll or swipe vertically to walk forwards or backwards through continuously projected, scrolling scenery. Arrow keys and hold-to-walk also work.
+- Tap a nearby person or object. Stay and watch; find a discrepancy, gather at least three clues including a corroborating witness, and then explain the contradiction in a call-out. Field notes record your observations. Three wrong accusations let the spirit escape.
+- Trace a seal from the bright starting dot. A correct seal removes 8 HP from the spirit.
+- In duels, swipe left to dodge; right to strike. Left/A and Right/D work on a keyboard. Watch for the enemy's wind-up, feints and multi-hit chains. Dodge close to impact and counter after the final hit during the vulnerable animation. Premature attacks can leave you rigid. Each yokai has its own moves, timings, HP, attack power, and evasion.
+- Winning, losing and escaping all advance the journey. The final screen is arranged for a screenshot.
+- Relaxed timing is in the field guide. Checkpoints are local to the browser.
+- Audio starts after a user interaction. Artwork and audio were specifically generated for this game. This is a perspective-rendered 2.5D game with animated sprites, not full skeletal 3D.
 
-The app is standalone and requires no server-side service or external dependencies. Serve the directory over HTTP.
+Standalone: no server-side service or external dependencies. Serve the directory over HTTP.
