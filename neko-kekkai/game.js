@@ -17,7 +17,9 @@ let settings={};try{settings=JSON.parse(localStorage.getItem(SETTINGS)||'{}');sa
 const names=['noppera','komainu','kasa','roku','kitsune','tengu'];
 const loadedLevels=new Set(),loadedCats=new Set(),loadedAtlases=new Set();
 function levelAssets(i){
- if(loadedLevels.has(i))return;for(const old of [...loadedLevels]){if(old===0||old===i)continue;loadedLevels.delete(old);for(let j=0;j<32;j++)delete imgs['local'+old+'-'+j];for(let j=0;j<6;j++)delete imgs['enemyanim'+(old*6+j)];loadedAtlases.delete('v5/n'+old);loadedAtlases.delete('v5/b'+old);delete imgs['floor'+old];delete imgs['wall'+old];delete imgs['bg'+old];for(let j=0;j<8;j++){delete imgs['npc'+(old+1)+'-'+j];delete imgs['prop'+(old+1)+'-'+j]}for(let j=0;j<24;j++)delete imgs['npcwalk'+old+'-'+j];loadedAtlases.delete('props'+(old+1));loadedAtlases.delete('v4-npcs'+old);floorTiles.delete(old)}loadedLevels.add(i);
+ if(loadedLevels.has(i))return;for(const old of [...loadedLevels]){if(old===0||old===i)continue;loadedLevels.delete(old);loadedAtlases.delete('v6/stride'+old);for(let j=0;j<48;j++)delete imgs['stride'+old+'-'+j];for(let j=0;j<32;j++)delete imgs['local'+old+'-'+j];for(let j=0;j<6;j++)delete imgs['enemyanim'+(old*6+j)];loadedAtlases.delete('v5/n'+old);loadedAtlases.delete('v5/b'+old);delete imgs['floor'+old];delete imgs['wall'+old];delete imgs['bg'+old];for(let j=0;j<8;j++){delete imgs['npc'+(old+1)+'-'+j];delete imgs['prop'+(old+1)+'-'+j]}for(let j=0;j<24;j++)delete imgs['npcwalk'+old+'-'+j];loadedAtlases.delete('props'+(old+1));loadedAtlases.delete('v4-npcs'+old);floorTiles.delete(old)}loadedLevels.add(i);
+ load('wall'+i,'assets/wall'+(i+1)+'.webp');
+ atlas('v6/stride'+i,8,6,Array.from({length:48},(_,j)=>'stride'+i+'-'+j));
  load('bg'+i,'assets/v5/map'+i+'.webp');
  atlas('v5/n'+i,8,4,Array.from({length:32},(_,j)=>'local'+i+'-'+j));
  atlas('v5/b'+i,3,2,Array.from({length:6},(_,j)=>'enemyanim'+(i*6+j)));
@@ -31,7 +33,7 @@ for(const c of COATS)load(c.file,'assets/'+c.file+'.webp');
 function load(key,src){if(imgs[key])return;let im=new Image();im.src=src;imgs[key]=im}
 let pendingAtlases=0,atlasReload=0;
 function atlas(key,cols,rows,keys,trim=true){if(loadedAtlases.has(key))return;loadedAtlases.add(key);pendingAtlases++;
- const im=new Image(), src=(key.startsWith('v5/')?'assets/':'assets/atlas/')+key+'.webp';let made=false;
+ const im=new Image(), src=(/^v[56]\//.test(key)?'assets/':'assets/atlas/')+key+'.webp';let made=false;
  function unpack(){if(made||!ready(im))return;made=true;let cw=Math.floor(im.naturalWidth/cols),ch=Math.floor(im.naturalHeight/rows);keys.forEach((k,n)=>{
   if(!k)return;let x=Math.round(n%cols*im.naturalWidth/cols),y=Math.round(Math.floor(n/cols)*im.naturalHeight/rows),cv=document.createElement('canvas');cv.width=cw;cv.height=ch;let g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(im,x,y,cw,ch,0,0,cw,ch);
   if(trim){let d=g.getImageData(0,0,cw,ch).data,minX=cw,minY=ch,maxX=-1,maxY=-1;for(let yy=0;yy<ch;yy++)for(let xx=0;xx<cw;xx++)if(d[(yy*cw+xx)*4+3]>80){minX=Math.min(minX,xx);minY=Math.min(minY,yy);maxX=Math.max(maxX,xx);maxY=Math.max(maxY,yy)}if(maxX>=0){let out=document.createElement('canvas');out.width=maxX-minX+5;out.height=maxY-minY+5;out.getContext('2d').drawImage(cv,minX,minY,maxX-minX+1,maxY-minY+1,2,2,maxX-minX+1,maxY-minY+1);cv=out}}
@@ -224,9 +226,44 @@ function finalScreen(review=false){
  ui.innerHTML='<div class="screen final-scroll" style="justify-content:center"><section class="results" id="sharecard"><div class="kicker">猫結界 · 写真帖</div><div class="result-top"><img src="assets/'+C().file+'.webp" alt="'+C().label+' cat"><div><div class="score">'+score+'</div><div class="small">Journey score</div></div></div><h2 class="title">'+rank+'</h2><div class="stats"><div><strong>'+won+'/6</strong><small>Won</small></div><div><strong>'+seals+'/6</strong><small>Sealed</small></div><div><strong>'+quests+'/6</strong><small>Quests</small></div><div><strong>'+perfect+'</strong><small>Perfect dodges</small></div></div><div class="results-grid">'+LEVELS.map((l,i)=>{let r=results.find(x=>x.index===i),o=r?.outcome||'escaped',v=r?.photo??photoVariant(r||{outcome:'escaped',examined:0});if(!r)return '<div class="memory missing"><div class="locked-photo">未</div><b>'+l.place+'</b></div>';return '<div class="memory"><img src="'+(postcards[i]||makePostcard(i,coat,o,v))+'" alt="'+EXTRAS[i].photos[v][0]+'"><span>'+(r?.seal?'印':o==='won'?'✓':o==='lost'?'♡':'·')+'</span><b>'+EXTRAS[i].photos[v][0]+'</b></div>'}).join('')+'</div><div class="small">'+C().label+' cat · '+collection.photos.length+'/60 photos collected · '+wrong+' wrong call-outs'+(assist?' · Relaxed timing':'')+'</div><div class="small">hiuwo.github.io/neko-kekkai/</div></section><div class="stack">'+btn('end-album','Open photo album · '+collection.photos.length+'/60','primary')+btn('replay','Return to title')+'</div></div>';
  bind('replay',menu);bind('end-album',()=>openAlbum('final'))
 }
+const necks=new WeakMap();
+function neckwear(g,cat,item,x,y,h,back){
+ let key=item.level,fit=necks.get(cat);
+ if(!fit){
+ let w=cat.width,H=cat.height,data=cat.getContext('2d').getImageData(0,0,w,H).data;
+ function profile(v){
+ let l=w,r=-1,row=Math.round(v*H);
+ for(let a=0;a<w;a++)if(data[(row*w+a)*4+3]>120){l=Math.min(l,a);r=a}
+ return [(l+r-w)/2/H,(r-l)/H]
+ }
+ let yy=back?.213:[.462,.627,.578,.634][coat];
+ let [cx,size]=profile(yy);
+ fit={cx,size,yy};necks.set(cat,fit)
+ }
+ let {cx,size,yy}=fit;
+ if(!size||size<.08)return;
+ let w=size*h*.98,thick=w*(key===5?.048:.099),swing=Math.sin(gait*Math.PI*2)*.085*walk;
+ g.save();g.translate(x+cx*h,y-(1-yy)*h);
+ // Only the near arc of the band is visible around the neck.
+ g.beginPath();g.moveTo(-w*.5,-w*.05);g.quadraticCurveTo(0,w*.165,w*.5,-w*.05);
+ g.lineWidth=thick+1;g.strokeStyle='#280d0ac4';g.stroke();
+ let band=g.createLinearGradient(-w/2,0,w/2,0);
+ for(let [v,col] of [[0,'#431017'],[.22,'#a0171e'],[.45,'#de4831'],[.74,'#b3231c'],[1,'#44111b']])band.addColorStop(v,col);
+ g.strokeStyle=band;g.lineWidth=thick;g.stroke();g.translate(0,w*.048);g.rotate(swing);
+ let piece=back?(key===0?0:-1):key===4?13:key===5?16:-1;
+ let im=imgs['wear'+piece];
+ if(ready(im)){
+ let src=piece===0?[0,0,1,1,.79]:piece===13?[.34,.46,.32,.54,.32]:[.28,.30,.44,.70,.38];
+ let [u,v,a,b,k]=src,iw=im.width,ih=im.height,dw=w*k,dh=dw*b*ih/(a*iw);
+ g.shadowColor='#140b0790';g.shadowOffsetY=1;g.shadowBlur=1.6;
+ g.drawImage(im,u*iw,v*ih,a*iw,b*ih,-dw/2,piece===0?-dh*.31:-dh*.11,dw,dh)
+ }
+ g.restore()
+}
 const landmarks=new WeakMap();
 function drawAccessory(g,x,y,h,item,back=false,rotation=0,side=false,cat=null){
  if(!item||h<15||!cat?.getContext)return;
+ if(!side&&[0,4,5].includes(item.level))return neckwear(g,cat,item,x,y,h,back);
  const im=imgs['wear'+(item.level*3+(side?2:back?0:1))];if(!ready(im))return;
  let fit=landmarks.get(cat);
  if(!fit){
@@ -273,39 +310,85 @@ function shadow(x,y,w,h,alpha=.32){if(!shadowTexture){shadowTexture=document.cre
 function drawFallbackCat(g,x,y,h,color){g.save();g.translate(x,y);g.fillStyle=color;g.beginPath();g.ellipse(0,-h*.35,h*.28,h*.35,0,0,Math.PI*2);g.fill();g.beginPath();g.arc(0,-h*.72,h*.24,0,Math.PI*2);g.fill();g.beginPath();g.moveTo(-h*.21,-h*.75);g.lineTo(-h*.19,-h);g.lineTo(-h*.03,-h*.83);g.moveTo(h*.21,-h*.75);g.lineTo(h*.19,-h);g.lineTo(h*.03,-h*.83);g.fill();g.restore()}
 function backdrop(i,t,zoom=1){ctx.fillStyle=['#233b3a','#503d2a','#57412f','#253537','#1e3c2d','#203830'][i];ctx.fillRect(0,0,W,H);let bg=imgs['bg'+i];if(ready(bg)){ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();cover(ctx,bg,0,0,W,H,zoom,.5,.50);ctx.restore()}else{let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#142a2f');g.addColorStop(.5,'#52695e');g.addColorStop(1,'#132a28');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}}
 function worldWeather(i,t){ctx.save();if(i===0){ctx.strokeStyle='#d4ecdf36';ctx.lineWidth=.75;for(let k=0;k<32;k++){let x=mod(k*79.23,W),y=mod(k*132.41+t*(150+k%5*40),H);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+17);ctx.stroke()}}else if(i===1||i===4||i===5){for(let k=0;k<3;k++){let y=H*(.46+k*.09)+Math.sin(t*.28+k)*15,x=mod(k*143+t*9,W+180)-90;let g=ctx.createRadialGradient(x,y,0,x,y,W*.42);g.addColorStop(0,'#c0ded41a');g.addColorStop(1,'#c0ded400');ctx.fillStyle=g;ctx.fillRect(0,y-W*.42,W,W*.84)}}else if(i===2||i===3){for(let k=0;k<12;k++){let x=mod(k*97+t*6,W),y=mod(k*75-t*5,H);ctx.fillStyle='rgba(255,204,132,'+(.14+.14*Math.sin(t+k))+')';ctx.beginPath();ctx.arc(x,y,1.4,0,7);ctx.fill()}}ctx.restore()}
-// A static photograph is only the far horizon. Textured ground and storefront
-// planes are ray-projected from world coordinates so their texture actually
-// scrolls past the camera, in either direction, without zoom pulses.
+// Metres along the loop are shared by the camera, ground, buildings and actors.
 const floorTiles=new Map();
-function floorTile(i){if(floorTiles.has(i))return floorTiles.get(i);let im=imgs['floor'+i];if(!ready(im))return null;let cv=document.createElement('canvas'),tile=144;cv.width=tile*26;cv.height=tile*3;let g=cv.getContext('2d');for(let r=0;r<3;r++)for(let c=0;c<26;c++){g.save();g.translate((c+(c%2))*tile,(r+(r%2))*tile);g.scale(c%2?-1:1,r%2?-1:1);g.drawImage(im,0,0,tile,tile);g.restore()}let entry={cv,tile};floorTiles.set(i,entry);return entry}
-function projectWorld(x,z,height=0,g){return {x:W*.5+g.f*x/z,y:g.horizon+g.f*(g.cam-height)/z}}
-function geometry(i){let sc=LEVELS[i].scene,f=Math.max(W*.88,H*.30),cam=2.35,horizon=H*sc.horizon+(i===4?Math.sin(cameraTravel*2.7)*walk*1.7:Math.sin(gait*Math.PI)*walk*.7);return{...sc,width:sc.width*(i===1?.83:.70),f,cam,horizon}}
-function renderRolling(i,t,g){
- backdrop(i,t,1.04+.018*Math.sin(cameraTravel*.48));
- const tile=floorTile(i),f=g.f,cam=g.cam,horizon=g.horizon;
- if(tile){
- const {cv,tile:ts}=tile;
- for(let y=Math.ceil(.59*H);y<H;y+=4){
- const z=f*cam/(y-horizon),zn=f*cam/(y+4-horizon),sw=Math.min(cv.width-2,W*z/f/g.floor*ts);
- ctx.globalAlpha=.74*smooth((y/H-.59)/.32);
- ctx.drawImage(cv,(cv.width-sw)/2,mod((cameraTravel+zn)/g.floor,2)*ts,sw,Math.max(1,(z-zn)/g.floor*ts),0,y,W,4.3)}
- ctx.globalAlpha=1}
- const shade=ctx.createLinearGradient(0,0,0,H);shade.addColorStop(0,'#0a101ac0');shade.addColorStop(.36,'#08122210');shade.addColorStop(1,'#070f1a75');ctx.fillStyle=shade;ctx.fillRect(0,0,W,H)
+function floorTile(i){
+ if(floorTiles.has(i))return floorTiles.get(i);
+ let im=imgs['floor'+i];if(!ready(im))return null;
+ let cv=document.createElement('canvas'),tile=224;cv.width=tile*4;cv.height=tile*3;let g=cv.getContext('2d');
+ for(let r=0;r<3;r++)for(let c=0;c<4;c++){g.save();g.translate((c+c%2)*tile,(r+r%2)*tile);g.scale(c%2?-1:1,r%2?-1:1);g.drawImage(im,0,0,tile,tile);g.restore()}
+ floorTiles.set(i,cv);return cv
 }
-// Alternate contact and passing poses. Keep coats, lettering and bags on the same side.
-const strides=new WeakMap();
-function gaitPose(im,frame,long){
- if(!ready(im))return im;
- let cache=strides.get(im);if(!cache)strides.set(im,cache=[]);if(cache[frame])return cache[frame];
- let c=document.createElement('canvas'),w=c.width=im.width,h=c.height=im.height,g=c.getContext('2d'),hip=Math.round(h*(long?.815:.59)),mid=Math.round(w/2);
- let pass=frame%2,other=frame>=2;
- g.drawImage(im,0,0,w,hip,0,0,w,hip);
- for(let side=0;side<2;side++){
- let left=side?mid:0,width=side?w-mid:mid,raised=side===0;
- g.save();g.translate(mid,hip);g.scale(other?-1:1,1);
- g.transform(1,0,(side?-1:1)*(pass?.085:-.018),raised?(pass?.78:.92):1,0,0);
- g.drawImage(im,left,hip,width,h-hip,left-mid,-1,width,h-hip+1);g.restore()}
- c.complete=true;c.naturalHeight=h;c.naturalWidth=w;return cache[frame]=c
+function projectWorld(x,z,height=0,g){return {x:W*.5+g.f*(x-g.eye)/z,y:g.horizon+g.f*(g.cam-height)/z}}
+function geometry(i){
+ let sc=LEVELS[i].scene;
+ return {...sc,width:[2.48,1.64,2.35,2.55,2.18,2.55][i],wall:[6,3.3,3.9,3.8,6.8,5.2][i],facade:[6,4,4,6,8,6][i],floor:[4,3,4,4,3,4][i],
+ f:Math.max(W*.98,H*.44),cam:2.08,eye:.095*Math.sin(cameraTravel*Math.PI/8),horizon:H*[.393,.426,.43,.433,.36,.414][i]+Math.sin(gait*Math.PI*2)*walk*1.25}
+}
+function renderRolling(i,t,g){
+ backdrop(i,t,1.012);
+ let {horizon:Y,f,cam,width:w,wall:wh}=g,mid=W/2,ground=floorTile(i),wall=imgs['wall'+i],far=34;
+ // Inverse perspective mapping. The top edge of every strip is farther away.
+ if(ground){
+ for(let y=Math.floor(Y+f*cam/far);y<H;y+=2){
+ let z=f*cam/(y-Y),near=f*cam/(y+2-Y),span=Math.min(W*z/f,2*w+.08),sw=224*span/g.floor,dx=span*f/z;
+ ctx.globalAlpha=clamp((far-z)/18,0,1);
+ ctx.drawImage(ground,336-sw/2+(dx>=W?g.eye*224/g.floor:0),mod(-(cameraTravel+z)/g.floor,2)*224,sw,clamp((z-near)*224/g.floor,.7,220),mid-dx/2-(dx<W?g.eye*f/z:0),y,dx,2.32)
+ }
+ ctx.globalAlpha=1
+ }
+ if(ready(wall))for(let side of [-1,1]){
+ let dist=w-side*g.eye;
+ for(let q=Math.floor(f*dist/far);q<mid+2;q+=2){
+ let z=f*dist/(q+1),x=mid+(side===1?q:-q-2),top=Y+(cam-wh)*f/z,bot=Y+cam*f/z;
+ let u=mod((cameraTravel+z)/g.facade+(side===1?.47:0),2),sx=1-Math.abs(1-u),du=Math.min(.15,2*z/(q+1)/g.facade);
+ ctx.globalAlpha=clamp((far-z)/17,0,1);
+ ctx.drawImage(wall,clamp(sx-du/2,0,1-du)*384,0,Math.max(1,du*384),384,x,top,2.32,bot-top+1.5);
+ }
+ ctx.globalAlpha=1
+ }
+ // A contact strip at each kerb. The two edges recede to the same horizon.
+ for(let side of [-1,1]){
+ let a=projectWorld(side*w,far,0,g),b=projectWorld(side*w,1,0,g),c=projectWorld(side*(w-.28),1,0,g);
+ ctx.fillStyle='#08091166';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.fill()
+ }
+ if(i===3){
+ for(let side of [-1,1]){
+ let end=projectWorld(side*w*.75,1,0,g),start=projectWorld(side*w*.75,far,0,g);
+ ctx.fillStyle='#d6a530b0';ctx.beginPath();ctx.moveTo(start.x,start.y);ctx.lineTo(end.x,end.y);ctx.lineTo(end.x-side*.062*f,end.y);ctx.fill()
+ }}
+ const shade=ctx.createLinearGradient(0,0,0,H);shade.addColorStop(0,'#0a101a9c');shade.addColorStop(.4,'#08122210');shade.addColorStop(1,'#070f1a54');ctx.fillStyle=shade;ctx.fillRect(0,0,W,H)
+}
+function architecture(i,z,g){
+ let s=g.f/z,w=g.width*(i===4?.88:.985),a=projectWorld(-w,z,0,g),b=projectWorld(w,z,0,g);
+ ctx.save();ctx.globalAlpha=clamp((29-z)/13,0,.96);
+ function beam(x,y,width,height,color){ctx.fillStyle=color;ctx.fillRect(x,a.y-y*s,width*s,height*s)}
+ if(i===4||i===1||i===3){
+ let h=i===4?3.85:3.16;
+ for(let x of [a.x,b.x]){
+ beam(x-s*.09,h,.18,h,i===4?'#8c2c19':i===1?'#382016':'#41413b');
+ beam(x-s*.09,h,.05,h,'#130e1266');beam(x-s*.12,.45,.24,.45,'#222125')
+ }
+ beam(a.x-s*.26,h,2*w+.52,.19,i===4?'#af391d':'#251a14');
+ beam(a.x-s*.3,h+.08,2*w+.6,.1,'#151518')
+ if(i===3)beam(a.x+.32*s,h-.2,1.2,.04,'#f1d9b2');
+ if(i===4)beam(a.x-s*.15,h-.46,2*w+.3,.12,'#882516')
+ }
+ if(i===2){
+ ctx.strokeStyle='#1e1615';ctx.lineWidth=Math.max(1,.016*s);ctx.beginPath();
+ for(let k=0;k<=16;k++){let u=k/16;ctx.lineTo(a.x+u*(b.x-a.x),a.y-s*(3.58-.46*Math.sin(u*Math.PI)))}ctx.stroke();
+ for(let k=1;k<10;k++){let u=k/10,x=a.x+u*(b.x-a.x),y=a.y-s*(3.46-.46*Math.sin(u*Math.PI));
+ let light=ctx.createRadialGradient(x,y,0,x,y,.22*s);light.addColorStop(0,'#fff3af');light.addColorStop(.48,'#f04b1e');light.addColorStop(.55,'#ff590540');light.addColorStop(1,'#ff520000');ctx.fillStyle=light;ctx.fillRect(x-.22*s,y-.22*s,.44*s,.44*s)}
+ }
+ ctx.restore()
+}
+const litSprites=new WeakMap();
+function lit(im,i){
+ let out=litSprites.get(im);if(out)return out;
+ out=document.createElement('canvas');out.width=im.naturalWidth;out.height=im.naturalHeight;let c=out.getContext('2d');
+ c.drawImage(im,0,0);c.globalCompositeOperation='source-atop';
+ let grad=c.createLinearGradient(0,0,0,out.height);grad.addColorStop(0,['#9fb9d219','#ffab492c','#ff742430','#ffbc7622','#94aa8015','#768ce330'][i]);grad.addColorStop(1,['#07152864','#32120564','#230b226e','#15182a58','#0718126f','#04142a80'][i]);c.fillStyle=grad;c.fillRect(0,0,out.width,out.height);
+ out.complete=true;out.naturalWidth=out.width;out.naturalHeight=out.height;litSprites.set(im,out);return out
 }
 function drawAnomaly(a,x,y,h,t,pulse){
  if(!pulse||!a.anomaly)return;let type=a.anomaly.type;ctx.save();
@@ -315,24 +398,42 @@ function drawAnomaly(a,x,y,h,t,pulse){
  if(type==='reverse'||type==='paws'){ctx.fillStyle='#171b176e';for(let k=0;k<4;k++){let xx=x+(k%2?1:-1)*h*.045,yy=y+5+k*h*.042;ctx.beginPath();ctx.ellipse(xx,yy,h*.029,h*.017,0,0,7);ctx.fill();if(type==='paws'){for(let j=0;j<3;j++){ctx.beginPath();ctx.arc(xx+(j-1)*h*.025,yy-h*.029,h*.01,0,7);ctx.fill()}}}}
  ctx.restore()
 }
-function drawWalk(t){
+let streetTime=0;function drawWalk(t){
+ t=streetTime;
  let i=index,g=geometry(i);renderRolling(i,t,g);hitboxes=[];
- // Additional small ambient silhouettes: fallen leaves, paper scraps and ground clutter in world space.
- for(let k=0;k<18;k++){let z=mod(3+k*5.4-cameraTravel,96);if(z<1.5||z>30)continue;let xx=(k%2?-1:1)*g.width*(.88+(k%3)*.045),q=projectWorld(xx,z,0,g),size=clamp(g.f*.035/z,1,8);ctx.save();ctx.globalAlpha=.4;ctx.fillStyle=['#b9a38b','#92856c','#e3c98c','#a6aab0','#886747','#d0bf9b'][i];ctx.translate(q.x,q.y);ctx.rotate(k*1.6);ctx.fillRect(-size,-size*.45,size*1.7,size*.9);ctx.restore()}
- let decor=Array.from({length:32},(_,j)=>({id:-1,pos:j*3+.6,lane:j%4<2?-1:1,phase:j*1.37,decor:'person',variant:j,away:j%2===1&&!(i===0&&(j===1||j===3)),local:(j%2)*16+(j>>1),speed:.64+.05*(j%5)}));
- for(let k=0;k<40;k++)decor.push({id:-1,pos:k*2.4+1,lane:k%2?-1:1,phase:k,decor:'prop',variant:(k+Math.floor(k/4))%4});
- let things=[...route,...decor].filter(s=>!(quest.picked&&s.id===E().quest.item)).map(s=>{let offset=s.decor==='person'?(s.away?1:-1)*t*s.speed:s.speed?Math.sin(t*.32+s.phase)*s.speed*4.5:0;return {...s,z:mod(s.pos+offset-cameraTravel,96)}}).filter(s=>s.z>1.3&&s.z<47).sort((a,b)=>b.z-a.z);
- for(let s of things){let ambient=s.id<0,a=ambient?{kind:s.decor,walk:s.decor==='person',height:s.decor==='person'?1.60:([[1.30,1.05,1.75,.82],[1.35,.60,.60,1.10],[2.10,.65,1.05,1.30],[.78,1.85,1.10,.82],[.65,.84,1.32,.54],[1.70,1.10,1.25,.65]][i][s.variant]),sprite:s.decor==='person'?'local'+i+'-'+s.local:'clutter'+(i*4+s.variant)}:L().actors[s.id],z=s.z,lane=s.lane*g.width*(a.kind==='prop'?(ambient?.93:.76+(s.id%3)*.045):(ambient?(.28+(s.variant%3)*.17):.56)),step=t*(a.walk?5.2:1)+s.phase;
-  let px=lane+(a.walk?Math.sin(t*.42+s.phase)*.27:0),p=projectWorld(px,z,0,g),x=p.x,y=p.y,h=g.f*a.height/z;if(ambient&&a.walk&&z<2.6)continue;if(y<g.horizon-2||y>H+150||x<-h||x>W+h)continue;
+ // A few walkers in the centre, with groups of bystanders at the shops.
+ let decor=Array.from({length:32},(_,j)=>({id:-1,pos:j*3+.25,lane:j%4<2?-1:1,phase:j*1.37,decor:'person',variant:j,local:(j%2)*16+(j>>1),speed:0}));
+ for(let k=0;k<24;k++)decor.push({id:-1,pos:k*4+1.62,lane:k%2?-1:1,phase:k,decor:'prop',variant:(k+Math.floor(k/4))%4});
+ for(let k=0;k<12;k++)decor.push({id:-1,pos:3+k*8,lane:k%2?-1:1,phase:k*.76,decor:'person',variant:k,row:k%6,local:k,away:k%6>=3,speed:.94+k%3*.074});
+ if([1,2,3,4].includes(i))for(let k=0;k<12;k++)decor.push({id:-1,pos:4+8*k,decor:'beam'});
+ let things=[...route,...decor].filter(s=>!(quest.picked&&s.id===E().quest.item)).map(s=>{
+ let offset=s.speed?(s.away?1:-1)*t*(s.id>=0?.74:s.speed):0;
+ return {...s,z:mod(s.pos+offset-cameraTravel,96)}
+ }).filter(s=>s.z>1.12&&s.z<30).sort((a,b)=>b.z-a.z);
+ for(let s of things){if(s.decor==='person'&&!s.speed&&things.some(o=>o!==s&&o.lane===s.lane&&Math.abs(o.z-s.z)<.94&&(o.id>=0||o.decor==='prop')))continue;
+  if(s.decor==='beam'){architecture(i,s.z,g);continue}let ambient=s.id<0,a=ambient?{kind:s.decor,walk:!!s.speed,height:s.decor==='person'?1.60:([[1.30,1.05,1.75,.82],[1.35,.60,.60,1.10],[2.10,.65,1.05,1.30],[.78,1.85,1.10,.82],[.65,.84,1.32,.54],[1.70,1.10,1.25,.65]][i][s.variant]),sprite:s.decor==='person'?'local'+i+'-'+s.local:'clutter'+(i*4+s.variant)}:L().actors[s.id],z=s.z,lane=s.lane*g.width*(a.kind==='prop'?(ambient?.80:.66):(!a.walk?.70:ambient?.36+s.variant%3*.048:.51));
+  let px=lane+(a.walk?Math.sin(t*.8+s.phase)*.045:0),p=projectWorld(px,z,0,g),x=p.x,y=p.y,h=g.f*a.height/z;
+  if(y-h>H||x<-h||x>W+h)continue;
   let pulse=s.id===target&&mod(t+s.phase,5.7)>4.70,sy=pulse&&a.anomaly?.type==='neck'?1.06:1,shift=0,light=g.light;
-  shadow(x,y,Math.max(3,h*.26),Math.max(1.5,h*.056),.62);
-  if(pulse&&a.anomaly?.type==='neck')shadow(x+h*.18,y-h*.035,h*.43,h*.04,.44);
-  // Atmosphere is depth-dependent. Surface colour temperature follows the scene.
-  ctx.globalAlpha=clamp(1-(z-7)/56,.47,1);
-  let step4=Math.floor(mod(t*(4.2+s.speed*1.9)+s.phase,4)),walkFrame=!ambient&&a.walk?imgs['npcwalk'+i+'-'+(s.id*4+(step4%2))]:null;
-  let image=ready(walkFrame)?walkFrame:imgs[a.sprite];if(!ready(image)){ctx.globalAlpha=1;continue}
-  if(a.walk){image=gaitPose(image,step4,i===1||i===2||i===5);y-=h*.014*(step4%2)}
-  if(ambient&&a.walk)ctx.globalAlpha*=smooth((z-2.6)/1.25);
+  let frame=Math.floor(mod(t*(ambient?s.speed:.74)*8/1.34+s.phase,8));
+  let pose=a.walk?(ambient?imgs['stride'+i+'-'+(s.row*8+frame)]:imgs['npcwalk'+i+'-'+(s.id*4+Math.floor(frame/2))]):null;
+  let image=ready(pose)?pose:imgs[a.sprite];if(!ready(image))continue;
+  image=lit(image,i);
+  let prop=a.kind==='prop',width=image.naturalWidth/image.naturalHeight*h;
+  let post=!ambient&&i===3&&s.id===11;
+  if(post){h*=.64;width*=.64}
+  if(prop){let max=g.width*g.f/z*(ambient?.58:.68);if(width>max){h*=max/width;width=max}}
+  let opacity=smooth((30-z)/15)*(ambient&&a.walk?smooth((z-1.42)/.55):1);
+  if(opacity<.01)continue;
+  if(post){
+   let base=x-width*.39,unit=g.f/z;
+   shadow(base,y,.28*unit,.048*unit,.75*opacity);
+   ctx.save();ctx.globalAlpha=opacity;ctx.fillStyle='#252227';ctx.fillRect(base-.05*unit,y-1.97*unit,.10*unit,1.97*unit);ctx.fillStyle='#826b4c';ctx.fillRect(base-.042*unit,y-1.97*unit,.019*unit,1.97*unit);ctx.restore();y-=1.82*unit
+  }
+  let contact=post?0:prop?width*.65:h*.19;
+  if(!post){shadow(x,y,contact*1.42,h*.065,.56*opacity);shadow(x,y-h*.008,contact,h*.026,.84*opacity)}
+  if((i===0||i===1)&&z<15){ctx.save();ctx.globalAlpha=.12*opacity;ctx.translate(x,y);ctx.scale(1,-.47);ctx.drawImage(image,-width/2,-h,width,h);ctx.restore()}
+  ctx.globalAlpha=opacity;
   let bounds=sprite(ctx,image,x,y,h,false,1,sy,0);
   ctx.filter='none';ctx.globalAlpha=1;drawAnomaly(a,x,y,h,t,pulse);
   if(!ambient&&z<18&&x>=-5&&x<=W+5){let bw=Math.max(bounds.w,23),bh=Math.max(bounds.h,28);hitboxes.push({id:s.id,z,x:x-bw/2-9,y:y-bh-8,w:bw+18,h:bh+16});if(z<7||s.id===inspected){ctx.font='10px system-ui';let tw=Math.min(W*.46,ctx.measureText(a.name).width+10),lx=clamp(x-tw/2,3,W-tw-3),ly=Math.max(116,bounds.y-16);ctx.fillStyle='#111b1ca8';ctx.fillRect(lx,ly,tw,15);ctx.fillStyle=seen.has(s.id)?'#bac7ba':'#e1dbc9';ctx.textAlign='center';ctx.fillText(a.name,lx+tw/2,ly+10,tw-4)}}
@@ -402,7 +503,7 @@ function drawBattle(t){
 }
 function drawMenu(t,select=false){let elapsed=(performance.now()-menuStamp)/1000,slot=Math.floor(elapsed/4.2)%6;let im=imgs['menu'+slot];if(ready(im))cover(ctx,im,0,0,W,H,1.025+.018*Math.sin(elapsed*.23),.5,.5);else backdrop(0,t,1.03);ctx.fillStyle='#0c151a24';ctx.fillRect(0,0,W,H);ctx.fillStyle='#05090c17';for(let y=0;y<H;y+=5)ctx.fillRect(0,y,W,1);let label=$('tape-scene');if(label&&label.textContent!==LEVELS[slot].jp)label.textContent=LEVELS[slot].jp;if(select){let cat=imgs[C().file],y=H*.41;shadow(W*.5,y,Math.min(W*.22,75),12,.65);if(ready(cat))sprite(ctx,cat,W*.5,y,Math.min(H*.22,W*.36))}}
 let lastDraw=0;
-function render(t){requestAnimationFrame(render);if(document.hidden)return;let active=mode==='walk'||mode==='battle',fps=mode==='battle'?(paused?8:50):mode==='walk'?(paused?10:30):mode==='menu'||mode==='choose'?12:5;if(t-lastDraw<1000/fps-2)return;lastDraw=t;let dt=Math.min((t-lastFrame)/1000,.075);lastFrame=t;let time=t/1000;ctx.setTransform(DPR,0,0,DPR,0,0);if(mode==='walk'){if(!paused){lookTime+=dt;advanceCamera(dt)}drawWalk(time)}else if(mode==='battle'){updateBattle(dt);if(mode==='battle'){let k=Math.max(battle.hitEffect||0,battle.injury||0);ctx.save();if(k>.22)ctx.translate(Math.sin(time*115)*k*10,Math.cos(time*90)*k*4);drawBattle(time);ctx.restore()}}else if(mode==='menu'||mode==='choose'){drawMenu(time,false)}else{let n=mode==='postcard'?Math.max(0,index-1):Math.min(index,5);backdrop(n,time,1.04)}}
+function render(t){requestAnimationFrame(render);if(document.hidden)return;let active=mode==='walk'||mode==='battle',fps=mode==='battle'?(paused?8:50):mode==='walk'?(paused?10:30):mode==='menu'||mode==='choose'?12:5;if(t-lastDraw<1000/fps-2)return;lastDraw=t;let dt=Math.min((t-lastFrame)/1000,.075);lastFrame=t;let time=t/1000;ctx.setTransform(DPR,0,0,DPR,0,0);if(mode==='walk'){if(!paused){if(inspected===null)streetTime+=dt;lookTime+=dt;advanceCamera(dt)}drawWalk(time)}else if(mode==='battle'){updateBattle(dt);if(mode==='battle'){let k=Math.max(battle.hitEffect||0,battle.injury||0);ctx.save();if(k>.22)ctx.translate(Math.sin(time*115)*k*10,Math.cos(time*90)*k*4);drawBattle(time);ctx.restore()}}else if(mode==='menu'||mode==='choose'){drawMenu(time,false)}else{let n=mode==='postcard'?Math.max(0,index-1):Math.min(index,5);backdrop(n,time,1.04)}}
 let pointer=null;
 canvas.addEventListener('pointerdown',e=>{if(paused)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);pointer={id:e.pointerId,x:e.clientX,y:e.clientY,lastY:e.clientY,total:0,swiped:false,t:performance.now(),mode};if(mode==='battle'){unlockAudio();if(battle?.tutorial){battle.tutorial=false;battle.phaseTime=0;let e=$('duel-tutorial');if(e)e.remove();pointer.tutorial=true}}});
 canvas.addEventListener('pointermove',e=>{if(!pointer||e.pointerId!==pointer.id)return;let dy=e.clientY-pointer.lastY;pointer.total+=Math.abs(dy);pointer.lastY=e.clientY;if(mode==='walk'&&pointer.mode==='walk'&&pointer.total>5)move(-dy*.044);if(mode==='battle'&&!pointer.swiped&&!pointer.tutorial&&pointer.mode==='battle'){let dx=e.clientX-pointer.x,ddy=e.clientY-pointer.y;if(Math.abs(dx)>29&&Math.abs(dx)>Math.abs(ddy)*.8){pointer.swiped=true;battleInput(dx<0?-1:1)}}});
