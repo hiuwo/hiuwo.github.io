@@ -182,3 +182,40 @@ html,body{touch-action:manipulation}
 .memory.missing .locked-photo{aspect-ratio:1.28}
 @media(max-height:640px){.choose-preview img{height:clamp(40px,15dvh,100px)}}
 .instructions:empty{display:none}
+/* Night edition · indigo, vermilion and unbleached paper */
+:root{--cream:#fff3db;--gold:#efc78b;--muted:#ccd0d4;--jade:#a9decb;--red:#ff967c;--ink:#111826;--panel:#111826f5}
+body{background:radial-gradient(ellipse at top,#243346,#090e18 78%);font-family:system-ui,sans-serif}
+#game{box-shadow:0 0 80px #0009}
+#ui :is(.panel,.hud,.results,.bio-card,.ending-card,.ward-item,.coat,.album-tab,.album-photo,.postcard,.memory,.btn,.iconbtn){border-radius:2px}
+#ui :is(.panel,.results,.hud){background:linear-gradient(135deg,#1e293bf5,#101520f7 75%);border:1px solid #dbbc8655;box-shadow:0 10px 30px #03081170,inset 0 0 0 4px #101723,inset 0 0 0 5px #dcb77925;color:var(--cream)}
+#ui .cover{background:linear-gradient(#080d1855,#090c15a6)}
+#ui .btn,#ui .iconbtn,#ui .album-tab,#ui .ward-item,#ui .coat{background:#ffffff08;border:1px solid #e5c79a50;color:var(--cream);box-shadow:none;font-weight:550;letter-spacing:.02em}
+#ui .btn.primary,#ui .active:is(.coat,.ward-item,.album-tab),#ui .btn.danger{background:linear-gradient(115deg,#b6372a,#90261d);color:#fff7de;border:1px solid #edaf7e;box-shadow:inset 0 0 0 3px #9b3125,inset 0 0 0 4px #ffd5a648}
+#ui .btn.primary{font:600 17px Georgia,serif;letter-spacing:.05em}
+#ui button:active{filter:brightness(1.28);transform:translateY(1px)}
+#ui .landing .menu-head{display:flex;flex-direction:row;gap:13px;align-items:center;align-self:center;margin-top:6dvh;text-shadow:0 2px 12px black}
+#ui .landing .jp{writing-mode:vertical-rl;letter-spacing:.15em;background:#a33024;color:#fff5dc;border:1px solid #ffdb9d;padding:6px 4px;font:600 15px serif;box-shadow:0 3px 15px #0006}
+#ui .landing .brand{font:normal clamp(33px,min(10vw,6.3vh),58px)/1.1 Georgia,serif;letter-spacing:-.035em;color:#fff8e9}
+#ui .landing .menu-panel{width:min(100%,400px);margin:auto auto 0;padding:16px;background:linear-gradient(#111827dd,#101523fa)}
+#ui .landing #play{min-height:48px;font-size:21px}
+#ui .landing :is(#how,#reset){border:0;min-height:32px;background:none;color:#dfd5c4;padding:6px;font-size:12px}
+#ui .tape-mark{top:1.4dvh;left:18px;right:auto;background:none;border:none;text-shadow:0 1px 4px black}
+#ui .hud{border:0;border-top:2px solid #dbb478;background:linear-gradient(110deg,#111929ed,#111928b3);box-shadow:0 5px 12px #0003}
+#ui :is(.hud-title,.title,.score,.quote,.lastline){font-family:Georgia,"Yu Mincho",serif;font-weight:normal}
+#ui .hp-track{height:12px;border:1px solid #d9ad76;border-radius:0;transform:skew(-14deg);background:#080e16}
+#ui .hp-fill{background:repeating-linear-gradient(90deg,#79c6b3 0 12px,#bce5bf 12px 13px)}
+#ui .enemyhp{background:repeating-linear-gradient(90deg,#ce493a 0 12px,#f28e68 12px 13px)}
+#ui .inspect{border-left:4px solid #cd5239}
+#ui .observation,#ui .quest-box,#ui .detail,#ui .bio-card,#ui .ending-card{background:#f6dca20a;border-color:#ebc89144}
+#ui .dusk{align-items:flex-end;padding-bottom:9dvh}
+#ui .lastline{font-size:clamp(19px,4.7vw,24px);line-height:1.5}
+#ui .results{border-top:4px solid #b74532}
+#ui .results .memory{background:#f4e5c9;color:#292331;padding:3px}
+#ui .memory b{color:#292331;font-family:Georgia,serif}
+#ui .photo,#ui .postcard{border:5px solid #f3e5d0}
+@media(max-height:660px){#ui .landing .menu-head{margin-top:3vh}#ui .landing .menu-panel{padding:9px}#ui .landing #play{min-height:36px}#ui .btn.primary{font-size:15px}}
+#ui .results :is(.kicker,.score,.stats strong){color:#ffd693}
+#ui .results :is(.small,.stats small){color:#e2ded7}
+#ui .results .stats{border-color:#dbb47870}
+#ui .final-scroll{justify-content:safe center!important;overflow-y:auto}
+#ui .final-scroll>*{flex-shrink:0}

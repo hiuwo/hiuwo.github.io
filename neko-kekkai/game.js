@@ -17,20 +17,21 @@ let settings={};try{settings=JSON.parse(localStorage.getItem(SETTINGS)||'{}');sa
 const names=['noppera','komainu','kasa','roku','kitsune','tengu'];
 const loadedLevels=new Set(),loadedCats=new Set(),loadedAtlases=new Set();
 function levelAssets(i){
- if(loadedLevels.has(i))return;for(const old of [...loadedLevels]){if(old===0||old===i)continue;loadedLevels.delete(old);delete imgs['floor'+old];delete imgs['wall'+old];delete imgs['bg'+old];for(let j=0;j<8;j++){delete imgs['npc'+(old+1)+'-'+j];delete imgs['prop'+(old+1)+'-'+j]}for(let j=0;j<24;j++)delete imgs['npcwalk'+old+'-'+j];loadedAtlases.delete('props'+(old+1));loadedAtlases.delete('v4-npcs'+old);floorTiles.delete(old)}loadedLevels.add(i);
- load('bg'+i,'assets/'+(i===0?'town-road.webp':'bg'+(i+1)+'.webp'));
- load('floor'+i,'assets/floor'+(i+1)+'.webp');load('wall'+i,'assets/wall'+(i+1)+'.webp');
+ if(loadedLevels.has(i))return;for(const old of [...loadedLevels]){if(old===0||old===i)continue;loadedLevels.delete(old);for(let j=0;j<32;j++)delete imgs['local'+old+'-'+j];for(let j=0;j<6;j++)delete imgs['enemyanim'+(old*6+j)];loadedAtlases.delete('v5/n'+old);loadedAtlases.delete('v5/b'+old);delete imgs['floor'+old];delete imgs['wall'+old];delete imgs['bg'+old];for(let j=0;j<8;j++){delete imgs['npc'+(old+1)+'-'+j];delete imgs['prop'+(old+1)+'-'+j]}for(let j=0;j<24;j++)delete imgs['npcwalk'+old+'-'+j];loadedAtlases.delete('props'+(old+1));loadedAtlases.delete('v4-npcs'+old);floorTiles.delete(old)}loadedLevels.add(i);
+ load('bg'+i,'assets/v5/map'+i+'.webp');
+ atlas('v5/n'+i,8,4,Array.from({length:32},(_,j)=>'local'+i+'-'+j));
+ atlas('v5/b'+i,3,2,Array.from({length:6},(_,j)=>'enemyanim'+(i*6+j)));
  for(let j=0;j<8;j++)load('npc'+(i+1)+'-'+j,'assets/npc'+(i+1)+'-'+j+'.webp');
  atlas('props'+(i+1),4,2,Array.from({length:8},(_,j)=>'prop'+(i+1)+'-'+j));
  atlas('v4-npcs'+i,4,6,Array.from({length:24},(_,j)=>'npcwalk'+i+'-'+j));
- let n=LEVELS[i].enemy;for(const suffix of ['','-attack','-wind','-vulnerable'])load(n+suffix,'assets/'+n+suffix+'.webp');
+ load(LEVELS[i].enemy,'assets/'+LEVELS[i].enemy+'.webp');load('floor'+i,'assets/floor'+(i+1)+'.webp');
 }
 function catAssets(c){if(loadedCats.has(c))return;loadedCats.add(c);load(c+'-back','assets/'+c+'-back.webp');load(c+'-slap','assets/'+c+'-slap.webp');load(c+'-dodge','assets/'+c+'-dodge.webp');}
 for(const c of COATS)load(c.file,'assets/'+c.file+'.webp');
 function load(key,src){if(imgs[key])return;let im=new Image();im.src=src;imgs[key]=im}
 let pendingAtlases=0,atlasReload=0;
 function atlas(key,cols,rows,keys,trim=true){if(loadedAtlases.has(key))return;loadedAtlases.add(key);pendingAtlases++;
- const im=new Image(), src='assets/atlas/'+key+'.webp';let made=false;
+ const im=new Image(), src=(key.startsWith('v5/')?'assets/':'assets/atlas/')+key+'.webp';let made=false;
  function unpack(){if(made||!ready(im))return;made=true;let cw=Math.floor(im.naturalWidth/cols),ch=Math.floor(im.naturalHeight/rows);keys.forEach((k,n)=>{
   if(!k)return;let x=Math.round(n%cols*im.naturalWidth/cols),y=Math.round(Math.floor(n/cols)*im.naturalHeight/rows),cv=document.createElement('canvas');cv.width=cw;cv.height=ch;let g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(im,x,y,cw,ch,0,0,cw,ch);
   if(trim){let d=g.getImageData(0,0,cw,ch).data,minX=cw,minY=ch,maxX=-1,maxY=-1;for(let yy=0;yy<ch;yy++)for(let xx=0;xx<cw;xx++)if(d[(yy*cw+xx)*4+3]>80){minX=Math.min(minX,xx);minY=Math.min(minY,yy);maxX=Math.max(maxX,xx);maxY=Math.max(maxY,yy)}if(maxX>=0){let out=document.createElement('canvas');out.width=maxX-minX+5;out.height=maxY-minY+5;out.getContext('2d').drawImage(cv,minX,minY,maxX-minX+1,maxY-minY+1,2,2,maxX-minX+1,maxY-minY+1);cv=out}}
@@ -43,12 +44,8 @@ function sharedAssets(){
  atlas('catcombat',6,2,Array.from({length:12},(_,j)=>'ginger-combat'+j));
  const other=['black','white','calico'];
  atlas('combatother',8,3,other.flatMap(c=>Array.from({length:8},(_,j)=>c+'-combat'+j)));
- const enemyAtlas=['kasa','roku','kitsune','noppera','tengu','komainu'];
- atlas('enemyextra',6,2,[...enemyAtlas.map(k=>k+'-follow'),...enemyAtlas.map(k=>k+'-stagger')]);
  atlas('v4-clutter',4,6,Array.from({length:24},(_,j)=>'clutter'+j));
- atlas('v4-people',4,4,Array.from({length:16},(_,j)=>'personwalk'+j));
  atlas('v4-accessories',3,6,Array.from({length:18},(_,j)=>'wear'+j));
- atlas('v4-enemy',6,6,Array.from({length:36},(_,j)=>'enemyanim'+j));
  if(c==='ginger'){
   atlas('v4-rearwalk',4,4,Array.from({length:16},(_,j)=>'ginger-rear'+j));
   atlas('v4-frontwalk',4,4,Array.from({length:16},(_,j)=>'ginger-front'+j));
@@ -68,7 +65,7 @@ function checkpoint(){try{localStorage.setItem(SAVE,JSON.stringify({coat,index,r
 function clearSave(){try{localStorage.removeItem(SAVE)}catch{}save=null}
 const bgm=new Audio();bgm.loop=true;bgm.volume=.48;bgm.preload='none';let audioCtx=null,sfxBuffer=null,catBuffer=null,newCatBuffer=null,audioLoading=null,audioScene=-1,audioWanted=false;
 function playMusic(){if(mute||!audioWanted||document.hidden)return;try{let p=bgm.play();p?.catch(()=>{})}catch{}}
-function selectMusic(i){if(audioScene!==i){audioScene=i;bgm.src='assets/v4/scene'+(i+1)+'.mp3';bgm.volume=.48;bgm.loop=true}playMusic()}
+function selectMusic(i){if(audioScene!==i){audioScene=i;bgm.src=i===6?'assets/v5/end.mp3':'assets/v4/scene'+(i+1)+'.mp3';bgm.volume=.48;bgm.loop=true}playMusic()}
 function unlockAudio(){
  audioWanted=true;if(mute)return;
  if(audioScene<0)selectMusic(Math.min(index,5));else playMusic();
@@ -93,14 +90,14 @@ function setMode(m){mode=m;inspected=null;paused=false;clearInterval(sealTimer);
 function resetProgress(){if(!confirm('Reset all saved journeys, photographs, accessories and endings on this device?'))return;clearSave();collection=blankCollection();saveCollection();developerMode=false;devTaps=0;results=[];index=0;menuStarted=false;menu();toast('Progress reset.')}
 function enableDeveloper(){developerMode=true;collection.photos=Array.from({length:60},(_,i)=>i);collection.accessories=ACCESSORIES.map(a=>a.id);collection.spirits=LEVELS.map((_,i)=>i);collection.endings=ENDINGS.map(e=>e.id);collection.stories=LEVELS.map((_,i)=>i);saveCollection();menu();toast('Developer mode · All collections unlocked')}
 function beginJourney(n=0){unlockAudio();index=n;results=[];postcards=[];wrong=turns=streak=0;runStart=Date.now();checkpoint();startLevel()}
-function menu(){setMode('menu');bgm.pause();audioWanted=false;menuStarted=false;menuStamp=performance.now();ui.innerHTML='<div class="screen landing"><header class="menu-head"><div class="jp">猫結界</div><h1 class="brand">Neko Kekkai</h1></header><div class="tape-mark"><span>● REC</span><span id="tape-scene">商店街</span></div><div class="panel menu-panel"><div class="stack">'+btn('play',save?'Play / Continue':'Play','primary')+'<div class="row archive-actions">'+btn('album','写真 Album')+btn('wardrobe','衣装 Closet')+'</div>'+(developerMode?btn('test-level','Developer · Select level','danger'):'')+'<div class="row">'+btn('how','How to play')+btn('reset','Reset progress')+'</div></div><div class="footer"><a href="../games/" style="color:inherit;text-decoration:none">← Games</a>'+soundButton()+'<button id="credit" class="credit">by hiuwo</button></div></div></div>';
+function menu(){setMode('menu');bgm.pause();if(audioScene===6)audioScene=-1;audioWanted=false;menuStarted=false;menuStamp=performance.now();ui.innerHTML='<div class="screen landing"><header class="menu-head"><div class="jp">猫結界</div><h1 class="brand">Neko Kekkai</h1></header><div class="tape-mark"><span>● REC</span><span id="tape-scene">商店街</span></div><div class="panel menu-panel"><div class="stack">'+btn('play',save?'Play / Continue':'Play','primary')+'<div class="row archive-actions">'+btn('album','写真 Album')+btn('wardrobe','衣装 Closet')+'</div>'+(developerMode?btn('test-level','Developer · Select level','danger'):'')+'<div class="row">'+btn('how','How to play')+btn('reset','Reset progress')+'</div></div><div class="footer"><a href="../games/" style="color:inherit;text-decoration:none">← Games</a>'+soundButton()+'<button id="credit" class="credit">by hiuwo</button></div></div></div>';
  bind('play',()=>{menuStarted=true;unlockAudio();chooseCat()});bind('how',help);bind('album',()=>openAlbum('menu'));bind('wardrobe',()=>openWardrobe('menu'));bind('reset',resetProgress);bind('credit',()=>{if(++devTaps>=6&&!developerMode)enableDeveloper()});bind('test-level',()=>{menuStarted=true;unlockAudio();chooseCat(true)});soundBind()
 }
 function chooseCat(test=false){setMode('choose');sharedAssets();ui.innerHTML='<div class="screen choice-screen"><header class="menu-head"><div class="jp">猫結界</div><h1 class="brand">Choose your cat</h1></header>'+(test?'':'<div class="choose-preview"><img src="assets/'+C().file+'.webp" alt="'+C().label+' cat"></div>')+'<div class="panel menu-panel"><div class="coats">'+COATS.map((c,i)=>'<button class="coat '+(coat===i?'active':'')+'" data-coat="'+i+'"><img src="assets/'+c.file+'.webp" alt="">'+c.label+'</button>').join('')+'</div><div class="stack">'+(test?LEVELS.map((l,i)=>btn('test-'+i,(i+1)+' · '+l.place,'ghost')).join(''):(save?btn('resume',save.index>=6?'View last journey':'Continue journey','primary')+btn('start','New journey'):btn('start','Begin the journey','primary')))+btn('title-back','Back')+'</div></div></div>';
  ui.querySelectorAll('[data-coat]').forEach(e=>e.onclick=()=>{coat=+e.dataset.coat;storeSettings();sharedAssets();chooseCat(test)});bind('start',()=>{if(save?.index<6&&!confirm('Start a new journey? Your previous journey will be replaced.'))return;beginJourney(0)});bind('resume',()=>{unlockAudio();({index,results,wrong,turns,streak,runStart,assist}=save);postcards=[];startLevel()});LEVELS.forEach((_,i)=>bind('test-'+i,()=>beginJourney(i)));bind('title-back',menu)
 }
 function help(){ui.insertAdjacentHTML('beforeend','<div class="cover" id="help"><section class="panel"><div class="kicker">Field guide</div><h2 class="title">Watch. Paw. Repeat.</h2><ul class="helptext"><li><b>Walk:</b> swipe up/down, scroll, or use ↑/↓. The road loops forever.</li><li><b>Investigate:</b> tap a person or object when close enough. Compare testimony, observe small details and read the notes. The unusual clue appears immediately as you inspect the true suspect. Call out the subject that breaks a rule. Three wrong call-outs allow the spirit to escape.</li><li><b>Seal:</b> after winning a duel, trace the mark in one stroke to seal the defeated spirit. An imperfect seal still lets you advance.</li><li><b>Duel:</b> swipe left to dodge, right to slap. Time your dodge near impact. Some spirits feint or attack in combinations. A perfect dodge interrupts the combo and creates an opening. Reckless attacks leave you rigid.</li><li>Even if you lose, your journey continues. Find lost keepsakes, return them, and hear hidden stories to unlock accessories and endings. Every loop earns a photo; collect all 60 over multiple runs.</li></ul><label class="small interactive" style="display:flex;gap:9px;align-items:center;margin:12px 0"><input id="assist-opt" type="checkbox" '+(assist?'checked':'')+'> Relaxed reflex timing (larger dodge window)</label>'+btn('close-help','Ready','primary')+'</section></div>');$('assist-opt').onchange=e=>{assist=e.target.checked;storeSettings()};bind('close-help',()=>$('help').remove())}
-function startLevel(){if(index>=6){finalScreen();return}levelAssets(index);sharedAssets();selectMusic(index);setMode('intro');walkDirection=1;travel=cameraTravel=lastCamera=0;walk=walkInput=gait=0;loops=0;attempts=3;seen=new Set();notes=new Map();watched=new Set();watchCounts=new Map();quest={asked:false,story:false,picked:false,done:false};lookTime=0;sealBonus=false;let candidates=L().actors.map((a,i)=>a.anomaly?i:-1).filter(i=>i>=0);target=candidates[Math.floor(Math.random()*candidates.length)];let ids=L().actors.map((_,i)=>i);for(let i=ids.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}route=ids.map((id,i)=>({id,pos:4+i*96/ids.length,lane:i%2===0?-1:1,phase:rand(0,6.28),speed:L().actors[id].walk?rand(.32,.61):0}));ui.innerHTML='<div class="cover"><section class="panel"><div class="levelnum"><span>KEKKAI '+String(index+1).padStart(2,'0')+' / 06</span><span>'+L().jp+'</span></div><h2 class="title">'+L().name+'</h2><div class="intro-art" style="background-image:url(assets/'+(index===0?'town-road.webp':'bg'+(index+1)+'.webp')+')"></div><p class="copy">'+L().intro+'</p><div class="detail"><div><b>Find the intruder:</b> one person or object breaks a rule. Compare what you see with what others know.</div><div><b>Three chances:</b> spot the impossible detail, then call out the suspect. You may also investigate a missing keepsake from a visitor.</div></div>'+btn('enter','Enter the loop','primary')+'</section></div>';bind('enter',()=>{setMode('walk');walkUI();checkpoint();fx('ghost');catNoise('curious',true)})}
+function startLevel(){if(index>=6){finalScreen();return}levelAssets(index);sharedAssets();selectMusic(index);setMode('intro');walkDirection=1;travel=cameraTravel=lastCamera=0;walk=walkInput=gait=0;loops=0;attempts=3;seen=new Set();notes=new Map();watched=new Set();watchCounts=new Map();quest={asked:false,story:false,picked:false,done:false};lookTime=0;sealBonus=false;let candidates=L().actors.map((a,i)=>a.anomaly?i:-1).filter(i=>i>=0);target=candidates[Math.floor(Math.random()*candidates.length)];let ids=L().actors.map((_,i)=>i);for(let i=ids.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}route=ids.map((id,i)=>({id,pos:4+i*96/ids.length,lane:i%2===0?-1:1,phase:rand(0,6.28),speed:L().actors[id].walk?rand(.32,.61):0}));ui.innerHTML='<div class="cover"><section class="panel"><div class="levelnum"><span>KEKKAI '+String(index+1).padStart(2,'0')+' / 06</span><span>'+L().jp+'</span></div><h2 class="title">'+L().name+'</h2><div class="intro-art" style="background-image:url(assets/v5/map'+index+'.webp'+')"></div><p class="copy">'+L().intro+'</p><div class="detail"><div><b>Find the intruder:</b> one person or object breaks a rule. Compare what you see with what others know.</div><div><b>Three chances:</b> spot the impossible detail, then call out the suspect. You may also investigate a missing keepsake from a visitor.</div></div>'+btn('enter','Enter the loop','primary')+'</section></div>';bind('enter',()=>{setMode('walk');walkUI();checkpoint();fx('ghost');catNoise('curious',true)})}
 function walkUI(){ui.innerHTML='<div class="hud"><div class="hud-top"><div class="titlegroup"><div class="kicker">KEKKAI '+(index+1)+' / 6 · '+L().jp+'</div><div class="hud-title">'+L().place+'</div></div><button id="wardrobe-walk" class="iconbtn" aria-label="Wardrobe">衣</button><button id="pause" class="iconbtn">Ⅱ</button>'+soundButton()+'</div><div class="hud-meta"><span id="loop-count">Loop 1 · 0 examined</span><span class="thread" aria-label="'+attempts+' chances">'+[0,1,2].map(i=>'<i class="'+(i>=attempts?'lost':'')+'"></i>').join('')+'</span></div><div class="progress"><div id="loop-progress" style="width:0%"></div></div></div><div class="bottom" id="walk-bottom"><div class="instructions" id="walk-hint">'+(quest.done?'✓ Keepsake returned · '+E().quest.title:quest.picked?'Keepsake in your pouch. Return it to its owner.':quest.asked?'Quest: '+E().quest.title:(index===0&&seen.size===0?'Swipe or scroll to walk · Tap something unusual.':''))+'</div></div>';soundBind();bind('pause',pause);bindHold('back',-1);bindHold('forward',1);bind('nearby',nearby);bind('journal',journal);bind('wardrobe-walk',()=>{if(!paused&&inspected===null)openWardrobe('walk')});updateWalkHUD()}
 function bindHold(id,dir){let e=$(id);if(!e)return;let timer;const end=()=>{clearInterval(timer);timer=null};e.addEventListener('pointerdown',ev=>{e.setPointerCapture(ev.pointerId);move(dir*1.3);timer=setInterval(()=>move(dir*.65),100)});e.addEventListener('pointerup',end);e.addEventListener('pointercancel',end);e.addEventListener('lostpointercapture',end);e.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();move(dir*1.8)}})}
 let lastHUD=0;function updateWalkHUD(){if(!$('loop-count'))return;$('loop-count').textContent='Loop '+(loops+1)+' · '+seen.size+' / '+L().actors.length+' examined';$('loop-progress').style.width=(mod(cameraTravel,96)/96*100)+'%';ui.querySelectorAll('.thread i').forEach((e,i)=>e.classList.toggle('lost',i>=attempts))}
@@ -210,21 +207,43 @@ function finish(outcome){
  index++;checkpoint();bind('next',startLevel)
 }
 function makePostcard(i,c,outcome,variant){let v=Number.isInteger(variant)?variant:outcome==='won'?6:outcome==='lost'?2:0;return 'assets/v4/photo'+i+'-'+v+'.webp'}
-function finalScreen(){
+function finalScreen(review=false){
  setMode('final');let won=results.filter(r=>r.outcome==='won').length,found=results.filter(r=>r.outcome!=='escaped').length,perfect=results.reduce((s,r)=>s+(r.perfect||0),0),seals=results.filter(r=>r.seal).length,quests=results.filter(r=>r.quest).length,stories=results.filter(r=>r.story).length;
  let score=won*100+found*30+seals*20+perfect*5+quests*25+stories*10,rank=won===6&&seals===6?'Keeper of the Six Gates':won>=4?'Moonlit Guardian':won>=2?'Spirit Chaser':'Brave Little Wanderer';
  unlock('endings','return');if(seals===6)unlock('endings','keeper');if(quests===6&&stories===6&&results[5]?.seal)unlock('endings','kindness');if(seals===6&&results.every(r=>r.health>=.5))unlock('endings','perfect');if(won===0)unlock('endings','wanderer');
  if(quests===6&&stories===6&&results[5]?.seal)rank='The Bell of Six Memories';checkpoint();
+ if(!review){
+ setMode('dusk');
+ const finds=collection.photos.length, lost=found-won;
+ let line=seals===6?'All six gates are quiet. I can hear you purring from here.':won===0?(lost?'Those paws took a beating today. Come sleep on my coat.':'They all slipped away. At least you knew the way home.'):score>=780?'You made the long road home feel safe again.':lost>won?'You kept getting back up. I saw every time.':seals?'Even the wind sounds different with '+seals+(seals===1?' gate closed.':' gates closed.'):'You chased them off, little one. Tomorrow we’ll mend the seals.';
+ line+=quests===6?' Six neighbours came by to thank you.':stories>=3?' You’ve brought back pieces of a day I thought I’d forgotten.':finds===60?' The album’s full. We’ll need another.':collection.accessories.length?' Leave your treasures by the door.':' I’ve kept your supper warm.';
+ ui.innerHTML='<div class="cover dusk"><section class="panel"><div class="kicker">ただいま　/　Home at dusk</div><p class="lastline">“'+line+'”</p>'+btn('day','Look back on the day','primary')+'</section></div>';
+ bind('day',()=>{unlockAudio();finalScreen(true)});return
+ }
+ selectMusic(6);
  ui.innerHTML='<div class="screen final-scroll" style="justify-content:center"><section class="results" id="sharecard"><div class="kicker">猫結界 · 写真帖</div><div class="result-top"><img src="assets/'+C().file+'.webp" alt="'+C().label+' cat"><div><div class="score">'+score+'</div><div class="small">Journey score</div></div></div><h2 class="title">'+rank+'</h2><div class="stats"><div><strong>'+won+'/6</strong><small>Won</small></div><div><strong>'+seals+'/6</strong><small>Sealed</small></div><div><strong>'+quests+'/6</strong><small>Quests</small></div><div><strong>'+perfect+'</strong><small>Perfect dodges</small></div></div><div class="results-grid">'+LEVELS.map((l,i)=>{let r=results.find(x=>x.index===i),o=r?.outcome||'escaped',v=r?.photo??photoVariant(r||{outcome:'escaped',examined:0});if(!r)return '<div class="memory missing"><div class="locked-photo">未</div><b>'+l.place+'</b></div>';return '<div class="memory"><img src="'+(postcards[i]||makePostcard(i,coat,o,v))+'" alt="'+EXTRAS[i].photos[v][0]+'"><span>'+(r?.seal?'印':o==='won'?'✓':o==='lost'?'♡':'·')+'</span><b>'+EXTRAS[i].photos[v][0]+'</b></div>'}).join('')+'</div><div class="small">'+C().label+' cat · '+collection.photos.length+'/60 photos collected · '+wrong+' wrong call-outs'+(assist?' · Relaxed timing':'')+'</div><div class="small">hiuwo.github.io/neko-kekkai/</div></section><div class="stack">'+btn('end-album','Open photo album · '+collection.photos.length+'/60','primary')+btn('replay','Return to title')+'</div></div>';
  bind('replay',menu);bind('end-album',()=>openAlbum('final'))
 }
-function drawAccessory(g,x,y,h,item,back=false,rotation=0,side=false){
- if(!item||h<15)return;let angle=side?2:back?0:1,im=imgs['wear'+(item.level*3+angle)];if(!ready(im))return;
- let headwear=['towel','headband','cap'].includes(item.kind);
- if(back&&['bell','charm'].includes(item.kind))return;
- let width=h*(headwear?(item.kind==='cap'?.34:.36):item.kind==='ribbon'?.32:.22),height=width*im.naturalHeight/im.naturalWidth;
- let ax=x+(side?h*.24:0),ay=y-h*(headwear?(back?.72:.84):(back?.62:.58));
- g.save();g.translate(ax,ay);g.rotate(rotation);g.drawImage(im,-width/2,-height*.58,width,height);g.restore()
+const landmarks=new WeakMap();
+function drawAccessory(g,x,y,h,item,back=false,rotation=0,side=false,cat=null){
+ if(!item||h<15||!cat?.getContext)return;
+ const im=imgs['wear'+(item.level*3+(side?2:back?0:1))];if(!ready(im))return;
+ let fit=landmarks.get(cat);
+ if(!fit){
+ const w=cat.width,H=cat.height,d=cat.getContext('2d').getImageData(0,0,w,H).data;
+ function span(y){let l=w,r=-1;for(let j=0;j<w;j++)if(d[4*(Math.floor(y*H)*w+j)+3]>115){l=Math.min(l,j);r=j}return [(l+r-w)/2/H,(r-l)/H]}
+ let crown=back?.064:({ginger:.32,white:.32,black:.23,calico:.36}[C().file]);
+ if(side){let found=false;for(let k=2;k<50;k++){let [cx,width]=span(k/100);if(width>.19&&cx>-.05){crown=k/100;found=true;break}}if(!found)return}
+ let [cx,width]=span(crown+.055),[nx,nw]=span(crown+(back?.14:.22));
+ if(side){cx+=width*.5-.17;nx=cx-.08;nw=.31;width=.34}
+ fit={crown,cx,width,nx,nw};landmarks.set(cat,fit)
+ }
+ let {crown,cx,width,nx,nw}=fit,hat=item.level>0&&item.level<4;
+ let scale=hat?clamp(width,.17,.34)*[1,.92,1.06,1.16][item.level]:clamp(nw,.15,.31)*1.03;
+ let ax=hat?cx:nx,ay=crown+(hat?(item.level===2?.048:.015):(back?.147:side?.26:C().file==='ginger'?.29:.26));
+ let height=scale*im.naturalHeight/im.naturalWidth;
+ g.save();g.translate(x,y);g.rotate(rotation);g.translate(ax*h,(ay-1)*h);g.shadowColor='#110b09aa';g.shadowBlur=h*.019;g.shadowOffsetY=h*.009;
+ g.drawImage(im,-scale*h/2,-height*h*(hat?.66:back?.39:.24),scale*h,height*h);g.restore()
 }
 function openWardrobe(from){
  sharedAssets();wardrobeReturn=from;if(from==='walk'||from==='battle'){paused=true;document.getElementById('wardrobe-modal')?.remove()}else setMode('wardrobe');
@@ -242,7 +261,7 @@ function showAlbum(){setMode('album');
  }else if(albumTab==='spirits')body='<div class="bio-list">'+LEVELS.map((l,i)=>{let found=collection.spirits.includes(i);return '<article class="bio-card">'+(found?'<img src="assets/'+l.enemy+'.webp" alt="'+l.yokai+'"><div><h3>'+l.yokai+' · '+l.yjp+'</h3><p>'+EXTRAS[i].bio+'</p><p class="small">'+l.place+' · '+l.duel.moves.length+' combat patterns</p></div>':'<div class="locked-spirit">封</div><div><h3>Unknown spirit '+(i+1)+'</h3><p>Find its disguise in '+l.place+'.</p></div>')+'</article>'}).join('')+'</div>';
  else body='<div class="ending-list">'+ENDINGS.map(e=>'<article class="ending-card '+(collection.endings.includes(e.id)?'unlocked':'locked')+'"><div class="ending-seal">'+(collection.endings.includes(e.id)?'印':'封')+'</div><div><h3>'+(collection.endings.includes(e.id)?e.name:'Unknown ending')+'</h3><p>'+e.desc+'</p></div></article>').join('')+'</div><div class="kicker" style="margin-top:14px">六つの記憶 · Hidden story</div><div class="fragment-list">'+EXTRAS.map((e,i)=>'<p>'+ (collection.stories.includes(i)?'✓ '+e.quest.fragment:'・ Hear the optional story in loop '+(i+1))+'</p>').join('')+'</div>';
  ui.innerHTML='<div class="cover collection-cover"><section class="panel collection-panel"><div class="album-head"><div><div class="kicker">猫結界 · COLLECTION</div><h2 class="title">Neko Shashin</h2></div><div class="album-count">'+collection.photos.length+'<small>/ 60</small></div></div>'+tabs+'<div class="album-scroll">'+body+'</div>'+btn('album-back','Back','primary')+'</section></div>';
- ui.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{albumTab=b.dataset.tab;showAlbum()});ui.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>{albumLevel=+b.dataset.level;showAlbum()});ui.querySelectorAll('[data-photo-coat]').forEach(b=>b.onclick=()=>{albumCoat=+b.dataset.photoCoat;showAlbum()});ui.querySelectorAll('[data-photo]').forEach(b=>b.onclick=()=>showPhoto(+b.dataset.photo));bind('album-back',()=>albumReturn==='final'?finalScreen():menu())
+ ui.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{albumTab=b.dataset.tab;showAlbum()});ui.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>{albumLevel=+b.dataset.level;showAlbum()});ui.querySelectorAll('[data-photo-coat]').forEach(b=>b.onclick=()=>{albumCoat=+b.dataset.photoCoat;showAlbum()});ui.querySelectorAll('[data-photo]').forEach(b=>b.onclick=()=>showPhoto(+b.dataset.photo));bind('album-back',()=>albumReturn==='final'?finalScreen(true):menu())
 }
 function showPhoto(v){let ph=EXTRAS[albumLevel].photos[v];if(!collection.photos.includes(albumLevel*10+v))return;let html='<div class="cover" id="photo-modal"><section class="panel"><div class="kicker">写真 '+(albumLevel+1)+' · '+String(v+1).padStart(2,'0')+'</div><h2 class="title">'+ph[0]+'</h2><div class="postcard album-full"><img src="'+makePostcard(albumLevel,albumCoat,'won',v)+'" alt="'+ph[0]+'"></div><p class="copy">'+ph[1]+'</p>'+btn('photo-back','Back to album','primary')+'</section></div>';document.getElementById('photo-modal')?.remove();ui.insertAdjacentHTML('beforeend',html);ui.querySelectorAll('[data-view-coat]').forEach(b=>b.onclick=()=>{albumCoat=+b.dataset.viewCoat;showPhoto(v)});bind('photo-back',()=>{document.getElementById('photo-modal')?.remove();showAlbum()})}
 // Projection and scene composition. Screen-space sprites sit on a continuous circular route;
@@ -262,48 +281,31 @@ function floorTile(i){if(floorTiles.has(i))return floorTiles.get(i);let im=imgs[
 function projectWorld(x,z,height=0,g){return {x:W*.5+g.f*x/z,y:g.horizon+g.f*(g.cam-height)/z}}
 function geometry(i){let sc=LEVELS[i].scene,f=Math.max(W*.88,H*.30),cam=2.35,horizon=H*sc.horizon+(i===4?Math.sin(cameraTravel*2.7)*walk*1.7:Math.sin(gait*Math.PI)*walk*.7);return{...sc,width:sc.width*(i===1?.83:.70),f,cam,horizon}}
 function renderRolling(i,t,g){
- backdrop(i,t,1.025);
- let horizon=g.horizon,f=g.f,cam=g.cam,maxZ=44,near=1.2,y0=Math.max(horizon+f*cam/maxZ,horizon+1),tile=floorTile(i);
+ backdrop(i,t,1.04+.018*Math.sin(cameraTravel*.48));
+ const tile=floorTile(i),f=g.f,cam=g.cam,horizon=g.horizon;
  if(tile){
-  let {cv,tile:ts}=tile;
-  for(let y=Math.ceil(y0);y<H;y+=5){let z=f*cam/(y-horizon),zNext=f*cam/(y+5-horizon);let span=W*z/f,sw=span/g.floor*ts,sy=mod((cameraTravel+zNext)/g.floor,2)*ts,sh=clamp((z-zNext)/g.floor*ts,1,ts*.85);sw=Math.min(sw,cv.width-2);let sx=(cv.width-sw)/2;
-   ctx.drawImage(cv,sx,sy,sw,sh,0,y,W,Math.min(5.3,H-y+.2));
-  }
-  ctx.fillStyle='rgba(8,16,19,.17)';ctx.fillRect(0,y0,W,H-y0);
- }else{let grd=ctx.createLinearGradient(0,y0,0,H);grd.addColorStop(0,'#62716a');grd.addColorStop(1,'#182522');ctx.fillStyle=grd;ctx.fillRect(0,y0,W,H-y0)}
- // Perspective edge strips: where the walking lane meets its surroundings.
- function laneStrip(x1,x2,color){let a=projectWorld(x1,maxZ,0,g),b=projectWorld(x2,maxZ,0,g),c=projectWorld(x2,near,0,g),d=projectWorld(x1,near,0,g);ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.lineTo(d.x,d.y);ctx.closePath();ctx.fill()}
- if(i===0){laneStrip(-g.width,-g.width*.70,'#302b2969');laneStrip(g.width*.70,g.width,'#302b2969');laneStrip(-g.width*.70,-g.width*.68,'#adaca045');laneStrip(g.width*.68,g.width*.70,'#adaca045')}
- if(i===3){laneStrip(g.width*.64,g.width*.79,'#c9a644bc');laneStrip(g.width*.84,g.width,'#11191bb8')}
- if(i===4){for(let k=0;k<60;k++){let z=.8+k*.8-mod(cameraTravel,.8);if(z<1.4||z>maxZ)continue;let a=projectWorld(-g.width,z,0,g),b=projectWorld(g.width,z,0,g);ctx.fillStyle='rgba(4,8,6,'+clamp(.42-z*.007,.12,.42)+')';ctx.fillRect(a.x,a.y,b.x-a.x,Math.max(.6,4.5/z))}}
- let wall=imgs['wall'+i];if(ready(wall)){
-  for(let side of [-1,1]){
-   // Perspective-correct vertical wall strips; repeating physical storefronts.
-   for(let q=1;q<W*.5+2;q+=5){let z=f*g.width/q;if(z>46)continue;let x=W*.5+side*q-(side===-1?5:0),yBottom=horizon+f*cam/z,yTop=horizon+f*(cam-g.wall)/z;
-    let u=mod((cameraTravel+z)/g.facade+(side===1?.46:0),1),srcX=side===1?Math.floor(u*(wall.naturalWidth-1)):Math.floor((1-u)*(wall.naturalWidth-1));
-    let step=Math.max(1,Math.min(wall.naturalWidth-srcX,Math.ceil(wall.naturalWidth*(f*g.width/(q*q)*5)/g.facade)));
-    ctx.globalAlpha=clamp((46-z)/8,0,1);ctx.drawImage(wall,srcX,0,step,wall.naturalHeight,x,yTop,5.2,yBottom-yTop);ctx.globalAlpha=1;
-    let mist=clamp((z-7)/65,0,.52);ctx.fillStyle='rgba(10,17,18,'+(side===-1?.18:.10)+')';ctx.fillRect(x,yTop,5.2,yBottom-yTop);if(mist>0){ctx.globalAlpha=mist;ctx.fillStyle=g.fog;ctx.fillRect(x,yTop,5.2,yBottom-yTop);ctx.globalAlpha=1}
-   }
-  }
- }
- // Torii are world-space structures, not fixed stickers.
- if(i===4){for(let k=6;k>=0;k--){let z=5+k*9-mod(cameraTravel,9);if(z<2.2||z>44)continue;let col='#6f3329',a=projectWorld(-g.width*.8,z,0,g),b=projectWorld(g.width*.8,z,0,g),at=projectWorld(-g.width*.8,z,3.5,g),bt=projectWorld(g.width*.8,z,3.5,g),w=Math.max(1,f*.19/z);ctx.globalAlpha=clamp(1-z/56,.2,.95);ctx.fillStyle=col;ctx.fillRect(a.x-w/2,at.y,w,a.y-at.y);ctx.fillRect(b.x-w/2,bt.y,w,b.y-bt.y);ctx.fillRect(at.x-w*2,at.y-w*.9,bt.x-at.x+w*4,w*1.7);ctx.fillStyle='#382c25';ctx.fillRect(at.x-w*2.3,at.y-w*1.15,bt.x-at.x+w*4.6,w*.42);ctx.fillStyle=col;ctx.fillRect(at.x-w*.5,at.y+w*3,bt.x-at.x+w,w*.8);ctx.globalAlpha=1}}
- // Blend the far static photo with the textured planes and add atmospheric depth.
- let fog=ctx.createLinearGradient(0,horizon-H*.035,0,horizon+H*.24);fog.addColorStop(0,g.fog+'00');fog.addColorStop(.22,g.fog+'40');fog.addColorStop(.56,g.fog+'18');fog.addColorStop(1,g.fog+'00');ctx.fillStyle=fog;ctx.fillRect(0,horizon-H*.035,W,H*.275);
+ const {cv,tile:ts}=tile;
+ for(let y=Math.ceil(.59*H);y<H;y+=4){
+ const z=f*cam/(y-horizon),zn=f*cam/(y+4-horizon),sw=Math.min(cv.width-2,W*z/f/g.floor*ts);
+ ctx.globalAlpha=.74*smooth((y/H-.59)/.32);
+ ctx.drawImage(cv,(cv.width-sw)/2,mod((cameraTravel+zn)/g.floor,2)*ts,sw,Math.max(1,(z-zn)/g.floor*ts),0,y,W,4.3)}
+ ctx.globalAlpha=1}
+ const shade=ctx.createLinearGradient(0,0,0,H);shade.addColorStop(0,'#0a101ac0');shade.addColorStop(.36,'#08122210');shade.addColorStop(1,'#070f1a75');ctx.fillStyle=shade;ctx.fillRect(0,0,W,H)
 }
-function npcWalk(im,x,y,h,flip,step,t,speed,sy=1,rot=0){
- if(!ready(im))return {x:x-h*.3,y:y-h,w:h*.6,h};let w=h*im.naturalWidth/im.naturalHeight,ph=im.naturalHeight,cut=Math.floor(ph*.66),swing=Math.sin(step)*Math.min(4.8,h*.037),bob=(1-Math.cos(step*2))*.5*h*.019;
- ctx.save();ctx.translate(x,y-bob);ctx.rotate(rot);ctx.scale(flip?-1:1,sy);
- if(speed>0){
-  // Upper body and two subtly articulated leg sections. The in-world motion
-  // and contact shadows follow the stride rather than sliding a rigid sprite.
-  let upper=h*(cut/ph),lower=h-upper,hw=im.naturalWidth/2;
-  ctx.drawImage(im,0,0,im.naturalWidth,cut,-w/2+Math.sin(step)*h*.006,-h,w,upper+1);
-  ctx.drawImage(im,0,cut,Math.ceil(hw),ph-cut,-w/2+swing,-lower,w/2+1,lower);
-  ctx.drawImage(im,Math.floor(hw),cut,im.naturalWidth-Math.floor(hw),ph-cut,-swing,-lower,w/2+1,lower);
- }else{ctx.drawImage(im,-w/2,-h,w,h)}
- ctx.restore();return{x:x-w/2,y:y-h*sy,w,h:h*sy}
+// Alternate contact and passing poses. Keep coats, lettering and bags on the same side.
+const strides=new WeakMap();
+function gaitPose(im,frame,long){
+ if(!ready(im))return im;
+ let cache=strides.get(im);if(!cache)strides.set(im,cache=[]);if(cache[frame])return cache[frame];
+ let c=document.createElement('canvas'),w=c.width=im.width,h=c.height=im.height,g=c.getContext('2d'),hip=Math.round(h*(long?.815:.59)),mid=Math.round(w/2);
+ let pass=frame%2,other=frame>=2;
+ g.drawImage(im,0,0,w,hip,0,0,w,hip);
+ for(let side=0;side<2;side++){
+ let left=side?mid:0,width=side?w-mid:mid,raised=side===0;
+ g.save();g.translate(mid,hip);g.scale(other?-1:1,1);
+ g.transform(1,0,(side?-1:1)*(pass?.085:-.018),raised?(pass?.78:.92):1,0,0);
+ g.drawImage(im,left,hip,width,h-hip,left-mid,-1,width,h-hip+1);g.restore()}
+ c.complete=true;c.naturalHeight=h;c.naturalWidth=w;return cache[frame]=c
 }
 function drawAnomaly(a,x,y,h,t,pulse){
  if(!pulse||!a.anomaly)return;let type=a.anomaly.type;ctx.save();
@@ -317,30 +319,35 @@ function drawWalk(t){
  let i=index,g=geometry(i);renderRolling(i,t,g);hitboxes=[];
  // Additional small ambient silhouettes: fallen leaves, paper scraps and ground clutter in world space.
  for(let k=0;k<18;k++){let z=mod(3+k*5.4-cameraTravel,96);if(z<1.5||z>30)continue;let xx=(k%2?-1:1)*g.width*(.88+(k%3)*.045),q=projectWorld(xx,z,0,g),size=clamp(g.f*.035/z,1,8);ctx.save();ctx.globalAlpha=.4;ctx.fillStyle=['#b9a38b','#92856c','#e3c98c','#a6aab0','#886747','#d0bf9b'][i];ctx.translate(q.x,q.y);ctx.rotate(k*1.6);ctx.fillRect(-size,-size*.45,size*1.7,size*.9);ctx.restore()}
- let count=[76,64,100,73,58,60][i];let decor=Array.from({length:count},(_,k)=>({id:-1,pos:mod(1.5+k*96/count+(k%3)*.25,96),lane:k%2?-1:1,phase:k*1.37,decor:k%(i===2?2:3)===0?'person':'prop',variant:k%4,speed:k%(i===2?2:3)===0?.38:0}));
- let things=[...route,...decor].filter(s=>!(quest.picked&&s.id===E().quest.item)).map(s=>{let offset=s.speed?Math.sin(t*.32+s.phase)*s.speed*4.5:0;return {...s,z:mod(s.pos+offset-cameraTravel,96)}}).filter(s=>s.z>1.3&&s.z<47).sort((a,b)=>b.z-a.z);
- for(let s of things){let ambient=s.id<0,a=ambient?{kind:s.decor,walk:s.decor==='person',height:s.decor==='person'?1.60:([[1.30,1.05,1.75,.82],[1.35,.60,.60,1.10],[2.10,.65,1.05,1.30],[.78,1.85,1.10,.82],[.65,.84,1.32,.54],[1.70,1.10,1.25,.65]][i][s.variant]),sprite:s.decor==='person'?'personwalk'+((i===1||i===2||i===5?2:i===3?3:i===4?1:s.variant)%4*4+Math.floor(mod(t*6+s.phase,4))):'clutter'+(i*4+s.variant)}:L().actors[s.id],z=s.z,lane=s.lane*g.width*(a.kind==='prop'?(ambient?.93:.76+(s.id%3)*.045):(ambient?(.28+(s.variant%3)*.17):.56)),step=t*(a.walk?5.2:1)+s.phase;
-  let px=lane+(a.walk?Math.sin(t*.42+s.phase)*.27:0),p=projectWorld(px,z,0,g),x=p.x,y=p.y,h=g.f*a.height/z;if(ambient&&a.walk&&z<3.0)continue;if(y<g.horizon-2||y>H+150||x<-h||x>W+h)continue;
+ let decor=Array.from({length:32},(_,j)=>({id:-1,pos:j*3+.6,lane:j%4<2?-1:1,phase:j*1.37,decor:'person',variant:j,away:j%2===1&&!(i===0&&(j===1||j===3)),local:(j%2)*16+(j>>1),speed:.64+.05*(j%5)}));
+ for(let k=0;k<40;k++)decor.push({id:-1,pos:k*2.4+1,lane:k%2?-1:1,phase:k,decor:'prop',variant:(k+Math.floor(k/4))%4});
+ let things=[...route,...decor].filter(s=>!(quest.picked&&s.id===E().quest.item)).map(s=>{let offset=s.decor==='person'?(s.away?1:-1)*t*s.speed:s.speed?Math.sin(t*.32+s.phase)*s.speed*4.5:0;return {...s,z:mod(s.pos+offset-cameraTravel,96)}}).filter(s=>s.z>1.3&&s.z<47).sort((a,b)=>b.z-a.z);
+ for(let s of things){let ambient=s.id<0,a=ambient?{kind:s.decor,walk:s.decor==='person',height:s.decor==='person'?1.60:([[1.30,1.05,1.75,.82],[1.35,.60,.60,1.10],[2.10,.65,1.05,1.30],[.78,1.85,1.10,.82],[.65,.84,1.32,.54],[1.70,1.10,1.25,.65]][i][s.variant]),sprite:s.decor==='person'?'local'+i+'-'+s.local:'clutter'+(i*4+s.variant)}:L().actors[s.id],z=s.z,lane=s.lane*g.width*(a.kind==='prop'?(ambient?.93:.76+(s.id%3)*.045):(ambient?(.28+(s.variant%3)*.17):.56)),step=t*(a.walk?5.2:1)+s.phase;
+  let px=lane+(a.walk?Math.sin(t*.42+s.phase)*.27:0),p=projectWorld(px,z,0,g),x=p.x,y=p.y,h=g.f*a.height/z;if(ambient&&a.walk&&z<2.6)continue;if(y<g.horizon-2||y>H+150||x<-h||x>W+h)continue;
   let pulse=s.id===target&&mod(t+s.phase,5.7)>4.70,sy=pulse&&a.anomaly?.type==='neck'?1.06:1,shift=0,light=g.light;
   shadow(x,y,Math.max(3,h*.26),Math.max(1.5,h*.056),.62);
   if(pulse&&a.anomaly?.type==='neck')shadow(x+h*.18,y-h*.035,h*.43,h*.04,.44);
   // Atmosphere is depth-dependent. Surface colour temperature follows the scene.
   ctx.globalAlpha=clamp(1-(z-7)/56,.47,1);
-  let walkFrame=!ambient&&a.walk?imgs['npcwalk'+i+'-'+(s.id*4+Math.floor(mod(step*1.4,4)))]:null;let image=ready(walkFrame)?walkFrame:imgs[a.sprite];if(!ready(image))continue;let bounds=sprite(ctx,image,x,y,h,a.walk&&s.lane>0,1,sy,0);
+  let step4=Math.floor(mod(t*(4.2+s.speed*1.9)+s.phase,4)),walkFrame=!ambient&&a.walk?imgs['npcwalk'+i+'-'+(s.id*4+(step4%2))]:null;
+  let image=ready(walkFrame)?walkFrame:imgs[a.sprite];if(!ready(image)){ctx.globalAlpha=1;continue}
+  if(a.walk){image=gaitPose(image,step4,i===1||i===2||i===5);y-=h*.014*(step4%2)}
+  if(ambient&&a.walk)ctx.globalAlpha*=smooth((z-2.6)/1.25);
+  let bounds=sprite(ctx,image,x,y,h,false,1,sy,0);
   ctx.filter='none';ctx.globalAlpha=1;drawAnomaly(a,x,y,h,t,pulse);
   if(!ambient&&z<18&&x>=-5&&x<=W+5){let bw=Math.max(bounds.w,23),bh=Math.max(bounds.h,28);hitboxes.push({id:s.id,z,x:x-bw/2-9,y:y-bh-8,w:bw+18,h:bh+16});if(z<7||s.id===inspected){ctx.font='10px system-ui';let tw=Math.min(W*.46,ctx.measureText(a.name).width+10),lx=clamp(x-tw/2,3,W-tw-3),ly=Math.max(116,bounds.y-16);ctx.fillStyle='#111b1ca8';ctx.fillRect(lx,ly,tw,15);ctx.fillStyle=seen.has(s.id)?'#bac7ba':'#e1dbc9';ctx.textAlign='center';ctx.fillText(a.name,lx+tw/2,ly+10,tw-4)}}
  }
  let catZ=g.f*g.cam/(H*.815-g.horizon),catP=projectWorld(0,catZ,0,g),catH=g.f*.80/catZ,cy=catP.y-Math.abs(Math.sin(gait*Math.PI))*walk*2.8;
  shadow(W*.5,catP.y,catH*.39,catH*.105,.72);
  let frames=C().file==='ginger'&&walkDirection===1||C().file==='ginger'&&walkDirection===-1?16:8,phase=mod(gait*frames,frames),frame=Math.floor(phase),back=imgs[C().file+(walkDirection>0?'-back':'')],pose=imgs[C().file+(walkDirection>0?'-rear':'-front')+frame];
- let cat=ready(pose)?pose:back;if(ready(cat)){sprite(ctx,cat,W*.5,cy,catH,false,1,1,0);drawAccessory(ctx,W*.5,cy,catH,equipped(),walkDirection>0,0)}else drawFallbackCat(ctx,W*.5,cy,catH,C().color);
+ let cat=ready(pose)?pose:back;if(ready(cat)){sprite(ctx,cat,W*.5,cy,catH,false,1,1,0);drawAccessory(ctx,W*.5,cy,catH,equipped(),walkDirection>0,0,false,cat)}else drawFallbackCat(ctx,W*.5,cy,catH,C().color);
  worldWeather(i,t)
 }
 function smooth(p){p=clamp(p,0,1);return p*p*(3-2*p)}
 function pulse(p){return Math.sin(Math.PI*clamp(p,0,1))}
 function animatedPose(slot,key,x,y,h,t,flip=false,sx=1,sy=1,rot=0,maxWidth=W*.68){
  let b=battle,im=imgs[key];if(!ready(im))return false;let v=b.visual[slot];if(!v)b.visual[slot]=v={key,prev:key,at:t};if(v.key!==key){v.prev=v.key;v.key=key;v.at=t}
- let mix=smooth((t-v.at)/.045);let old=imgs[v.prev];let heightFor=a=>Math.min(h,maxWidth*a.naturalHeight/a.naturalWidth);
+ let mix=slot==='enemy'?1:smooth((t-v.at)/.045);let old=imgs[v.prev];let heightFor=a=>Math.min(h,maxWidth*a.naturalHeight/a.naturalWidth);
  if(mix<1&&ready(old)&&v.prev!==key){ctx.globalAlpha=1-mix;sprite(ctx,old,x,y,heightFor(old),flip,sx,sy,rot);ctx.globalAlpha=mix}
  sprite(ctx,im,x,y,heightFor(im),flip,sx,sy,rot);ctx.globalAlpha=1;return true
 }
@@ -370,10 +377,12 @@ function drawBattle(t){
   ctx.strokeStyle='#e2c27c78';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(ex+enemyShift,base,eh*.35,Math.max(3,eh*.048),0,0,7);ctx.stroke();for(let k=0;k<5;k++){let a=t*1.5+k*1.256;ctx.fillStyle='#f5dc92b0';ctx.beginPath();ctx.arc(ex+enemyShift+Math.cos(a)*eh*.24,base-eh*.38+Math.sin(a)*eh*.07,1.5+Math.sin(a)*.5,0,7);ctx.fill()}}
  else if(b.phase==='recover'){ek=b.phaseTime<.16?ek+'-vulnerable':ek;enemyShift=W*.035*Math.exp(-b.phaseTime*6)}
  else{eY+=Math.sin(t*2.1)*1.3;esy=1+Math.sin(t*2.2)*.008}
- let frameEnemy=b.phase==='wind'?1:b.phase==='strike'?(b.phaseTime<.135?2:3):b.phase==='exposed'?4:b.phase==='recover'?5:0;
- let eFrame='enemyanim'+(index*6+frameEnemy);if(ready(imgs[eFrame]))ek=eFrame;
- if(b.enemyEvade>0){let a=pulse(1-b.enemyEvade/.46);enemyShift+=W*.19*a;erot+=.10*a;ek=L().enemy+'-wind';}
- if(b.enemyAction>0&&b.phase!=='strike'){let a=pulse(1-b.enemyAction/.42);enemyShift+=W*.04*a;erot+=.10*a;ek=L().enemy+'-vulnerable'}
+ let frameEnemy=b.phase==='wind'||b.phase==='feint'?1:b.phase==='strike'?(b.phaseTime<.135?2:3):b.phase==='exposed'?4:b.phase==='recover'?5:0;
+ if(b.enemyEvade>0){let a=pulse(1-b.enemyEvade/.46);enemyShift+=W*.10*a;erot+=.10*a;frameEnemy=1}
+ if(b.enemyAction>0&&b.phase!=='strike'){let a=pulse(1-b.enemyAction/.42);enemyShift+=W*.04*a;erot+=.10*a;frameEnemy=4}
+ ek='enemyanim'+(index*6+frameEnemy);
+ let art=imgs[ek];if(ready(art)){let half=Math.min(W*.32,eh*art.naturalWidth/art.naturalHeight*.5)*esx;
+ ex=clamp(ex+enemyShift,half+W*.05,W-half-W*.05-Math.max(0,Math.sin(erot))*eh)-enemyShift}
  if(b.action>0){let progress=1-b.action/Math.max(.001,b.actionDuration),a=pulse(progress);if(b.actionKind==='dodge'){let f=C().file==='ginger'?6+Math.min(5,Math.floor(progress*6)):progress<.28?1:progress<.7?5:progress<.88?6:7;pk=ready(imgs[pk+'-combat'+f])?pk+'-combat'+f:pk+'-dodge';pShift=-W*.10*a;pRot=-.09*a;pSy=1-.04*a;pY+=H*.006*a}else if(b.actionKind==='slap'){let f=C().file==='ginger'?Math.min(5,Math.floor(progress*6)):Math.min(4,Math.floor(progress*6));pk=ready(imgs[pk+'-combat'+f])?pk+'-combat'+f:pk+'-slap';pShift=W*.19*a;pRot=.055*a;pY-=H*.012*a;pSy=1+.025*a}}
  else if(b.stumble>0||b.flashed>0||b.rigid>.38){let count=C().file==='ginger'?16:4,p=clamp(1-(b.stumble||b.rigid)/.85,0,.99);let f=Math.floor(p*count);pk=ready(imgs[pk+'-hurt'+f])?pk+'-hurt'+f:pk;pShift=-W*.075*Math.max(0,1-p);pRot=-.075*Math.sin(p*Math.PI);pSy=.94}
  else{pSy=1+Math.sin(t*2.7)*.014;pY+=Math.sin(t*2.1)*.9;let idle=pk+'-combat'+(C().file==='ginger'?5:0);if(ready(imgs[idle]))pk=idle}
@@ -382,7 +391,7 @@ function drawBattle(t){
  shadow(px+pShift,base,ph*.38,ph*.085,.73);shadow(ex+enemyShift,base,eh*.39,eh*.08,.63);
  if(b.flashed>0)ctx.filter='brightness(1.16) saturate(.77)';
  if(!animatedPose('cat',pk,px+pShift,pY,ph,t,false,1,pSy,pRot,W*.61))sprite(ctx,imgs[C().file],px+pShift,pY,ph);
- ctx.filter='none';let posed=imgs[pk],realHeight=ready(posed)?Math.min(ph,W*.61*posed.naturalHeight/posed.naturalWidth):ph;drawAccessory(ctx,px+pShift,pY,realHeight,equipped(),false,pRot,true);if(!animatedPose('enemy',ek,ex+enemyShift,eY,eh,t,false,esx,esy,erot,W*.70))sprite(ctx,imgs[L().enemy],ex+enemyShift,eY,eh);
+ ctx.filter='none';let posed=imgs[pk],realHeight=ready(posed)?Math.min(ph,W*.61*posed.naturalHeight/posed.naturalWidth):ph;drawAccessory(ctx,px+pShift,pY,realHeight,equipped(),false,pRot,true,posed);animatedPose('enemy',ek,ex+enemyShift,eY,eh,t,false,esx,esy,erot,W*.64);
  if(b.action>0&&b.actionKind==='slap'){
   let progress=1-b.action/b.actionDuration,alpha=pulse(progress);ctx.save();ctx.lineCap='round';ctx.strokeStyle='rgba(249,226,178,'+(.62*alpha)+')';ctx.lineWidth=4;ctx.beginPath();ctx.arc(W*.48,base-ph*.48,W*.11,-.9,1.17);ctx.stroke();ctx.lineWidth=1.5;ctx.strokeStyle='rgba(255,245,218,'+alpha+')';ctx.beginPath();ctx.arc(W*.49,base-ph*.51,W*.145,-.85,1.08);ctx.stroke();ctx.restore()
  }
