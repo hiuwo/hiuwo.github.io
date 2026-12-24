@@ -63,7 +63,7 @@ export const LEVELS=[
  ]
 },
 {
- name:'The train to nowhere',place:'Train platform',jp:'終電ホーム',yokai:'Noppera-bō',yjp:'のっぺらぼう',enemy:'noppera',seal:'Diamond',shape:[[.50,.16],[.82,.50],[.50,.83],[.18,.50],[.50,.16]],
+ name:'The train to nowhere',place:'Train platform',jp:'終電ホーム',yokai:'Noppera-bō',yjp:'のっぺらぼう',enemy:'noppera',seal:'Diamond',shape:[[.50,.16],[.82,.50],[.50,.83],[.18,.50],[.39,.28]],
  intro:'The same announcement repeats at the station. The timetable has stopped changing. The people are less reliable than the printed signs and conductor.',
  win:'The conductor lets you sit in the ticket booth. The destination board changes and the last train arrives.',loss:'The conductor finds you under a bench. You emerge with your ears slightly ruffled.',escape:'The station clock moves at last. A passenger leaves you a little souvenir.',
  puzzle:{question:'Which statement proves this traveller is not who they claim to be?',correct:'No northbound train can stop here tonight.',options:['No northbound train can stop here tonight.','The southbound service can only depart after midnight.','The platform clock is running a little late.'],hint:'The platform has an official notice. Some information is more trustworthy than a person’s memory.'},
@@ -99,7 +99,7 @@ export const LEVELS=[
  ]
 },
 {
- name:'Where the gate remembers',place:'Shrine backyard',jp:'社の裏庭',yokai:'Komainu spirit',yjp:'狛犬の霊',enemy:'komainu',seal:'Circle',shape:[[.50,.14],[.75,.25],[.86,.50],[.75,.75],[.50,.86],[.25,.75],[.14,.50],[.25,.25],[.50,.14]],
+ name:'Where the gate remembers',place:'Shrine backyard',jp:'社の裏庭',yokai:'Komainu spirit',yjp:'狛犬の霊',enemy:'komainu',seal:'Circle',shape:[[.50,.14],[.75,.25],[.86,.50],[.75,.75],[.50,.86],[.25,.75],[.14,.50],[.25,.25],[.38,.17]],
  intro:'The shrine’s back gate returns you to its courtyard. The last keeper has hidden itself among the offerings. The recently swept gravel can reveal a visitor who does not belong.',
  win:'The guardian bows. Six tiny bells ring together as you curl up under the sacred tree.',loss:'The old guardian opens the gate anyway. A shrine maiden provides a soft blanket.',escape:'The sacred rope stirs and the gate opens. You curl up beside the steps, having made it home.',
  puzzle:{question:'What reveals the real form of the final guardian?',correct:'Fresh animal paw marks appear beneath an apparently human or stone subject.',options:['The priest wore a ceremonial robe.','The purification basin is built from stone.','Fresh animal paw marks appear beneath an apparently human or stone subject.'],hint:'Listen to the caretaker and examine the newly swept courtyard.'},
