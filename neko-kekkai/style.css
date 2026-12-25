@@ -224,3 +224,9 @@ body{background:radial-gradient(ellipse at top,#243346,#090e18 78%);font-family:
 #ui .coats .coat img{max-width:100%;min-width:0}
 #ui .duel-feedback{bottom:max(5dvh,env(safe-area-inset-bottom))}
 @media(max-height:480px){#ui .duel-hud{padding:6px 10px}#ui .duel-hud .hud-title{font-size:17px}#ui .duel-hud .hp-row{margin-top:2px}#ui .duel-tutorial .panel{padding:9px;max-height:96dvh}#ui .duel-tutorial .copy{font-size:12px;margin:4px 0}#ui .gesture-demo{padding:3px;margin:2px 0}}
+.pose{display:block;aspect-ratio:1;background:url(assets/v8/cats.webp) no-repeat;background-size:500% 200%;filter:drop-shadow(0 3px 3px #100b0880);pointer-events:none}
+.coat .pose{width:min(100%,7.5dvh);margin:0 auto 3px}
+.collection-panel .coat .pose{width:min(100%,50px)}
+.choose-preview .pose{height:clamp(44px,21dvh,200px);max-height:100%;min-height:0}
+@media(max-height:680px){.choose-preview .pose{height:min(14dvh,98px)}}
+.coat:has(.pose){grid-template-columns:minmax(0,1fr)}
