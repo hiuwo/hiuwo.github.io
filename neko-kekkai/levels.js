@@ -47,7 +47,7 @@ export const LEVELS=[
 {
  name:'Festival of borrowed faces',place:'Matsuri lane',jp:'祭りの夜',yokai:'Kitsune',yjp:'狐',enemy:'kitsune',seal:'Zigzag',shape:[[.20,.22],[.80,.38],[.22,.57],[.80,.77]],
  intro:'The last stall has closed, yet the festival repeats. A visitor tells a small, almost ordinary lie; you must find which story cannot possibly belong to this particular evening.',
- win:'A stallholder gives you a festival ribbon and a fish-shaped snack. The lanterns finally go dark.',loss:'You hide behind a stall where a festivalgoer leaves a fish-shaped snack.',escape:'A visitor ties a ribbon gently to your collar as the festival ends.',
+ win:'A stallholder slips a warm fish-shaped cake into your paws. The lanterns finally go dark.',loss:'You hide behind a stall where a festivalgoer leaves a fish-shaped snack.',escape:'A visitor ties a ribbon gently to your collar as the festival ends.',
  puzzle:{question:'What makes the story impossible?',correct:'The goldfish stall emptied its tub before the final bell.',options:['The lanterns were made by the vendor’s family.','A fox mask must only be worn during fireworks.','The goldfish stall emptied its tub before the final bell.'],hint:'Compare what people claim to have done with the condition of the stalls.'},
  scene:{width:2.8,wall:3.2,horizon:.43,floor:3.3,facade:5.4,fog:'#ad8c7d',light:.98},
  duel:{hp:55,player:43,evade:.53,idle:[.75,1.65],counter:14,recover:.49,moves:[m('Tail sweep','tail',.78,8,.22,1.09),m('Fox dash','dash',.53,6,.20,1.04,{combo:[.48]}),m('Trickster feint','feint',.70,8,.21,1.08,{feint:.47})]},
@@ -55,8 +55,8 @@ export const LEVELS=[
  actor('Girl with blue fan','“I was here for the fireworks, but I stayed for the goldfish.”',{suspect:odd('tail','“I just scooped a live one after the last bell. The vendor gave it to me.” A flicker of a tawny shape trails behind her.'),height:1.55}),
  actor('Festival helper','“We emptied the goldfish tub before the last bell. It’s been dry ever since.”',{height:1.72}),
  actor('Visitor in yellow yukata','“The lanterns are from Kyoto, I think. I bought a pouch.”',{height:1.61}),
- actor('Vendor with headband','“Closing time means no more games tonight, little friend.”',{height:1.68}),
- actor('Visitor in violet yukata','“The festival crowds have been lovely tonight.”',{suspect:odd('tail','“I won another goldfish just now, after the closing bell.” The back of the yukata momentarily catches the light strangely.'),height:1.63}),
+ actor('Vendor with headband','“The live fish went home before the bell, little friend. We only have paper ones now.”',{height:1.68}),
+ actor('Visitor in violet yukata','“The festival crowds have been lovely tonight.”',{suspect:odd('tail','“I won another live goldfish just now, after the closing bell.” The back of the yukata momentarily catches the light strangely.'),height:1.63}),
  actor('Candy-apple guest','“The last bell rang ages ago. This apple is from before it.”',{height:1.64}),
  prop('Festival lantern','The red paper glows evenly in the warm evening air.',1.36),
  prop('Goldfish tub','The tub is dry. A few scales and a folded net are all that remain.',.5)
