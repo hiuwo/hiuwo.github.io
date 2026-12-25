@@ -1,4 +1,4 @@
-import {locale,T,localise} from './locale.js?v=13';
+import {locale,T,localise} from './locale.js?v=14';
 import {LEVELS,COATS} from './levels.js?v=11';
 import {EXTRAS,ACCESSORIES,WATCHES,ENDINGS,PHOTO_HINTS} from './extras.js?v=11';
 LEVELS.forEach((l,i)=>{l.actors.forEach((a,j)=>a.watch=WATCHES[i][j]);EXTRAS[i].props.forEach((a,j)=>l.actors.push({...a,sprite:'prop'+(i+1)+'-'+j}));});
@@ -146,7 +146,7 @@ function setMode(m){mode=m;inspected=null;paused=false;clearInterval(sealTimer);
 function resetProgress(){if(!confirm(T('Reset all saved journeys, photographs, accessories and endings on this device?')))return;clearSave();collection=blankCollection();saveCollection();developerMode=false;devTaps=0;results=[];index=0;menuStarted=false;menu();toast(T('Progress reset.'))}
 function enableDeveloper(){developerMode=true;collection.photos=Array.from({length:60},(_,i)=>i);collection.accessories=ACCESSORIES.map(a=>a.id);collection.spirits=LEVELS.map((_,i)=>i);collection.endings=ENDINGS.map(e=>e.id);collection.stories=LEVELS.map((_,i)=>i);saveCollection();menu();toast(T('Developer mode · All collections unlocked'))}
 function beginJourney(n=0){unlockAudio();index=n;results=[];postcards=[];wrong=turns=streak=0;runStart=Date.now();checkpoint();startLevel()}
-function menu(){setMode('menu');bgm.pause();if(audioScene>=6)audioScene=-1;audioWanted=false;menuStarted=false;menuStamp=performance.now();ui.innerHTML=T('<div class="screen landing"><select id="locale" class="locale" aria-label="Language"><option value="en">English</option><option value="zh-Hant">繁體中文</option><option value="ja">日本語</option></select><span class="build-number">v13.0</span><header class="menu-head"><div class="jp">猫結界</div><h1 class="brand">Neko Kekkai</h1></header><div class="tape-mark"><span>● REC</span><span id="tape-scene">商店街</span></div><div class="panel menu-panel"><div class="stack">')+btn('play',save?T('Play / Continue'):T('Play'),'primary')+'<div class="row archive-actions">'+btn('album',T('写真 Album'))+btn('wardrobe',T('衣装 Closet'))+'</div>'+(developerMode?btn('test-level',T('Developer · Select level'),'danger'):'')+'<div class="row">'+btn('how',T('How to play'))+btn('reset',T('Reset progress'))+T('</div></div><div class="footer"><a href="../games/" style="color:inherit;text-decoration:none">← Games</a>')+soundButton()+T('<button id="credit" class="credit">by hiuwo</button></div></div></div>');
+function menu(){setMode('menu');bgm.pause();if(audioScene>=6)audioScene=-1;audioWanted=false;menuStarted=false;menuStamp=performance.now();ui.innerHTML=T('<div class="screen landing"><select id="locale" class="locale" aria-label="Language"><option value="en">English</option><option value="zh-Hant">繁體中文</option><option value="ja">日本語</option></select><span class="build-number">v14.0</span><header class="menu-head"><div class="jp">猫結界</div><h1 class="brand">Neko Kekkai</h1></header><div class="tape-mark"><span>● REC</span><span id="tape-scene">商店街</span></div><div class="panel menu-panel"><div class="stack">')+btn('play',save?T('Play / Continue'):T('Play'),'primary')+'<div class="row archive-actions">'+btn('album',T('写真 Album'))+btn('wardrobe',T('衣装 Closet'))+'</div>'+(developerMode?btn('test-level',T('Developer · Select level'),'danger'):'')+'<div class="row">'+btn('how',T('How to play'))+btn('reset',T('Reset progress'))+T('</div></div><div class="footer"><a href="../games/" style="color:inherit;text-decoration:none">← Games</a>')+soundButton()+T('<button id="credit" class="credit">by hiuwo</button></div></div></div>');
  $('locale').value=locale;$('locale').onchange=e=>{localStorage.setItem('neko-language',e.target.value);location.reload()};
  bind('play',()=>{menuStarted=true;unlockAudio();chooseCat()});bind('how',help);bind('album',()=>openAlbum('menu'));bind('wardrobe',()=>openWardrobe('menu'));bind('reset',resetProgress);bind('credit',()=>{if(++devTaps>=6&&!developerMode)enableDeveloper()});bind('test-level',()=>{menuStarted=true;unlockAudio();chooseCat(true)});soundBind()
 }
@@ -177,7 +177,7 @@ function move(amount){if(mode!=='walk'||paused)return;if(inspected!==null)closeI
 function advanceCamera(dt){let before=cameraTravel,oldLoop=Math.floor(before/96);let delta=travel-cameraTravel;cameraTravel+=delta*(1-Math.exp(-dt*9));if(Math.abs(delta)<.015)cameraTravel=travel;let distance=cameraTravel-before;walk=Math.min(1,Math.abs(distance)/Math.max(dt,.001)/3.2);if(Math.abs(distance)>.002){gait+=Math.abs(distance)*1.35;if(performance.now()-lastStep>400){fx('step');lastStep=performance.now();}}let after=Math.floor(cameraTravel/96);if(after!==oldLoop){loops+=Math.abs(after-oldLoop);fx('ghost');toast(T('The road bends back to itself…'))}lastCamera=cameraTravel;if(performance.now()-lastHUD>120){lastHUD=performance.now();updateWalkHUD()}}
 function nearby(){if(inspected!==null||paused)return;let list=hitboxes.filter(h=>h.z<19).sort((a,b)=>a.z-b.z);if(!list.length){toast(T('Walk a little closer.'));return}ui.insertAdjacentHTML('beforeend',T('<div class="cover" id="near-modal"><section class="panel"><div class="kicker">Nearby subjects</div><h2 class="title">Look closer</h2><div class="stack">')+list.map(h=>'<button class="btn ghost" data-actor="'+h.id+'">'+L().actors[h.id].name+(seen.has(h.id)?T(' · Examined'):'')+'</button>').join('')+btn('close-near',T('Back'))+'</div></section></div>');paused=true;ui.querySelectorAll('[data-actor]').forEach(e=>e.onclick=()=>{ $('near-modal').remove();paused=false;inspect(+e.dataset.actor)});bind('close-near',()=>{$('near-modal').remove();paused=false})}
 function journal(){if(paused||inspected!==null)return;paused=true;let entries=[...notes.entries()];ui.insertAdjacentHTML('beforeend',T('<div class="cover" id="journal-modal"><section class="panel journal"><div class="kicker">Field notes · ')+L().place+T('</div><h2 class="title">Contradictions</h2><p class="copy">')+L().puzzle.hint+'</p>'+(objective()?'<p class="quest-line">'+objective()+'</p>':'')+'<div class="note-list">'+(entries.length?entries.map(([id,n])=>'<article><b>'+L().actors[id].name+'</b><p>'+n.text+'</p>'+(n.observation?'<p class="observation">'+n.observation+'</p>':'')+(n.history?.length?'<p>'+n.history[0]+'</p>':'')+'</article>').join(''):T('<p class="small">Talk to people and inspect the objects around you.</p>'))+'</div>'+btn('close-journal',T('Back'))+'</section></div>');bind('close-journal',()=>{$('journal-modal').remove();paused=false})}
-function inspect(id){if(quest.taken.includes(id)||mode!=='walk'||inspected!==null||paused)return;inspected=id;travel=cameraTravel;seen.add(id);if(questRole(id)&&L().actors[id].kind==="person"&&!quest.contacts.includes(id)){quest.contacts.push(id);checkpoint()}searchKeys(id);let a=L().actors[id];if(!notes.has(id))notes.set(id,{text:a.description,observation:'',history:[]});updateWalkHUD();if(a.kind==='person')catNoise('talk');let n=notes.get(id);n.observation=id===target?a.anomaly.clue:'';if(id===target)fx('discover');renderInspect(id)}
+function inspect(id){if(quest.taken.includes(id)||mode!=='walk'||inspected!==null||paused)return;inspected=id;travel=cameraTravel;seen.add(id);if(questRole(id)&&L().actors[id].kind==="person"&&!quest.contacts.includes(id)){quest.contacts.push(id);checkpoint()}searchKeys(id);let a=L().actors[id];if(!notes.has(id))notes.set(id,{text:spokenLine(id,a.description),observation:'',history:[]});updateWalkHUD();if(a.kind==='person')catNoise('talk');let n=notes.get(id);n.observation=id===target?a.anomaly.clue:'';if(id===target)fx('discover');renderInspect(id)}
 const keySites={8:T('A brass key slips out from under the left sandal.'),10:T('The teapot rattles. A brass key lies beneath the saucer.'),13:T('A key is caught in the cuff of a clean yukata.')};
 const supplies=[9,11,15];
 const questReceiver=()=>index===3?3:E().quest.giver;
@@ -208,8 +208,27 @@ function objective(){
 function canFinishQuest(){
  return [quest.taken.includes(14),quest.searched.length===3,quest.taken.includes(14),quest.checked,supplies.every(id=>quest.taken.includes(id)),quest.wished][index]
 }
+// The hand-in line belongs to the reward moment. Later visits reflect the result.
+const afterQuest=[
+ {2:['The little girl came back for her purse. She counted every coin, then asked if you like sweet potatoes.','小女孩拿回錢包了。她把硬幣逐個數了一遍，還問你愛不愛吃番薯。','あの子、お財布を取りに来たよ。小銭を一枚ずつ数えてから、猫ちゃんは焼き芋が好きかなって。']},
+ {4:['Hear that jingle? All three keys are on one ring again. Thank you, little detective.','聽到叮噹聲嗎？三把鑰匙又串在一起了。謝謝你，小偵探。','ほら、ちりんと鳴ったでしょう？　鍵は三本とも一つの輪に戻したよ。ありがとう、小さな名探偵さん。']},
+ {1:['My sister tied the ribbon in her hair this time. She says you can have the best spot for the fireworks.','妹妹這次把絲帶綁在頭髮上了。她說要把看煙花的最佳位置留給你。','妹、今度はリボンを髪に結んだよ。花火が一番よく見える場所は猫ちゃんに譲るってさ。'],
+  3:['Three fish and a ribbon in one night! I’ve never had a champion with whiskers before.','一晚撈到三條魚，還贏回了絲帶！長着鬍鬚的小冠軍，我還是第一次見呢。','一晩で金魚三匹にリボンまで！　ひげの生えた名人はうちじゃ初めてだよ。'],
+  5:['I saw her skipping past with that ribbon in her hair. I’m glad I told you about the stall.','剛才看見她蹦蹦跳跳地走過，頭髮上就綁着那條絲帶。幸好我告訴了你攤位的事。','さっきあの子、髪にあのリボンをつけて、スキップしてたよ。屋台のこと、教えてよかった。']},
+ {1:['The student showed me the little moon on the ticket. All aboard, thanks to you.','學生給我看了車票上的小月牙。多虧你，大家都可以上車了。','あの子が切符の三日月を見せてくれたよ。おかげで全員そろった。出発進行！'],
+  3:['My ticket’s zipped inside my backpack now. I’ll tell Dad a cat helped me get home.','車票放進背包，拉鏈也拉好了。我要告訴爸爸，是一隻貓幫我回家的。','切符はリュックに入れて、ちゃんとチャックも閉めたよ。猫のおかげで帰れたって、お父さんに話すね。']},
+ {3:['That first sip of water tasted wonderful. When I ring the bell at the summit, one chime will be for you.','第一口水真甜。到了山頂，我會為你多搖一下鈴。','水のひと口目がうまかったよ。頂上に着いたら、君の分も一度、鈴を鳴らそう。']},
+ {0:['I hung the plaque where it will stay dry. Even the tiny paw print is safe under the eaves.','我把繪馬掛在淋不到雨的地方了。屋簷下，連小小的爪印也能好好留下來。','絵馬は雨の当たらない所に掛けました。軒下なら、小さな足跡も消えませんよ。'],
+  4:['Thank you for remembering her. I’ll leave the porch light on and put out both bowls tonight.','謝謝你惦記着牠。今晚我會亮着門燈，照樣擺好兩個碗。','あの子のこと、覚えていてくれてありがとう。今夜も玄関の灯りをつけて、お皿を二つ並べるね。']}
+];
+function spokenLine(id,original){
+ const lines=quest.done&&afterQuest[index][id];
+ if(!lines)return original;
+ const line=lines[locale==='ja'?2:locale==='zh-Hant'?1:0];
+ return locale==='en'?'“'+line+'”':'「'+line+'」'
+}
 function questFocus(id){
- return questRole(id)&&L().actors[id].kind==='person'&&quest.contacts.includes(id)
+ return !quest.done&&questRole(id)&&L().actors[id].kind==='person'&&quest.contacts.includes(id)
 }
 function searchKeys(id){
  if(index!==1||!quest.asked||!keySites[id]||quest.searched.includes(id))return;
@@ -217,6 +236,14 @@ function searchKeys(id){
 }
 // Build the dialogue and its available actions from the same state.
 function questDialogue(id){
+ if(quest.done){
+  const q=E().quest;
+  if(id===q.giver&&!quest.story)return {
+   html:'<div class="row">'+btn('task-0',q.choice,'ghost')+'</div>',
+   actions:[{label:q.choice,fn:()=>{quest.story=true;unlock('stories',index);catNoise('purr',true);return q.story}}]
+  };
+  return {html:'',actions:[]}
+ }
  if(quest.failed)return {html:questRole(id)?'<p class="quest-line">'+objective()+'</p>':'',actions:[]};
  const q=E().quest,lines=[],actions=[];
  const add=(label,fn)=>actions.push({label,fn});
@@ -228,14 +255,12 @@ function questDialogue(id){
   else if(quest.asked)add(q.choice,()=>{quest.story=true;unlock('stories',index);catNoise('purr',true)});
  }
  if(id===questReceiver()&&canFinishQuest()){
-  if(quest.done)lines.push(q.finish);
-  else {
    if(index===3)lines.push(T('“A ticket? Mine had a little moon punched out of it. I’ve checked every pocket twice.”'));
    add([T('Return the purse'),T('Return the three keys'),T('Give back the ribbon'),T('Hand over the ticket'),T('Deliver the hiking gear'),T('Tell them about the plaque')][index],()=>{
     quest.done=quest.asked=true;
+    for(const [key,note] of notes)note.text=spokenLine(key,note.text);
     let item=ACCESSORIES[index];unlock('accessories',item.id);fx('win');catNoise('happy',true);toast(T('New accessory · ')+item.name)
    })
-  }
  }
  if(!quest.done){
   const take=()=>{quest.taken.push(id);fx('discover');closeInspect();toast(L().actors[id].name+T(' collected'))};
@@ -364,15 +389,15 @@ function openFishGame(){
   requestAnimationFrame(tick)
  })
 }
-function renderInspect(id){const dialogue=questDialogue(id);let a=L().actors[id],n=notes.get(id),count=watchCounts.get(id)||0;
+function renderInspect(id,reply=''){const dialogue=reply?{html:'',actions:[]}:questDialogue(id);let a=L().actors[id],n=notes.get(id),count=watchCounts.get(id)||0;
  const observation=n.observation?'<p class="observation">'+n.observation+'</p>':'';
  const history=(n.history||[]).slice(-1).map(h=>'<p class="wait-note">'+h+'</p>').join('');
- $('walk-bottom').innerHTML=T('<section class="panel inspect"><div class="dialog-head"><div><div class="kicker">調べる · Examine ')+(a.kind==='prop'?T('object'):T('person'))+'</div><h2>'+a.name+T('</h2></div><button class="iconbtn" id="close-inspect" aria-label="Close">✕</button></div><p class="quote">')+n.text+'</p>'+observation+history+dialogue.html+'<div class="row">'+btn('leave',T('Leave'))+(questRole(id)?'':btn('accuse',T('Call out!'),'danger'))+'</div></section>';
+ $('walk-bottom').innerHTML=T('<section class="panel inspect"><div class="dialog-head"><div><div class="kicker">調べる · Examine ')+(a.kind==='prop'?T('object'):T('person'))+'</div><h2>'+a.name+T('</h2></div><button class="iconbtn" id="close-inspect" aria-label="Close">✕</button></div><p class="quote">')+(reply||n.text)+'</p>'+observation+history+dialogue.html+'<div class="row">'+btn('leave',T('Leave'))+(questRole(id)?'':btn('accuse',T('Call out!'),'danger'))+'</div></section>';
  bind('close-inspect',closeInspect);bind('leave',closeInspect);bind('observe',()=>observe(id));if(!questRole(id))bind('accuse',()=>accuse(id));
  dialogue.actions.forEach((a,j)=>bind('task-'+j,()=>{
   if(inspected!==id||mode!=='walk'||paused)return;
-  a.fn();checkpoint();
-  if(mode==='walk'&&inspected===id)renderInspect(id)
+  const wasDone=quest.done,reply=a.fn();checkpoint();
+  if(mode==='walk'&&inspected===id)renderInspect(id,!wasDone&&quest.done?E().quest.finish:wasDone?reply:null)
  }))
 }
 function observe(id){if(inspected!==id)return;let a=L().actors[id],n=notes.get(id),count=(watchCounts.get(id)||0)+1;watchCounts.set(id,count);watched.add(id);n.history=n.history||[];
