@@ -1,6 +1,8 @@
+import {locale,T,localise} from './locale.js?v=12';
 import {LEVELS,COATS} from './levels.js?v=11';
 import {EXTRAS,ACCESSORIES,WATCHES,ENDINGS,PHOTO_HINTS} from './extras.js?v=11';
 LEVELS.forEach((l,i)=>{l.actors.forEach((a,j)=>a.watch=WATCHES[i][j]);EXTRAS[i].props.forEach((a,j)=>l.actors.push({...a,sprite:'prop'+(i+1)+'-'+j}));});
+localise(LEVELS,EXTRAS,ACCESSORIES,ENDINGS,PHOTO_HINTS);
 const COLLECTION_KEY='neko-kekkai-collection-v3', blankCollection=()=>({photos:[],accessories:[],spirits:[],endings:[],stories:[],photoWear:{},equipped:null});
 let collection=blankCollection(),developerMode=false,devTaps=0,menuStarted=false,walkDirection=1,menuStamp=performance.now();
 try{let c=JSON.parse(localStorage.getItem(COLLECTION_KEY)||'null');if(c)collection={...blankCollection(),...c}}catch{}
@@ -18,6 +20,7 @@ const names=['noppera','komainu','kasa','roku','kitsune','tengu'];
 const loadedLevels=new Set(),loadedCats=new Set(),loadedAtlases=new Set();
 function levelAssets(i){
  if(loadedLevels.has(i))return;for(const old of [...loadedLevels]){if(old===0||old===i)continue;loadedLevels.delete(old);loadedAtlases.delete('v6/stride'+old);for(let j=0;j<48;j++)delete imgs['stride'+old+'-'+j];for(let j=0;j<32;j++)delete imgs['local'+old+'-'+j];for(let j=0;j<6;j++)delete imgs['enemyanim'+(old*6+j)];loadedAtlases.delete('v5/n'+old);loadedAtlases.delete('v7/b'+old);delete imgs['floor'+old];delete imgs['wall'+old];delete imgs['bg'+old];for(let j=0;j<8;j++){delete imgs['npc'+(old+1)+'-'+j];delete imgs['prop'+(old+1)+'-'+j]}for(let j=0;j<24;j++)delete imgs['npcwalk'+old+'-'+j];loadedAtlases.delete('props'+(old+1));loadedAtlases.delete('v4-npcs'+old);floorTiles.delete(old)}loadedLevels.add(i);
+ if(i===2)load('booth','assets/v12/stall.webp');
  if(i===3)load('dusk','assets/v8/dusk.webp');
  load('wall'+i,'assets/wall'+(i+1)+'.webp');
  atlas('v6/stride'+i,8,6,Array.from({length:48},(_,j)=>'stride'+i+'-'+j));
@@ -133,69 +136,77 @@ function catNoise(type,force=false){
  voice?.stop();source.start(at,slot*(hurt?2:4));source.stop(at+duration);voice=source;lastCatSample=slot;lastCatNoise=now
  }catch{}
 }
-function toggleSound(){mute=!mute;storeSettings();if(mute){bgm.pause();voice?.stop()}else if(mode!=='menu'||menuStarted)unlockAudio();document.querySelectorAll('.sound-toggle').forEach(x=>x.textContent=mute?'Sound off':'Sound on');toast(mute?'Sound muted':'Sound enabled')}
+function toggleSound(){mute=!mute;storeSettings();if(mute){bgm.pause();voice?.stop()}else if(mode!=='menu'||menuStarted)unlockAudio();document.querySelectorAll('.sound-toggle').forEach(x=>x.textContent=mute?T('Sound off'):T('Sound on'));toast(mute?T('Sound muted'):T('Sound enabled'))}
 function toast(msg){let e=$('toast');e.textContent=msg;e.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove('show'),1800)}
 const L=()=>LEVELS[index], C=()=>COATS[coat], btn=(id,label,cls='ghost')=>'<button class="btn '+cls+'" id="'+id+'">'+label+'</button>';
-function soundButton(){return '<button class="iconbtn sound-toggle" id="sound">'+(mute?'Sound off':'Sound on')+'</button>'}
+function soundButton(){return '<button class="iconbtn sound-toggle" id="sound">'+(mute?T('Sound off'):T('Sound on'))+'</button>'}
 function bind(id,fn){let e=$(id);if(e)e.addEventListener('click',fn)}
 function soundBind(){bind('sound',toggleSound)}
 function setMode(m){mode=m;inspected=null;paused=false;clearInterval(sealTimer);clearTimeout(observeTimer);accusation=null;ui.innerHTML='';hitboxes=[]}
-function resetProgress(){if(!confirm('Reset all saved journeys, photographs, accessories and endings on this device?'))return;clearSave();collection=blankCollection();saveCollection();developerMode=false;devTaps=0;results=[];index=0;menuStarted=false;menu();toast('Progress reset.')}
-function enableDeveloper(){developerMode=true;collection.photos=Array.from({length:60},(_,i)=>i);collection.accessories=ACCESSORIES.map(a=>a.id);collection.spirits=LEVELS.map((_,i)=>i);collection.endings=ENDINGS.map(e=>e.id);collection.stories=LEVELS.map((_,i)=>i);saveCollection();menu();toast('Developer mode · All collections unlocked')}
+function resetProgress(){if(!confirm(T('Reset all saved journeys, photographs, accessories and endings on this device?')))return;clearSave();collection=blankCollection();saveCollection();developerMode=false;devTaps=0;results=[];index=0;menuStarted=false;menu();toast(T('Progress reset.'))}
+function enableDeveloper(){developerMode=true;collection.photos=Array.from({length:60},(_,i)=>i);collection.accessories=ACCESSORIES.map(a=>a.id);collection.spirits=LEVELS.map((_,i)=>i);collection.endings=ENDINGS.map(e=>e.id);collection.stories=LEVELS.map((_,i)=>i);saveCollection();menu();toast(T('Developer mode · All collections unlocked'))}
 function beginJourney(n=0){unlockAudio();index=n;results=[];postcards=[];wrong=turns=streak=0;runStart=Date.now();checkpoint();startLevel()}
-function menu(){setMode('menu');bgm.pause();if(audioScene>=6)audioScene=-1;audioWanted=false;menuStarted=false;menuStamp=performance.now();ui.innerHTML='<div class="screen landing"><span class="build-number">v11.0</span><header class="menu-head"><div class="jp">猫結界</div><h1 class="brand">Neko Kekkai</h1></header><div class="tape-mark"><span>● REC</span><span id="tape-scene">商店街</span></div><div class="panel menu-panel"><div class="stack">'+btn('play',save?'Play / Continue':'Play','primary')+'<div class="row archive-actions">'+btn('album','写真 Album')+btn('wardrobe','衣装 Closet')+'</div>'+(developerMode?btn('test-level','Developer · Select level','danger'):'')+'<div class="row">'+btn('how','How to play')+btn('reset','Reset progress')+'</div></div><div class="footer"><a href="../games/" style="color:inherit;text-decoration:none">← Games</a>'+soundButton()+'<button id="credit" class="credit">by hiuwo</button></div></div></div>';
+function menu(){setMode('menu');bgm.pause();if(audioScene>=6)audioScene=-1;audioWanted=false;menuStarted=false;menuStamp=performance.now();ui.innerHTML=T('<div class="screen landing"><select id="locale" class="locale" aria-label="Language"><option value="en">English</option><option value="zh-Hant">繁體中文</option><option value="ja">日本語</option></select><span class="build-number">v12.0</span><header class="menu-head"><div class="jp">猫結界</div><h1 class="brand">Neko Kekkai</h1></header><div class="tape-mark"><span>● REC</span><span id="tape-scene">商店街</span></div><div class="panel menu-panel"><div class="stack">')+btn('play',save?T('Play / Continue'):T('Play'),'primary')+'<div class="row archive-actions">'+btn('album',T('写真 Album'))+btn('wardrobe',T('衣装 Closet'))+'</div>'+(developerMode?btn('test-level',T('Developer · Select level'),'danger'):'')+'<div class="row">'+btn('how',T('How to play'))+btn('reset',T('Reset progress'))+T('</div></div><div class="footer"><a href="../games/" style="color:inherit;text-decoration:none">← Games</a>')+soundButton()+T('<button id="credit" class="credit">by hiuwo</button></div></div></div>');
+ $('locale').value=locale;$('locale').onchange=e=>{localStorage.setItem('neko-language',e.target.value);location.reload()};
  bind('play',()=>{menuStarted=true;unlockAudio();chooseCat()});bind('how',help);bind('album',()=>openAlbum('menu'));bind('wardrobe',()=>openWardrobe('menu'));bind('reset',resetProgress);bind('credit',()=>{if(++devTaps>=6&&!developerMode)enableDeveloper()});bind('test-level',()=>{menuStarted=true;unlockAudio();chooseCat(true)});soundBind()
 }
 function portrait(i,closet=false){
  return '<span class="pose" style="background-position:'+i*25+'% '+(closet?100:0)+'%"></span>'
 }
-function chooseCat(test=false){setMode('choose');sharedAssets();ui.innerHTML='<div class="screen choice-screen"><header class="menu-head"><div class="jp">猫結界</div><h1 class="brand">Choose your cat</h1></header>'+(test?'':'<div class="choose-preview">'+portrait(coat)+'</div>')+'<div class="panel menu-panel"><div class="coats">'+COATS.map((c,i)=>'<button class="coat '+(coat===i?'active':'')+'" data-coat="'+i+'">'+portrait(i)+''+c.label+'</button>').join('')+'</div><div class="stack">'+(test?LEVELS.map((l,i)=>btn('test-'+i,(i+1)+' · '+l.place,'ghost')).join(''):(save?btn('resume',save.index>=6?'View last journey':'Continue journey','primary')+btn('start','New journey'):btn('start','Begin the journey','primary')))+btn('title-back','Back')+'</div></div></div>';
- ui.querySelectorAll('[data-coat]').forEach(e=>e.onclick=()=>{coat=+e.dataset.coat;storeSettings();sharedAssets();chooseCat(test)});bind('start',()=>{if(save?.index<6&&!confirm('Start a new journey? Your previous journey will be replaced.'))return;beginJourney(0)});bind('resume',()=>{unlockAudio();({index,results,wrong,turns,streak,runStart,assist}=save);postcards=[];startLevel(save.side)});LEVELS.forEach((_,i)=>bind('test-'+i,()=>beginJourney(i)));bind('title-back',menu)
+function chooseCat(test=false){setMode('choose');sharedAssets();ui.innerHTML=T('<div class="screen choice-screen"><header class="menu-head"><div class="jp">猫結界</div><h1 class="brand">Choose your cat</h1></header>')+(test?'':'<div class="choose-preview">'+portrait(coat)+'</div>')+'<div class="panel menu-panel"><div class="coats">'+COATS.map((c,i)=>'<button class="coat '+(coat===i?'active':'')+'" data-coat="'+i+'">'+portrait(i)+''+c.name+'</button>').join('')+'</div><div class="stack">'+(test?LEVELS.map((l,i)=>btn('test-'+i,(i+1)+' · '+l.place,'ghost')).join(''):(save?btn('resume',save.index>=6?T('View last journey'):T('Continue journey'),'primary')+btn('start',T('New journey')):btn('start',T('Begin the journey'),'primary')))+btn('title-back',T('Back'))+'</div></div></div>';
+ ui.querySelectorAll('[data-coat]').forEach(e=>e.onclick=()=>{coat=+e.dataset.coat;storeSettings();sharedAssets();chooseCat(test)});bind('start',()=>{if(save?.index<6&&!confirm(T('Start a new journey? Your previous journey will be replaced.')))return;beginJourney(0)});bind('resume',()=>{unlockAudio();({index,results,wrong,turns,streak,runStart,assist}=save);postcards=[];startLevel(save.side)});LEVELS.forEach((_,i)=>bind('test-'+i,()=>beginJourney(i)));bind('title-back',menu)
 }
-function help(){ui.insertAdjacentHTML('beforeend','<div class="cover" id="help"><section class="panel"><div class="kicker">Field guide</div><h2 class="title">Watch. Paw. Repeat.</h2><ul class="helptext"><li><b>Walk:</b> swipe up/down, scroll, or use ↑/↓. The road loops forever.</li><li><b>Investigate:</b> tap a person or object when close enough. Compare testimony, observe small details and read the notes. The unusual clue appears immediately as you inspect the true suspect. Call out the subject that breaks a rule. Three wrong call-outs allow the spirit to escape.</li><li><b>Seal:</b> after winning a duel, trace the mark in one stroke to seal the defeated spirit. An imperfect seal still lets you advance.</li><li><b>Duel:</b> swipe left to dodge, right to slap. Time your dodge near impact. Some spirits feint or attack in combinations. A perfect dodge interrupts the combo and creates an opening. Reckless attacks leave you rigid.</li><li>Even if you lose, your journey continues. Help a neighbour in each loop and hear their story to unlock accessories and endings. Every loop earns a photo; collect all 60 over multiple runs.</li></ul><label class="small interactive" style="display:flex;gap:9px;align-items:center;margin:12px 0"><input id="assist-opt" type="checkbox" '+(assist?'checked':'')+'> Relaxed reflex timing (larger dodge window)</label>'+btn('close-help','Ready','primary')+'</section></div>');$('assist-opt').onchange=e=>{assist=e.target.checked;storeSettings()};bind('close-help',()=>$('help').remove())}
-function startLevel(savedSide=null){if(index>=6){finalScreen();return}levelAssets(index);sharedAssets();selectMusic(index);setMode('intro');walkDirection=1;travel=cameraTravel=lastCamera=0;walk=walkInput=gait=0;loops=0;attempts=3;seen=new Set();notes=new Map();watched=new Set();watchCounts=new Map();quest=freshQuest();lookTime=0;sealBonus=false;let candidates=L().actors.map((a,i)=>a.anomaly?i:-1).filter(i=>i>=0);target=candidates[Math.floor(Math.random()*candidates.length)];let ids=L().actors.map((_,i)=>i);for(let i=ids.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}route=ids.map((id,i)=>({id,pos:4+i*96/ids.length,lane:i%2===0?-1:1,phase:rand(0,6.28),speed:L().actors[id].walk?rand(.32,.61):0}));
+function help(){ui.insertAdjacentHTML('beforeend',T('<div class="cover" id="help"><section class="panel"><div class="kicker">Field guide</div><h2 class="title">Watch. Paw. Repeat.</h2><ul class="helptext"><li><b>Walk:</b> swipe up/down, scroll, or use ↑/↓. The road loops forever.</li><li><b>Investigate:</b> tap a person or object when close enough. Compare testimony, observe small details and read the notes. The unusual clue appears immediately as you inspect the true suspect. Call out the subject that breaks a rule. Three wrong call-outs allow the spirit to escape.</li><li><b>Seal:</b> after winning a duel, trace the mark in one stroke to seal the defeated spirit. An imperfect seal still lets you advance.</li><li><b>Duel:</b> swipe left to dodge, right to slap. Time your dodge near impact. Some spirits feint or attack in combinations. A perfect dodge interrupts the combo and creates an opening. Reckless attacks leave you rigid.</li><li>Even if you lose, your journey continues. Help a neighbour in each loop and hear their story to unlock accessories and endings. Every loop earns a photo; collect all 60 over multiple runs.</li></ul><label class="small interactive" style="display:flex;gap:9px;align-items:center;margin:12px 0"><input id="assist-opt" type="checkbox" ')+(assist?'checked':'')+T('> Easy mode · longer dodges and gentler fishing</label>')+btn('close-help',T('Ready'),'primary')+'</section></div>');$('assist-opt').onchange=e=>{assist=e.target.checked;storeSettings()};bind('close-help',()=>$('help').remove())}
+function startLevel(savedSide=null){if(index>=6){finalScreen();return}levelAssets(index);sharedAssets();selectMusic(index);setMode('intro');walkDirection=1;travel=cameraTravel=lastCamera=0;walk=walkInput=gait=0;loops=0;attempts=3;seen=new Set();notes=new Map();watched=new Set();watchCounts=new Map();quest=freshQuest();lookTime=0;sealBonus=false;let candidates=L().actors.map((a,i)=>a.anomaly&&!questRole(i)?i:-1).filter(i=>i>=0);target=candidates[Math.floor(Math.random()*candidates.length)];let ids=L().actors.map((_,i)=>i);for(let i=ids.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}route=ids.map((id,i)=>({id,pos:4+i*96/ids.length,lane:i%2===0?-1:1,phase:rand(0,6.28),speed:L().actors[id].walk?rand(.32,.61):0}));
  if(savedSide?.level===index&&savedSide.route?.length===ids.length&&savedSide.quest?.taken&&candidates.includes(savedSide.target)){
   quest={...freshQuest(),...savedSide.quest};route=savedSide.route;target=savedSide.target;
-  for(const id of quest.taken)seen.add(id)
+  for(const id of quest.taken)seen.add(id);
+  if(quest.playing){quest.playing=false;quest.failed=true}
  }
- ui.innerHTML='<div class="cover"><section class="panel"><div class="levelnum"><span>KEKKAI '+String(index+1).padStart(2,'0')+' / 06</span><span>'+L().jp+'</span></div><h2 class="title">'+L().name+'</h2><div class="intro-art" style="background-image:url(assets/v5/map'+index+'.webp'+')"></div><p class="copy">'+L().intro+'</p><div class="detail"><div><b>Find the intruder:</b> one person or object breaks a rule. Compare what you see with what others know.</div><div><b>Three chances:</b> spot the impossible detail, then call out the suspect. Optional story · Talk to the '+L().actors[E().quest.giver].name.toLowerCase()+' before calling out the spirit.</div></div>'+btn('enter','Enter the loop','primary')+'</section></div>';bind('enter',()=>{setMode('walk');walkUI();checkpoint();fx('ghost')})}
-function walkUI(){ui.innerHTML='<div class="hud"><div class="hud-top"><div class="titlegroup"><div class="kicker">KEKKAI '+(index+1)+' / 6 · '+L().jp+'</div><div class="hud-title">'+L().place+'</div></div><button id="wardrobe-walk" class="iconbtn" aria-label="Wardrobe">衣</button><button id="pause" class="iconbtn">Ⅱ</button>'+soundButton()+'</div><div class="hud-meta"><span id="loop-count">Loop 1 · 0 examined</span><span class="thread" aria-label="'+attempts+' chances">'+[0,1,2].map(i=>'<i class="'+(i>=attempts?'lost':'')+'"></i>').join('')+'</span></div><div class="progress"><div id="loop-progress" style="width:0%"></div></div></div><div class="bottom" id="walk-bottom"><div class="instructions" id="walk-hint">'+(objective()||(index===0&&seen.size===0?'Swipe or scroll to walk · Tap something unusual.':''))+'</div></div>';soundBind();bind('pause',pause);bindHold('back',-1);bindHold('forward',1);bind('nearby',nearby);bind('journal',journal);bind('wardrobe-walk',()=>{if(!paused&&inspected===null)openWardrobe('walk')});updateWalkHUD()}
+ if(index===2){
+  const spot=route.find(s=>s.id===7);
+  for(let s of route)if([7,12,14,3].includes(s.id)){s.pos=spot.pos;s.lane=-1;s.speed=0}
+ }
+ ui.innerHTML=T('<div class="cover"><section class="panel"><div class="levelnum"><span>KEKKAI ')+String(index+1).padStart(2,'0')+' / 06</span><span>'+L().jp+'</span></div><h2 class="title">'+L().name+'</h2><div class="intro-art" style="background-image:url(assets/v5/map'+index+'.webp'+')"></div><p class="copy">'+L().intro+T('</p><div class="detail"><div><b>Find the intruder:</b> one person or object breaks a rule. Compare what you see with what others know.</div><div><b>Three chances:</b> spot the impossible detail, then call out the suspect. Optional story · Talk to the ')+L().actors[E().quest.giver].name.toLowerCase()+T(' before calling out the spirit.</div></div>')+btn('enter',T('Enter the loop'),'primary')+'</section></div>';bind('enter',()=>{setMode('walk');walkUI();checkpoint();fx('ghost')})}
+function walkUI(){ui.innerHTML=T('<div class="hud"><div class="hud-top"><div class="titlegroup"><div class="kicker">KEKKAI ')+(index+1)+' / 6 · '+L().jp+'</div><div class="hud-title">'+L().place+T('</div></div><button id="wardrobe-walk" class="iconbtn" aria-label="Wardrobe">衣</button><button id="pause" class="iconbtn">Ⅱ</button>')+soundButton()+T('</div><div class="hud-meta"><span id="loop-count">Loop 1 · 0 examined</span><span class="thread" aria-label="')+attempts+T(' chances">')+[0,1,2].map(i=>'<i class="'+(i>=attempts?'lost':'')+'"></i>').join('')+'</span></div><div class="progress"><div id="loop-progress" style="width:0%"></div></div></div><div class="bottom" id="walk-bottom"><div class="instructions" id="walk-hint">'+(objective()||(index===0&&seen.size===0?T('Swipe or scroll to walk · Tap something unusual.'):''))+'</div></div>';soundBind();bind('pause',pause);bindHold('back',-1);bindHold('forward',1);bind('nearby',nearby);bind('journal',journal);bind('wardrobe-walk',()=>{if(!paused&&inspected===null)openWardrobe('walk')});updateWalkHUD()}
 function bindHold(id,dir){let e=$(id);if(!e)return;let timer;const end=()=>{clearInterval(timer);timer=null};e.addEventListener('pointerdown',ev=>{e.setPointerCapture(ev.pointerId);move(dir*1.3);timer=setInterval(()=>move(dir*.65),100)});e.addEventListener('pointerup',end);e.addEventListener('pointercancel',end);e.addEventListener('lostpointercapture',end);e.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();move(dir*1.8)}})}
-let lastHUD=0;function updateWalkHUD(){if(!$('loop-count'))return;$('loop-count').textContent='Loop '+(loops+1)+' · '+seen.size+' / '+L().actors.length+' examined';$('loop-progress').style.width=(mod(cameraTravel,96)/96*100)+'%';ui.querySelectorAll('.thread i').forEach((e,i)=>e.classList.toggle('lost',i>=attempts))}
+let lastHUD=0;function updateWalkHUD(){if(!$('loop-count'))return;$('loop-count').textContent=T('Loop ')+(loops+1)+(locale==='en'?' · ':T(' · loop '))+seen.size+' / '+L().actors.length+T(' examined');$('loop-progress').style.width=(mod(cameraTravel,96)/96*100)+'%';ui.querySelectorAll('.thread i').forEach((e,i)=>e.classList.toggle('lost',i>=attempts))}
 let lastStep=0;
 function move(amount){if(mode!=='walk'||paused)return;if(inspected!==null)closeInspect();travel+=amount;walkInput=1;if(Math.abs(amount)>.015)walkDirection=amount>0?1:-1}
-function advanceCamera(dt){let before=cameraTravel,oldLoop=Math.floor(before/96);let delta=travel-cameraTravel;cameraTravel+=delta*(1-Math.exp(-dt*9));if(Math.abs(delta)<.015)cameraTravel=travel;let distance=cameraTravel-before;walk=Math.min(1,Math.abs(distance)/Math.max(dt,.001)/3.2);if(Math.abs(distance)>.002){gait+=Math.abs(distance)*1.35;if(performance.now()-lastStep>400){fx('step');lastStep=performance.now();}}let after=Math.floor(cameraTravel/96);if(after!==oldLoop){loops+=Math.abs(after-oldLoop);fx('ghost');toast('The road bends back to itself…')}lastCamera=cameraTravel;if(performance.now()-lastHUD>120){lastHUD=performance.now();updateWalkHUD()}}
-function nearby(){if(inspected!==null||paused)return;let list=hitboxes.filter(h=>h.z<19).sort((a,b)=>a.z-b.z);if(!list.length){toast('Walk a little closer.');return}ui.insertAdjacentHTML('beforeend','<div class="cover" id="near-modal"><section class="panel"><div class="kicker">Nearby subjects</div><h2 class="title">Look closer</h2><div class="stack">'+list.map(h=>'<button class="btn ghost" data-actor="'+h.id+'">'+L().actors[h.id].name+(seen.has(h.id)?' · Examined':'')+'</button>').join('')+btn('close-near','Back')+'</div></section></div>');paused=true;ui.querySelectorAll('[data-actor]').forEach(e=>e.onclick=()=>{ $('near-modal').remove();paused=false;inspect(+e.dataset.actor)});bind('close-near',()=>{$('near-modal').remove();paused=false})}
-function journal(){if(paused||inspected!==null)return;paused=true;let entries=[...notes.entries()];ui.insertAdjacentHTML('beforeend','<div class="cover" id="journal-modal"><section class="panel journal"><div class="kicker">Field notes · '+L().place+'</div><h2 class="title">Contradictions</h2><p class="copy">'+L().puzzle.hint+'</p>'+(objective()?'<p class="quest-line">'+objective()+'</p>':'')+'<div class="note-list">'+(entries.length?entries.map(([id,n])=>'<article><b>'+L().actors[id].name+'</b><p>'+n.text+'</p>'+(n.observation?'<p class="observation">'+n.observation+'</p>':'')+(n.history?.length?'<p>'+n.history[0]+'</p>':'')+'</article>').join(''):'<p class="small">Talk to people and inspect the objects around you.</p>')+'</div>'+btn('close-journal','Back')+'</section></div>');bind('close-journal',()=>{$('journal-modal').remove();paused=false})}
+function advanceCamera(dt){let before=cameraTravel,oldLoop=Math.floor(before/96);let delta=travel-cameraTravel;cameraTravel+=delta*(1-Math.exp(-dt*9));if(Math.abs(delta)<.015)cameraTravel=travel;let distance=cameraTravel-before;walk=Math.min(1,Math.abs(distance)/Math.max(dt,.001)/3.2);if(Math.abs(distance)>.002){gait+=Math.abs(distance)*1.35;if(performance.now()-lastStep>400){fx('step');lastStep=performance.now();}}let after=Math.floor(cameraTravel/96);if(after!==oldLoop){loops+=Math.abs(after-oldLoop);fx('ghost');toast(T('The road bends back to itself…'))}lastCamera=cameraTravel;if(performance.now()-lastHUD>120){lastHUD=performance.now();updateWalkHUD()}}
+function nearby(){if(inspected!==null||paused)return;let list=hitboxes.filter(h=>h.z<19).sort((a,b)=>a.z-b.z);if(!list.length){toast(T('Walk a little closer.'));return}ui.insertAdjacentHTML('beforeend',T('<div class="cover" id="near-modal"><section class="panel"><div class="kicker">Nearby subjects</div><h2 class="title">Look closer</h2><div class="stack">')+list.map(h=>'<button class="btn ghost" data-actor="'+h.id+'">'+L().actors[h.id].name+(seen.has(h.id)?T(' · Examined'):'')+'</button>').join('')+btn('close-near',T('Back'))+'</div></section></div>');paused=true;ui.querySelectorAll('[data-actor]').forEach(e=>e.onclick=()=>{ $('near-modal').remove();paused=false;inspect(+e.dataset.actor)});bind('close-near',()=>{$('near-modal').remove();paused=false})}
+function journal(){if(paused||inspected!==null)return;paused=true;let entries=[...notes.entries()];ui.insertAdjacentHTML('beforeend',T('<div class="cover" id="journal-modal"><section class="panel journal"><div class="kicker">Field notes · ')+L().place+T('</div><h2 class="title">Contradictions</h2><p class="copy">')+L().puzzle.hint+'</p>'+(objective()?'<p class="quest-line">'+objective()+'</p>':'')+'<div class="note-list">'+(entries.length?entries.map(([id,n])=>'<article><b>'+L().actors[id].name+'</b><p>'+n.text+'</p>'+(n.observation?'<p class="observation">'+n.observation+'</p>':'')+(n.history?.length?'<p>'+n.history[0]+'</p>':'')+'</article>').join(''):T('<p class="small">Talk to people and inspect the objects around you.</p>'))+'</div>'+btn('close-journal',T('Back'))+'</section></div>');bind('close-journal',()=>{$('journal-modal').remove();paused=false})}
 function inspect(id){if(quest.taken.includes(id)||mode!=='walk'||inspected!==null||paused)return;inspected=id;travel=cameraTravel;seen.add(id);searchKeys(id);let a=L().actors[id];if(!notes.has(id))notes.set(id,{text:a.description,observation:'',history:[]});updateWalkHUD();if(a.kind==='person')catNoise('talk');let n=notes.get(id);n.observation=id===target?a.anomaly.clue:'';if(id===target)fx('discover');renderInspect(id)}
-const keySites={8:'A brass key slips out from under the left sandal.',10:'The teapot rattles. A brass key lies beneath the saucer.',13:'A key is caught in the cuff of a clean yukata.'};
+const keySites={8:T('A brass key slips out from under the left sandal.'),10:T('The teapot rattles. A brass key lies beneath the saucer.'),13:T('A key is caught in the cuff of a clean yukata.')};
 const supplies=[9,11,15];
 const questReceiver=()=>index===3?3:E().quest.giver;
-function freshQuest(){return {asked:false,story:false,done:false,taken:[],searched:[],witness:false,stall:false,checked:false,plaque:false,wished:false}}
+const protectedRoles=[[2,14],[4,8,10,13],[1,3,5,7,12,14],[1,3,14],[3,9,11,15],[0,4,8]];
+function questRole(id){return protectedRoles[index].includes(id)}
+function freshQuest(){return {failed:false,playing:false,won:false,asked:false,story:false,done:false,taken:[],searched:[],witness:false,stall:false,checked:false,plaque:false,wished:false}}
 function objective(){
  const q=E().quest;
+ if(quest.failed)return T('Quest closed · Start a new journey to try again.');
  if(quest.done)return '✓ '+q.title;
  if(!quest.asked&&!quest.taken.length)return '';
  const remaining=ids=>ids.map(i=>L().actors[i].name.toLowerCase()).join(' · ');
  switch(index){
- case 0:return quest.taken.length?'Bring the purse to the greengrocer.':'Look for a pink coin purse.';
- case 1:return quest.searched.length===3?'Bring all three keys to the innkeeper.':quest.searched.length+'/3 keys · Check '+remaining([8,10,13].filter(id=>!quest.searched.includes(id)));
- case 2:return quest.taken.length?'Take the ribbon to the festival helper.':!quest.witness?'Ask the candy-apple guest about the ribbon.':!quest.stall?'Ask the vendor with the headband.':'Play the paper goldfish game at the dry tub.';
- case 3:return quest.checked?'Give the ticket to the student with a backpack.':quest.taken.length?'Show the ticket to the railway conductor.':'Find the paper ticket with a crescent punch.';
- case 4:return quest.taken.length===3?'Bring the gear to the mountain ascetic.':quest.taken.length+'/3 packed · '+remaining(supplies.filter(id=>!quest.taken.includes(id)));
- case 5:return quest.wished?'Tell the visitor in the sweater.':!quest.story?'Ask the visitor about the empty bowl.':!quest.plaque?'Ask the shrine maiden where to leave a wish.':'Write the wish at the ema plaque stand.';
+ case 0:return quest.taken.length?T('Bring the purse to the greengrocer.'):T('Look for a pink coin purse.');
+ case 1:return quest.searched.length===3?T('Bring all three keys to the innkeeper.'):quest.searched.length+T('/3 keys · Check ')+remaining([8,10,13].filter(id=>!quest.searched.includes(id)));
+ case 2:return quest.taken.length?T('Take the ribbon to the festival helper.'):!quest.witness?T('Ask the candy-apple guest about the ribbon.'):!quest.stall?T('Ask the vendor with the headband.'):quest.won?T('Collect the ribbon from the vendor.'):T('Play the paper goldfish game at the dry tub.');
+ case 3:return quest.checked?T('Give the ticket to the student with a backpack.'):quest.taken.length?T('Show the ticket to the railway conductor.'):T('Find the paper ticket with a crescent punch.');
+ case 4:return quest.taken.length===3?T('Bring the gear to the mountain ascetic.'):quest.taken.length+T('/3 packed · ')+remaining(supplies.filter(id=>!quest.taken.includes(id)));
+ case 5:return quest.wished?T('Tell the visitor in the sweater.'):!quest.story?T('Ask the visitor about the empty bowl.'):!quest.plaque?T('Ask the shrine maiden where to leave a wish.'):T('Write the wish at the ema plaque stand.');
  }
 }
 function canFinishQuest(){
  return [quest.taken.includes(14),quest.searched.length===3,quest.taken.includes(14),quest.checked,supplies.every(id=>quest.taken.includes(id)),quest.wished][index]
 }
 function questFocus(id){
- if(quest.done)return false;
- if(!quest.asked&&!quest.taken.length)return id===E().quest.giver;
+ if(quest.done||quest.failed||!quest.asked)return false;
  if(canFinishQuest())return id===questReceiver();
  switch(index){
  case 1:return !!keySites[id]&&!quest.searched.includes(id);
- case 2:return id===(!quest.witness?5:!quest.stall?3:7);
+ case 2:return id===(!quest.witness?5:!quest.stall||quest.won?3:7);
  case 3:return id===(quest.taken.length?1:14);
  case 4:return supplies.includes(id)&&!quest.taken.includes(id);
  case 5:return id===(!quest.story?4:!quest.plaque?0:8);
@@ -208,11 +219,12 @@ function searchKeys(id){
 }
 // Build the dialogue and its available actions from the same state.
 function questDialogue(id){
+ if(quest.failed)return {html:questRole(id)?'<p class="quest-line">'+objective()+'</p>':'',actions:[]};
  const q=E().quest,lines=[],actions=[];
  const add=(label,fn)=>actions.push({label,fn});
  const respond=(field)=>{quest[field]=true;catNoise('talk')};
  if(id===q.giver){
-  if(!quest.asked&&!quest.done)add('Ask what happened',()=>respond('asked'));
+  if(!quest.asked&&!quest.done)add(T('Ask what happened'),()=>respond('asked'));
   else if(!quest.done&&!quest.checked&&!canFinishQuest())lines.push(q.ask);
   if(quest.story)lines.push(q.story);
   else if(quest.asked)add(q.choice,()=>{quest.story=true;unlock('stories',index);catNoise('purr',true)});
@@ -220,83 +232,145 @@ function questDialogue(id){
  if(id===questReceiver()&&canFinishQuest()){
   if(quest.done)lines.push(q.finish);
   else {
-   if(index===3)lines.push('“A ticket? Mine had a little moon punched out of it. I’ve checked every pocket twice.”');
-   add(['Return the purse','Return the three keys','Give back the ribbon','Hand over the ticket','Deliver the hiking gear','Tell them about the plaque'][index],()=>{
+   if(index===3)lines.push(T('“A ticket? Mine had a little moon punched out of it. I’ve checked every pocket twice.”'));
+   add([T('Return the purse'),T('Return the three keys'),T('Give back the ribbon'),T('Hand over the ticket'),T('Deliver the hiking gear'),T('Tell them about the plaque')][index],()=>{
     quest.done=quest.asked=true;
-    let item=ACCESSORIES[index];unlock('accessories',item.id);fx('win');catNoise('happy',true);toast('New accessory · '+item.name)
+    let item=ACCESSORIES[index];unlock('accessories',item.id);fx('win');catNoise('happy',true);toast(T('New accessory · ')+item.name)
    })
   }
  }
  if(!quest.done){
-  const take=()=>{quest.taken.push(id);fx('discover');closeInspect();toast(L().actors[id].name+' collected')};
-  if((index===0||index===3)&&id===14)add(index===0?'Pick up the purse':'Pick up the ticket',take);
-  if(index===1&&quest.searched.includes(id))lines.push(keySites[id]+' · '+quest.searched.length+'/3 keys');
+  const take=()=>{quest.taken.push(id);fx('discover');closeInspect();toast(L().actors[id].name+T(' collected'))};
+  if((index===0||index===3)&&id===14)add(index===0?T('Pick up the purse'):T('Pick up the ticket'),take);
+  if(index===1&&quest.searched.includes(id))lines.push(keySites[id]+' · '+quest.searched.length+T('/3 keys'));
   if(index===2&&quest.asked&&!quest.taken.length){
    if(id===5){
-    if(!quest.witness)add('Did you see a red ribbon?',()=>respond('witness'));
-    else lines.push('“It slipped off her sleeve when she leaned over the goldfish tub. The vendor in the headband fished it out.”')
+    if(!quest.witness)add(T('Did you see a red ribbon?'),()=>respond('witness'));
+    else lines.push(T('“It slipped off her sleeve when she leaned over the goldfish tub. The vendor in the headband fished it out.”'))
    }
    if(id===3&&quest.witness){
-    if(!quest.stall)add('Ask for the ribbon',()=>respond('stall'));
-    else lines.push('“I hung it on the prize hook. Catch the three paper fish in the dry tub and I’ll give it back.”')
+    if(quest.won){
+     lines.push(T('“Not a single fold out of place! Here’s the ribbon. Take it back to the festival helper.”'));
+     add(T('Collect the ribbon'),()=>{quest.taken.push(14);fx('discover');toast(T('Ribbon collected'))})
+    }else if(!quest.stall)add(T('Ask for the ribbon'),()=>respond('stall'));
+    else lines.push(T('“I hung it on the prize hook. Catch the three paper fish in the dry tub and I’ll give it back.”'))
    }
-   if(id===7&&quest.stall)add('Play paper goldfish',openFishGame);
-   if(id===14)lines.push(quest.stall?'The ribbon is the prize at the dry goldfish tub.':'Only the stall keeper can take it off the hook.')
+   if(id===7&&quest.stall&&!quest.won)add(T('Play paper goldfish'),openFishGame);
+   if(id===14)lines.push(quest.won?T('The vendor is waiting to hand you the ribbon.'):quest.stall?T('The ribbon is the prize at the dry goldfish tub.'):T('Only the stall keeper can take it off the hook.'))
   }
   if(index===3&&id===1&&quest.taken.length){
-   if(!quest.checked)add('Match the ticket halves',()=>{quest.asked=true;respond('checked')});
-   else lines.push('“See how the two halves make a moon? It belongs to the student with the backpack. Take it over before the train comes.”')
+   if(!quest.checked)add(T('Match the ticket halves'),()=>{quest.asked=true;respond('checked')});
+   else lines.push(T('“See how the two halves make a moon? It belongs to the student with the backpack. Take it over before the train comes.”'))
   }
-  if(index===4&&quest.asked&&supplies.includes(id))add('Pack the '+L().actors[id].name.toLowerCase(),take);
+  if(index===4&&quest.asked&&supplies.includes(id))add(T('Pack the ')+L().actors[id].name.toLowerCase(),take);
   if(index===5&&quest.story&&!quest.wished){
    if(id===0){
-    if(!quest.plaque)add('Where can I leave a wish?',()=>respond('plaque'));
-    else lines.push('“Write it on a wooden ema. You’ll see the other wishes hanging from the plaque stand.”')
+    if(!quest.plaque)add(T('Where can I leave a wish?'),()=>respond('plaque'));
+    else lines.push(T('“Write it on a wooden ema. You’ll see the other wishes hanging from the plaque stand.”'))
    }
    if(id===8&&quest.plaque){
-    lines.push(quest.rethink?'The visitor left a light on for someone. Try another wish.':'A blank plaque waits. What did the visitor hope for?');
-    add('May the storm pass',()=>{quest.rethink=true});
-    add('May the tabby find her way home',()=>{quest.wished=true;fx('discover')});
-    add('May the harvest be plentiful',()=>{quest.rethink=true})
+    lines.push(T('What did the visitor hope for? Choose once. A wrong wish closes this quest for the journey.'));
+    add(T('May the storm pass'),lockQuest);
+    add(T('May the tabby find her way home'),()=>{quest.wished=true;fx('discover')});
+    add(T('May the harvest be plentiful'),lockQuest)
    }
   }
-  if(index===5&&id===8&&quest.wished)lines.push('The cedar plaque swings gently. A small paw print dries beside your wish.')
+  if(index===5&&id===8&&quest.wished)lines.push(T('The cedar plaque swings gently. A small paw print dries beside your wish.'))
  }
  if(!lines.length&&!actions.length)return {html:'',actions};
- const html='<div class="quest-box"><div class="kicker">小さな物語 · '+q.title+'</div>'+lines.map(s=>'<p>'+s+'</p>').join('')+'<div class="row quest-buttons">'+actions.map((a,j)=>btn('task-'+j,a.label,j===actions.length-1?'primary':'ghost')).join('')+'</div></div>';
+ const choices=index===5&&id===8&&actions.length===3;
+ const html=T('<div class="quest-box"><div class="kicker">小さな物語 · ')+q.title+'</div>'+lines.map(s=>'<p>'+s+'</p>').join('')+'<div class="row quest-buttons '+(choices?'wish-choice':'')+'" >'+actions.map((a,j)=>btn('task-'+j,a.label,!choices&&j===actions.length-1?'primary':'ghost')).join('')+'</div></div>';
  return {html,actions}
 }
+function lockQuest(){
+ quest.failed=true;quest.playing=false;checkpoint();fx('ghost')
+}
 function openFishGame(){
- if(mode!=='walk'||index!==2||inspected!==7||!quest.stall||quest.taken.length)return;
+ if(mode!=='walk'||index!==2||inspected!==7||!quest.stall||quest.taken.length||quest.failed||quest.won)return;
  setMode('fishing');
- let caught=0;
- const fish=Array.from({length:3},(_,j)=>'<button type="button" class="origami fish'+j+'" id="scoop-'+j+'" aria-label="Scoop paper fish '+(j+1)+'"><svg viewBox="0 0 90 58" aria-hidden="true"><path fill="#bb3424" d="M5 5L39 27 6 54 15 29Z"/><path fill="#f9aa47" d="M25 29L49 3 85 27 54 52Z"/><path fill="#ffdfae" d="M25 29L60 27 54 52Z"/><path fill="#dc4c30" d="M49 3L60 27 85 27Z"/><path fill="#ee6741" d="M54 52L60 27 85 27Z"/><circle cx="68" cy="24" r="4" fill="#2f1820" stroke="#fff4cd"/></svg></button>').join('');
- ui.innerHTML='<div class="cover"><section class="panel fish-panel"><div class="kicker">金魚すくい · Prize stall</div><h2 class="title">One last scoop</h2><p id="scoop-status" aria-live="polite">Tap all three paper fish before the lantern goes out.</p><div class="fish-timer" id="lantern"></div><div class="dry-tub">'+fish+'</div>'+btn('fish-back','Leave the stall')+'</section></div>';
+ const icon='<svg viewBox="0 0 90 58" aria-hidden="true"><path fill="#bb3424" d="M5 5L39 27 6 54 15 29Z"/><path fill="#f9aa47" d="M25 29L49 3 85 27 54 52Z"/><path fill="#ffdfae" d="M25 29L60 27 54 52Z"/><path fill="#ed5836" d="M49 3L60 27 85 27ZM54 52L60 27 85 27Z"/><circle cx="68" cy="24" r="4" fill="#2f1820" stroke="#fff4cd"/></svg>';
+ let live=false,held=null,caught=0,nets=assist?5:3,seconds=assist?48:24,deadline=0,last=0;
+ const fish=[0,1,2].map(i=>({i,x:0,y:0,done:false}));
+ ui.innerHTML=T('<div class="cover"><section class="panel fish-panel"><div class="kicker">金魚すくい</div><h2 class="title">One last scoop</h2><p id="scoop-status" aria-live="polite">Press a fish, drag it slowly to the bowl on the right and release. Rush or drop it and the paper net tears.</p><div class="fish-meter"><span id="catch-count"></span><span id="nets"></span><span id="seconds"></span></div><div class="dry-tub" id="tub"><div id="bowl"></div>')+fish.map(f=>'<span class="paper" id="paper'+f.i+'">'+icon+'</span>').join('')+T('<div id="scoop"></div></div><div id="fish-controls"><p class="fish-warning">One attempt per journey. Losing or leaving after you start closes this quest.</p><div class="row">')+btn('fish-back',T('Back'))+btn('cast',T('Start'),'primary')+'</div></div></section></div>';
+ const tub=$('tub'),net=$('scoop'),status=$('scoop-status'),controls=$('fish-controls');
  const leave=()=>{setMode('walk');walkUI()};
  bind('fish-back',leave);
- const duration=assist?22:13;
- const bar=$('lantern');bar.style.animationDuration=duration+'s';
- bar.addEventListener('animationend',()=>{
-  if(mode!=='fishing'||caught===3)return;
-  $('scoop-status').textContent='The lantern went out. The vendor lights it again.';
-  ui.querySelectorAll('.origami').forEach(b=>b.disabled=true);
-  bar.insertAdjacentHTML('afterend',btn('retry-fish','Try again','primary'));
-  bind('retry-fish',()=>{leave();inspect(7);openFishGame()})
- });
- for(let i=0;i<3;i++)bind('scoop-'+i,()=>{
-  const fish=$('scoop-'+i);if(mode!=='fishing'||fish.disabled)return;
-  fish.disabled=true;fish.classList.add('caught');caught++;fx('discover');
-  $('scoop-status').textContent=caught+' / 3 caught';
-  if(caught===3){
-   quest.taken.push(14);checkpoint();leave();toast('Ribbon won · Find the festival helper')
+ function meter(){
+  $('catch-count').textContent='🐟 '+caught+'/3';$('nets').textContent='◯ × '+nets;
+  $('seconds').textContent=seconds+T(' s')
+ }
+ function finishGame(win){
+  if(!live)return;
+  live=false;held=null;net.hidden=true;quest.playing=false;
+  if(win){quest.won=true;checkpoint();fx('win');status.textContent=T('You caught all three! Ask the vendor for the ribbon.')}
+  else{lockQuest();status.textContent=T('The stall has closed. Start a new journey to try this quest again.')}
+  controls.innerHTML=btn('fish-exit',T('Return to the festival'),'primary');bind('fish-exit',leave)
+ }
+ function place(f){let el=$('paper'+f.i);el.style.left=f.x+'%';el.style.top=f.y+'%'}
+ function swim(t){
+  for(let f of fish)if(!f.done&&held?.fish!==f){
+   let a=t*(assist?.92:1.77)*(1+.17*f.i)+f.i*2.07;
+   f.x=34+24*Math.sin(a);f.y=20+30*f.i+9*Math.sin(a*1.42);
+   place(f);$('paper'+f.i).style.transform='translate(-50%,-50%) scaleX('+(Math.cos(a)>0?1:-1)+')'
   }
+ }
+ function tick(now){
+  if(!live||mode!=='fishing')return;
+  if(now>=deadline){seconds=0;meter();finishGame(false);return}
+  if(now-last>=25){last=now;seconds=Math.ceil((deadline-now)/1000);meter();swim((now-deadline)/1000)}
+  requestAnimationFrame(tick)
+ }
+ function tear(){
+  if(!held)return;
+  held=null;net.hidden=true;nets--;meter();fx('dodge');status.textContent=T('The net tore. Move slowly and release over the bowl.');
+  if(!nets)finishGame(false)
+ }
+ function point(e){
+  const b=tub.getBoundingClientRect();return {x:(e.clientX-b.left)*100/b.width,y:(e.clientY-b.top)*100/b.height}
+ }
+ tub.onpointerdown=e=>{
+  if(!live||held)return;e.preventDefault();
+  const {x,y}=point(e),dist=f=>Math.hypot(x-f.x,(y-f.y)*.86);
+  const f=fish.filter(f=>!f.done&&dist(f)<(assist?15:11)).sort((a,b)=>dist(a)-dist(b))[0];
+  if(!f)return;
+  tub.setPointerCapture(e.pointerId);held={id:e.pointerId,fish:f,x,y,time:e.timeStamp,stress:0};
+  net.hidden=false;net.style.left=x+'%';net.style.top=y+'%';net.classList.remove('strain')
+ };
+ function drag(e){
+  if(!live||!held||held.id!==e.pointerId)return;
+  let {x,y}=point(e),dt=Math.max(0,e.timeStamp-held.time)/1000;
+  let d=Math.hypot(x-held.x,y-held.y);
+  // A small movement allowance absorbs touch jitter, never bank idle time.
+  held.stress=Math.max(0,held.stress+d-(assist?126:65)*Math.min(.09,dt));
+  net.classList.toggle('strain',held.stress>(assist?12:6));
+  if(held.stress>(assist?25:13)||x<0||x>100||y<0||y>100){tear();return}
+  Object.assign(held,{x,y,time:e.timeStamp});Object.assign(held.fish,{x,y});place(held.fish);
+  net.style.left=x+'%';net.style.top=y+'%'
+ }
+ tub.onpointermove=drag;
+ tub.onpointerup=e=>{
+  if(!held||e.pointerId!==held.id)return;
+  if(performance.now()>=deadline){finishGame(false);return}
+  drag(e);if(!held)return;
+  if(Math.hypot(held.x-83,(held.y-50)*.86)>(assist?17:13)){tear();return}
+  const f=held.fish;f.done=true;held=null;net.hidden=true;f.x=80+caught*3;f.y=43+caught*7;place(f);$('paper'+f.i).classList.add('landed');
+  caught++;meter();fx('discover');status.textContent=T('Gently now…');
+  if(caught===3)finishGame(true)
+ };
+ tub.onpointercancel=tub.onlostpointercapture=e=>{if(held?.id===e.pointerId)tear()};
+ net.hidden=true;meter();swim(0);
+ bind('cast',()=>{
+  if(live||mode!=='fishing')return;
+  live=quest.playing=true;checkpoint();deadline=performance.now()+seconds*1000;
+  controls.innerHTML=btn('forfeit',T('Give up'));bind('forfeit',()=>{if(confirm(T('Give up this quest for the rest of this journey?')))finishGame(false)});
+  requestAnimationFrame(tick)
  })
 }
 function renderInspect(id){const dialogue=questDialogue(id);let a=L().actors[id],n=notes.get(id),count=watchCounts.get(id)||0;
  const observation=n.observation?'<p class="observation">'+n.observation+'</p>':'';
  const history=(n.history||[]).slice(-1).map(h=>'<p class="wait-note">'+h+'</p>').join('');
- $('walk-bottom').innerHTML='<section class="panel inspect"><div class="dialog-head"><div><div class="kicker">調べる · Examine '+(a.kind==='prop'?'object':'person')+'</div><h2>'+a.name+'</h2></div><button class="iconbtn" id="close-inspect" aria-label="Close">✕</button></div><p class="quote">'+n.text+'</p>'+observation+history+dialogue.html+'<div class="row">'+btn('leave','Leave')+btn('accuse','Call out!','danger')+'</div></section>';
- bind('close-inspect',closeInspect);bind('leave',closeInspect);bind('observe',()=>observe(id));bind('accuse',()=>accuse(id));
+ $('walk-bottom').innerHTML=T('<section class="panel inspect"><div class="dialog-head"><div><div class="kicker">調べる · Examine ')+(a.kind==='prop'?T('object'):T('person'))+'</div><h2>'+a.name+T('</h2></div><button class="iconbtn" id="close-inspect" aria-label="Close">✕</button></div><p class="quote">')+n.text+'</p>'+observation+history+dialogue.html+'<div class="row">'+btn('leave',T('Leave'))+(questRole(id)?'':btn('accuse',T('Call out!'),'danger'))+'</div></section>';
+ bind('close-inspect',closeInspect);bind('leave',closeInspect);bind('observe',()=>observe(id));if(!questRole(id))bind('accuse',()=>accuse(id));
  dialogue.actions.forEach((a,j)=>bind('task-'+j,()=>{
   if(inspected!==id||mode!=='walk'||paused)return;
   a.fn();checkpoint();
@@ -304,43 +378,43 @@ function renderInspect(id){const dialogue=questDialogue(id);let a=L().actors[id]
  }))
 }
 function observe(id){if(inspected!==id)return;let a=L().actors[id],n=notes.get(id),count=(watchCounts.get(id)||0)+1;watchCounts.set(id,count);watched.add(id);n.history=n.history||[];
- const moment='(You waited.)…';
+ const moment=T('(You waited.)…');
  if(count===1)n.history.push(moment+' '+a.watch);
  else if(id===target&&count>=2){if(!n.observation){n.observation=a.anomaly.clue;fx('discover')}n.history.push(moment)}
- else if(count%3===0)n.history.push('(You waited a little longer.)…');
+ else if(count%3===0)n.history.push(T('(You waited a little longer.)…'));
  else n.history.push(moment);
  if(n.history.length>4)n.history.shift();renderInspect(id);
 }
 function closeInspect(){clearTimeout(observeTimer);inspected=null;accusation=null;walkUI()}
-function accuse(id){if(mode!=='walk'||inspected!==id)return;accusation=id;judge(id)}
-function judge(id){if(mode!=='walk'||accusation!==id)return;accusation=null;if(id===target){unlock('spirits',index);revealSpirit()}else{attempts--;wrong++;fx('dodge');inspected=null;if(attempts<=0){finish('escaped');return}toast('That was harmless. '+attempts+' chances remain.');walkUI()}}
-function pause(){if(mode!=='walk'&&mode!=='battle')return;paused=true;ui.insertAdjacentHTML('beforeend','<div class="cover" id="pause-modal"><section class="panel"><div class="kicker">Journey paused</div><h2 class="title">Catch your breath.</h2><div class="stack">'+btn('resume-play','Continue','primary')+btn('guide','Controls')+btn('closet-pause','Closet')+btn('quit','Return to title')+'</div></section></div>');bind('resume-play',()=>{$('pause-modal').remove();paused=false;lastFrame=performance.now()});bind('guide',help);bind('closet-pause',()=>openWardrobe(mode==='battle'?'battle':'walk'));bind('quit',()=>{if(confirm('Return to title? Your side quest is saved. The investigation will restart.'))menu()})}
-function sealScreen(){setMode('seal');selectMusic(index);sealPoints=[];sealUntil=performance.now()+Math.max(9000,14500-index*950);catNoise('happy',true);ui.innerHTML='<div class="cover"><section class="panel"><div class="kicker">Spirit subdued · '+L().yjp+'</div><h2 class="title">Trace the '+L().seal.toLowerCase()+'</h2><p class="copy">The spirit is vulnerable. Trace the talisman in one continuous stroke, in either direction between the two marked ends, to seal the defeated yokai before it recovers.</p><div class="rune-board"><canvas id="rune" width="320" height="320" aria-label="Trace the glowing shape"></canvas></div><div class="small" id="seal-time">'+Math.ceil((sealUntil-performance.now())/1000)+' seconds</div><div class="progress" style="margin:6px 0 11px"><div id="seal-progress" style="width:100%"></div></div><div class="row">'+btn('seal-redo','Clear')+btn('seal-skip','Leave unsealed','ghost')+'</div></section></div>';let r=$('rune'),active=false;const coord=e=>{const b=r.getBoundingClientRect();return [(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height]};r.onpointerdown=e=>{e.preventDefault();r.setPointerCapture(e.pointerId);active=true;sealPoints=[coord(e)];drawSeal()};r.onpointermove=e=>{if(active){sealPoints.push(coord(e));drawSeal()}};r.onpointerup=e=>{if(!active)return;active=false;sealPoints.push(coord(e));if(checkSeal(sealPoints,L().shape)){sealBonus=true;fx('discover');finish('won')}else{toast('The seal did not close. Try again.');drawSeal()}};r.onpointercancel=()=>{active=false};bind('seal-redo',()=>{sealPoints=[];drawSeal()});bind('seal-skip',()=>finish('won'));drawSeal();sealTimer=setInterval(()=>{if(mode!=='seal')return;let left=Math.max(0,sealUntil-performance.now());$('seal-time').textContent=Math.ceil(left/1000)+' seconds';$('seal-progress').style.width=(left/Math.max(9000,14500-index*950)*100)+'%';if(left<=0)finish('won')},100)}
+function accuse(id){if(questRole(id)||mode!=='walk'||inspected!==id)return;accusation=id;judge(id)}
+function judge(id){if(questRole(id)||mode!=='walk'||accusation!==id)return;accusation=null;if(id===target){unlock('spirits',index);revealSpirit()}else{attempts--;wrong++;fx('dodge');inspected=null;if(attempts<=0){finish('escaped');return}toast(T('That was harmless. ')+attempts+T(' chances remain.'));walkUI()}}
+function pause(){if(mode!=='walk'&&mode!=='battle')return;paused=true;ui.insertAdjacentHTML('beforeend',T('<div class="cover" id="pause-modal"><section class="panel"><div class="kicker">Journey paused</div><h2 class="title">Catch your breath.</h2><div class="stack">')+btn('resume-play',T('Continue'),'primary')+btn('guide',T('Controls'))+btn('closet-pause',T('Closet'))+btn('quit',T('Return to title'))+'</div></section></div>');bind('resume-play',()=>{$('pause-modal').remove();paused=false;lastFrame=performance.now()});bind('guide',help);bind('closet-pause',()=>openWardrobe(mode==='battle'?'battle':'walk'));bind('quit',()=>{if(confirm(T('Return to title? Your side quest is saved. The investigation will restart.')))menu()})}
+function sealScreen(){setMode('seal');selectMusic(index);sealPoints=[];sealUntil=performance.now()+Math.max(9000,14500-index*950);catNoise('happy',true);ui.innerHTML=T('<div class="cover"><section class="panel"><div class="kicker">Spirit subdued · ')+L().yjp+T('</div><h2 class="title">Trace the ')+L().seal.toLowerCase()+T('</h2><p class="copy">The spirit is vulnerable. Trace the talisman in one continuous stroke, in either direction between the two marked ends, to seal the defeated yokai before it recovers.</p><div class="rune-board"><canvas id="rune" width="320" height="320" aria-label="Trace the glowing shape"></canvas></div><div class="small" id="seal-time">')+Math.ceil((sealUntil-performance.now())/1000)+T(' seconds</div><div class="progress" style="margin:6px 0 11px"><div id="seal-progress" style="width:100%"></div></div><div class="row">')+btn('seal-redo',T('Clear'))+btn('seal-skip',T('Leave unsealed'),'ghost')+'</div></section></div>';let r=$('rune'),active=false;const coord=e=>{const b=r.getBoundingClientRect();return [(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height]};r.onpointerdown=e=>{e.preventDefault();r.setPointerCapture(e.pointerId);active=true;sealPoints=[coord(e)];drawSeal()};r.onpointermove=e=>{if(active){sealPoints.push(coord(e));drawSeal()}};r.onpointerup=e=>{if(!active)return;active=false;sealPoints.push(coord(e));if(checkSeal(sealPoints,L().shape)){sealBonus=true;fx('discover');finish('won')}else{toast(T('The seal did not close. Try again.'));drawSeal()}};r.onpointercancel=()=>{active=false};bind('seal-redo',()=>{sealPoints=[];drawSeal()});bind('seal-skip',()=>finish('won'));drawSeal();sealTimer=setInterval(()=>{if(mode!=='seal')return;let left=Math.max(0,sealUntil-performance.now());$('seal-time').textContent=Math.ceil(left/1000)+T(' seconds');$('seal-progress').style.width=(left/Math.max(9000,14500-index*950)*100)+'%';if(left<=0)finish('won')},100)}
 function drawSeal(){let g=$('rune')?.getContext('2d');if(!g)return;g.clearRect(0,0,320,320);g.strokeStyle='#8eaa9b40';g.lineWidth=1;for(let x=40;x<320;x+=40){g.beginPath();g.moveTo(x,0);g.lineTo(x,320);g.stroke();g.beginPath();g.moveTo(0,x);g.lineTo(320,x);g.stroke()}const line=(pts,color,width)=>{g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0]*320,p[1]*320):g.moveTo(p[0]*320,p[1]*320));g.strokeStyle=color;g.lineCap='round';g.lineJoin='round';g.lineWidth=width;g.stroke()};line(L().shape,'#8b4934',8);g.fillStyle='#ffe5a1';g.beginPath();g.arc(L().shape[0][0]*320,L().shape[0][1]*320,8,0,Math.PI*2);g.fill();g.strokeStyle='#82ba9f';g.lineWidth=3;g.beginPath();g.arc(L().shape.at(-1)[0]*320,L().shape.at(-1)[1]*320,8,0,Math.PI*2);g.stroke();if(sealPoints.length>1)line(sealPoints,'#29604d',6)}
 function resample(p,n=30){let ds=[0];for(let i=1;i<p.length;i++)ds.push(ds[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));let total=ds.at(-1);if(total<.02)return [];let out=[],j=1;for(let i=0;i<n;i++){let d=total*i/(n-1);while(j<ds.length-1&&ds[j]<d)j++;let a=p[j-1],b=p[j],k=(d-ds[j-1])/(ds[j]-ds[j-1]||1);out.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k])}return out}
 export function checkSeal(points,shape){let a=resample(points);if(a.length<2)return false;return [shape,[...shape].reverse()].some(path=>{let b=resample(path);if(b.length!==a.length)return false;let err=a.reduce((s,p,i)=>s+Math.hypot(p[0]-b[i][0],p[1]-b[i][1]),0)/a.length;return err<(.125-index*.003)&&Math.hypot(a[0][0]-b[0][0],a[0][1]-b[0][1])<.19&&Math.hypot(a.at(-1)[0]-b.at(-1)[0],a.at(-1)[1]-b.at(-1)[1])<.20})}
 const challenges=[
- 'One eye, one leg, and I still caught you in the rain.',
- 'My feet are asleep in room eight. My head heard you coming.',
- 'I borrowed a festival mask. Then I borrowed the face beneath it.',
- 'Look at me, little cat. Which part of my face do you remember?',
- 'One beat of my wings and every path leads back to me.',
- 'For a hundred winters I’ve guarded this gate. What makes you think you may pass?'
+ T('One eye, one leg, and I still caught you in the rain.'),
+ T('My feet are asleep in room eight. My head heard you coming.'),
+ T('I borrowed a festival mask. Then I borrowed the face beneath it.'),
+ T('Look at me, little cat. Which part of my face do you remember?'),
+ T('One beat of my wings and every path leads back to me.'),
+ T('For a hundred winters I’ve guarded this gate. What makes you think you may pass?')
 ];
 function revealSpirit(){
  setMode('reveal');bgm.pause();voice?.stop();
  // Prepare the next source in silence, even if the page regains focus.
  selectMusic(7+index);bgm.preload='auto';
  ui.innerHTML='<div class="cover encounter"><button id="challenge" class="challenge">'+
-  '<span class="spirit-quote"><b>'+L().yjp+'　'+L().yokai+'</b>“'+challenges[index]+'”</span>'+
-  '<img src="assets/'+L().enemy+'.webp" alt=""><span class="duel-cue">Tap to duel　◆</span></button></div>';
+  '<span class="spirit-quote"><b>'+(locale==='en'?L().yjp+'　':'')+L().yokai+'</b>“'+challenges[index]+'”</span>'+
+  '<img src="assets/'+L().enemy+T('.webp" alt=""><span class="duel-cue">Tap to duel　◆</span></button></div>');
  bind('challenge',()=>{if(mode==='reveal')startBattle()})
 }
 function startBattle(){setMode('battle');selectMusic(7+index);let d=L().duel;let hp=d.hp;
- battle={player:d.player,maxPlayer:d.player,enemy:Math.max(1,hp-4),maxEnemy:hp,phase:'idle',phaseTime:0,delay:rand(d.idle[0],d.idle[1]),wind:0,open:0,rigid:0,action:0,actionDuration:0,actionKind:'',enemyAction:0,enemyEvade:0,perfect:0,hits:0,swipes:0,message:sealBonus?'Seal weakened the spirit.':'',msgTime:2.0,flashed:0,tutorial:index===0,move:null,comboIndex:0,comboClean:true,invul:0,lastDodge:-99,clock:0,impactDone:false,visual:{},lastMove:-1,hitstop:0,hitEffect:0,hitPower:0,injury:0};
+ battle={player:d.player,maxPlayer:d.player,enemy:Math.max(1,hp-4),maxEnemy:hp,phase:'idle',phaseTime:0,delay:rand(d.idle[0],d.idle[1]),wind:0,open:0,rigid:0,action:0,actionDuration:0,actionKind:'',enemyAction:0,enemyEvade:0,perfect:0,hits:0,swipes:0,message:sealBonus?T('Seal weakened the spirit.'):'',msgTime:2.0,flashed:0,tutorial:index===0,move:null,comboIndex:0,comboClean:true,invul:0,lastDodge:-99,clock:0,impactDone:false,visual:{},lastMove:-1,hitstop:0,hitEffect:0,hitPower:0,injury:0};
  fx('ghost');battleUI()}
-function battleUI(){ui.innerHTML='<div class="hud duel-hud"><div class="hud-top"><div class="titlegroup"><div class="kicker">DUEL '+(index+1)+' / 6 · '+L().yjp+'</div><div class="hud-title">'+L().yokai+'</div></div><button class="iconbtn" id="pause">Ⅱ</button>'+soundButton()+'</div><div class="hp-row"><div class="hpbox"><span id="player-hp-label">'+C().name+'</span><div class="hp-track"><div id="player-hp" class="hp-fill"></div></div></div><div class="hpbox"><span id="enemy-hp-label">'+L().yokai+'</span><div class="hp-track"><div id="enemy-hp" class="hp-fill enemyhp"></div></div></div></div></div><div class="duel-feedback" id="duel-feedback"><span id="battle-prompt"></span></div>'+(battle.tutorial?'<div class="duel-tutorial" id="duel-tutorial"><section class="panel"><div class="kicker">First duel</div><h2 class="title">Read the spirit.</h2><div class="gesture-demo"><span>←</span><div><b>Dodge</b><small>Swipe left just before impact.</small></div></div><div class="gesture-demo"><span>→</span><div><b>Paw strike</b><small>Swipe right when the spirit staggers.</small></div></div><p class="copy">Premature strikes leave you exposed. Some spirits feint or strike several times. A perfectly timed dodge interrupts the sequence and opens a counterattack.</p><div class="tutorial-ready">Tap anywhere to begin.</div></section></div>':'');bind('pause',pause);soundBind();updateBattleHUD()}
-function updateBattleHUD(){if(!battle||!$('player-hp'))return;let b=battle;$('player-hp').style.width=(b.player/b.maxPlayer*100)+'%';$('enemy-hp').style.width=(b.enemy/b.maxEnemy*100)+'%';$('player-hp-label').textContent=C().name+' · '+b.player+'/'+b.maxPlayer;$('enemy-hp-label').textContent=L().yokai+' · '+b.enemy+'/'+b.maxEnemy;let p=$('battle-prompt');if(p){p.textContent=b.msgTime>0?b.message:b.phase==='exposed'?'Counter now!':'';$('duel-feedback')?.classList.toggle('open',b.phase==='exposed')}}
+function battleUI(){ui.innerHTML=T('<div class="hud duel-hud"><div class="hud-top"><div class="titlegroup"><div class="kicker">DUEL ')+(index+1)+' / 6 · '+L().yjp+'</div><div class="hud-title">'+L().yokai+'</div></div><button class="iconbtn" id="pause">Ⅱ</button>'+soundButton()+'</div><div class="hp-row"><div class="hpbox"><span id="player-hp-label">'+C().name+'</span><div class="hp-track"><div id="player-hp" class="hp-fill"></div></div></div><div class="hpbox"><span id="enemy-hp-label">'+L().yokai+'</span><div class="hp-track"><div id="enemy-hp" class="hp-fill enemyhp"></div></div></div></div></div><div class="duel-feedback" id="duel-feedback"><span id="battle-prompt"></span></div>'+(battle.tutorial?T('<div class="duel-tutorial" id="duel-tutorial"><section class="panel"><div class="kicker">First duel</div><h2 class="title">Read the spirit.</h2><div class="gesture-demo"><span>←</span><div><b>Dodge</b><small>Swipe left just before impact.</small></div></div><div class="gesture-demo"><span>→</span><div><b>Paw strike</b><small>Swipe right when the spirit staggers.</small></div></div><p class="copy">Premature strikes leave you exposed. Some spirits feint or strike several times. A perfectly timed dodge interrupts the sequence and opens a counterattack.</p><div class="tutorial-ready">Tap anywhere to begin.</div></section></div>'):'');bind('pause',pause);soundBind();updateBattleHUD()}
+function updateBattleHUD(){if(!battle||!$('player-hp'))return;let b=battle;$('player-hp').style.width=(b.player/b.maxPlayer*100)+'%';$('enemy-hp').style.width=(b.enemy/b.maxEnemy*100)+'%';$('player-hp-label').textContent=C().name+' · '+b.player+'/'+b.maxPlayer;$('enemy-hp-label').textContent=L().yokai+' · '+b.enemy+'/'+b.maxEnemy;let p=$('battle-prompt');if(p){p.textContent=b.msgTime>0?b.message:b.phase==='exposed'?T('Counter now!'):'';$('duel-feedback')?.classList.toggle('open',b.phase==='exposed')}}
 function msg(s,t=1.1){battle.message=s;battle.msgTime=t}
 function chooseAttack(){
  let b=battle,d=L().duel;let n=Math.floor(Math.random()*d.moves.length);if(n===b.lastMove&&d.moves.length>1)n=(n+1+Math.floor(Math.random()*(d.moves.length-1)))%d.moves.length;
@@ -351,7 +425,7 @@ function setIdle(b,delay){b.phase='idle';b.phaseTime=0;b.open=0;b.delay=delay??r
 function setAction(b,kind,duration){b.actionKind=kind;b.actionDuration=duration;b.action=duration}
 function battleInput(dir){
  if(mode!=='battle'||paused||!battle||battle.tutorial)return;let b=battle,d=L().duel;if(b.finishing||b.rigid>0||b.action>0)return;b.swipes++;
- if(dir<0){setAction(b,'dodge',.36);b.invul=.38+(assist?.09:0);b.lastDodge=b.clock;fx('dodge');if(b.phase==='idle'||b.phase==='feint'){b.rigid=.23;msg('Too early.',.65)}}
+ if(dir<0){setAction(b,'dodge',.36);b.invul=.38+(assist?.09:0);b.lastDodge=b.clock;fx('dodge');if(b.phase==='idle'||b.phase==='feint'){b.rigid=.23;msg(T('Too early.'),.65)}}
  else {
   setAction(b,'slap',.38);
   // Resolve at the extended-paw keyframe, not at the initial gesture.
@@ -362,16 +436,16 @@ function battleInput(dir){
 }
 function resolveStrike(b){
  const p=b.pendingStrike;if(!p)return;b.pendingStrike=null;
- if(!p.hit){b.rigid=.79+index*.055;b.stumble=b.rigid;b.enemyEvade=.46;msg('Missed — off balance.',1);fx('dodge');if(b.phase==='idle')b.delay=Math.min(b.delay,b.phaseTime+.15);return}
- const dmg=p.damage;b.enemy=Math.max(0,b.enemy-dmg);b.hits++;b.enemyAction=p.counter?.42:.24;b.rigid=p.counter?.30:.47;fx('hit');b.hitstop=p.counter?.07:.04;b.hitEffect=p.counter?.50:.39;b.hitPower=dmg;msg((p.counter?'COUNTER · ':'Glancing hit · ')+dmg,p.counter?1:.8);
+ if(!p.hit){b.rigid=.79+index*.055;b.stumble=b.rigid;b.enemyEvade=.46;msg(T('Missed — off balance.'),1);fx('dodge');if(b.phase==='idle')b.delay=Math.min(b.delay,b.phaseTime+.15);return}
+ const dmg=p.damage;b.enemy=Math.max(0,b.enemy-dmg);b.hits++;b.enemyAction=p.counter?.42:.24;b.rigid=p.counter?.30:.47;fx('hit');b.hitstop=p.counter?.07:.04;b.hitEffect=p.counter?.50:.39;b.hitPower=dmg;msg((p.counter?T('COUNTER · '):T('Glancing hit · '))+dmg,p.counter?1:.8);
  if(b.enemy<=0){b.move=null;b.phase='exposed';b.phaseTime=0;b.open=2;b.finishing=.60;return}
  if(p.counter)setIdle(b,rand(.8,1.28))
 }
 function resolveImpact(b){
  let move=b.move,d=L().duel,perfectWindow=move.window+(assist?.12:0),timed=b.clock-b.lastDodge,evaded=b.invul>0,perfect=evaded&&timed<=perfectWindow+.095;
  b.impactDone=true;
- if(evaded){if(perfect){b.perfect++;streak++;turns++;msg('Perfect dodge',.78)}else{msg('Dodged',.7);fx('dodge')}}
- else{b.comboClean=false;b.player=Math.max(0,b.player-move.damage);b.flashed=.35;b.injury=.58;b.stumble=.58;b.hitstop=.075;b.rigid=Math.max(b.rigid,.58);b.action=0;b.actionKind='';b.pendingStrike=null;msg('−'+move.damage+' HP',.85);fx('hurt');catNoise('hurt',true);if(b.player<=0){finish('lost');return}}
+ if(evaded){if(perfect){b.perfect++;streak++;turns++;msg(T('Perfect dodge'),.78)}else{msg(T('Dodged'),.7);fx('dodge')}}
+ else{b.comboClean=false;b.player=Math.max(0,b.player-move.damage);b.flashed=.35;b.injury=.58;b.stumble=.58;b.hitstop=.075;b.rigid=Math.max(b.rigid,.58);b.action=0;b.actionKind='';b.pendingStrike=null;msg('−'+move.damage+T(' HP'),.85);fx('hurt');catNoise('hurt',true);if(b.player<=0){finish('lost');return}}
  b.lastImpactPerfect=perfect;
 }
 function updateBattle(dt){
@@ -383,8 +457,8 @@ function updateBattle(dt){
  else if(b.phase==='strike'){
   if(!b.impactDone&&b.phaseTime>=.105){resolveImpact(b);if(mode!=='battle')return}
   if(b.phaseTime>=.27){let combos=b.move.combo||[];
-   if(b.lastImpactPerfect){b.phase='exposed';b.phaseTime=0;b.open=b.move.open+(assist?.35:0);msg('Perfect dodge · Counter!',.9);fx('discover')}
-   else if(b.comboIndex<combos.length){let w=combos[b.comboIndex++];b.phase='wind';b.phaseTime=0;b.wind=w+(assist?.23:0);b.impactDone=false;if(b.lastImpactPerfect)msg('Again!',.47)}
+   if(b.lastImpactPerfect){b.phase='exposed';b.phaseTime=0;b.open=b.move.open+(assist?.35:0);msg(T('Perfect dodge · Counter!'),.9);fx('discover')}
+   else if(b.comboIndex<combos.length){let w=combos[b.comboIndex++];b.phase='wind';b.phaseTime=0;b.wind=w+(assist?.23:0);b.impactDone=false;if(b.lastImpactPerfect)msg(T('Again!'),.47)}
    
    else{b.phase='recover';b.phaseTime=0}
   }
@@ -397,26 +471,26 @@ function finish(outcome){
  if(audioScene>=7)selectMusic(index);
  const r={index,outcome,seal:outcome==='won'&&sealBonus,examined:seen.size,attempts,perfect:battle&&outcome!=='escaped'?battle.perfect:0,health:battle&&outcome!=='escaped'?battle.player/battle.maxPlayer:0,quest:quest.done,story:quest.story};
  r.photo=photoVariant(r);results.push(r);let photoId=index*10+r.photo;if(!Object.prototype.hasOwnProperty.call(collection.photoWear,photoId))collection.photoWear[photoId]=collection.equipped;unlock('photos',photoId);if(outcome!=='escaped')unlock('spirits',index);if(outcome==='won'){fx('win');catNoise('happy',true)}else if(outcome==='escaped')fx('ghost')
- setMode('postcard');let image=makePostcard(index,coat,outcome,r.photo),memory=E().photos[r.photo];postcards[index]=image;let message=outcome==='won'?L().win:outcome==='lost'?L().loss:L().escape;let state=outcome==='won'?(r.seal?'Spirit sealed':'Spirit subdued · escaped seal'):outcome==='lost'?'Spirit prevailed':'Disguise escaped';
- ui.innerHTML='<div class="cover"><section class="panel postcard-panel"><div class="kicker">思い出 '+(index+1)+' / 6</div><h2 class="title outcome '+outcome+'">'+(outcome==='won'?'VICTORY':outcome==='lost'?'DEFEATED':'YOKAI ESCAPED')+'</h2><div class="outcome-sub">'+state+'</div><div class="postcard"><img src="'+image+'" alt="'+memory[0]+'"><div class="postcard-cap"><span>'+L().place+' · '+memory[0]+'</span><span class="seal">写真 '+String(r.photo+1).padStart(2,'0')+' / 10</span></div></div><p class="copy outcome-story">'+message+' <small>'+memory[1]+'</small></p><div class="detail"><div>'+L().yokai+' · '+L().yjp+'</div><div>'+r.examined+' examined · '+r.perfect+' perfect dodges · '+(r.seal?'Sealed':'Unsealed')+'</div><div>'+(r.quest?'✓ '+E().quest.title:'Side quest unfinished')+' · '+(r.story?'Story heard':'Story not heard')+'</div><div class="small">Photo added to the album.</div></div>'+btn('next',index===5?'View your adventure':'On to the next loop','primary')+'</section></div>';
+ setMode('postcard');let image=makePostcard(index,coat,outcome,r.photo),memory=E().photos[r.photo];postcards[index]=image;let message=outcome==='won'?L().win:outcome==='lost'?L().loss:L().escape;let state=outcome==='won'?(r.seal?T('Spirit sealed'):T('Spirit subdued · escaped seal')):outcome==='lost'?T('Spirit prevailed'):T('Disguise escaped');
+ ui.innerHTML='<div class="cover"><section class="panel postcard-panel"><div class="kicker">思い出 '+(index+1)+' / 6</div><h2 class="title outcome '+outcome+'">'+(outcome==='won'?T('VICTORY'):outcome==='lost'?T('DEFEATED'):T('YOKAI ESCAPED'))+'</h2><div class="outcome-sub">'+state+'</div><div class="postcard"><img src="'+image+'" alt="'+memory[0]+'"><div class="postcard-cap"><span>'+L().place+' · '+memory[0]+'</span><span class="seal">写真 '+String(r.photo+1).padStart(2,'0')+' / 10</span></div></div><p class="copy outcome-story">'+message+' <small>'+memory[1]+'</small></p><div class="detail"><div>'+L().yokai+' · '+L().yjp+'</div><div>'+r.examined+T(' examined · ')+r.perfect+T(' perfect dodges · ')+(r.seal?T('Sealed'):T('Unsealed'))+'</div><div>'+(r.quest?'✓ '+E().quest.title:quest.failed?T('Side quest failed'):T('Side quest unfinished'))+' · '+(r.story?T('Story heard'):T('Story not heard'))+T('</div><div class="small">Photo added to the album.</div></div>')+btn('next',index===5?T('View your adventure'):T('On to the next loop'),'primary')+'</section></div>';
  index++;checkpoint();bind('next',startLevel)
 }
 function makePostcard(i,c,outcome,variant){let v=Number.isInteger(variant)?variant:outcome==='won'?6:outcome==='lost'?2:0;return 'assets/v4/photo'+i+'-'+v+'.webp'}
 function finalScreen(review=false){
  setMode('final');let won=results.filter(r=>r.outcome==='won').length,found=results.filter(r=>r.outcome!=='escaped').length,perfect=results.reduce((s,r)=>s+(r.perfect||0),0),seals=results.filter(r=>r.seal).length,quests=results.filter(r=>r.quest).length,stories=results.filter(r=>r.story).length;
- let score=won*100+found*30+seals*20+perfect*5+quests*25+stories*10,rank=won===6&&seals===6?'Keeper of the Six Gates':won>=4?'Moonlit Guardian':won>=2?'Spirit Chaser':'Brave Little Wanderer';
+ let score=won*100+found*30+seals*20+perfect*5+quests*25+stories*10,rank=won===6&&seals===6?T('Keeper of the Six Gates'):won>=4?T('Moonlit Guardian'):won>=2?T('Spirit Chaser'):T('Brave Little Wanderer');
  unlock('endings','return');if(seals===6)unlock('endings','keeper');if(quests===6&&stories===6&&results[5]?.seal)unlock('endings','kindness');if(seals===6&&results.every(r=>r.health>=.5))unlock('endings','perfect');if(won===0)unlock('endings','wanderer');
- if(quests===6&&stories===6&&results[5]?.seal)rank='The Bell of Six Memories';checkpoint();
+ if(quests===6&&stories===6&&results[5]?.seal)rank=T('The Bell of Six Memories');checkpoint();
  if(!review){
  setMode('dusk');
  const finds=collection.photos.length, lost=found-won;
- let line=seals===6?'All six gates are quiet. I can hear you purring from here.':won===0?(lost?'Those paws took a beating today. Come sleep on my coat.':'They all slipped away. At least you knew the way home.'):score>=780?'You made the long road home feel safe again.':lost>won?'You kept getting back up. I saw every time.':seals?'Even the wind sounds different with '+seals+(seals===1?' gate closed.':' gates closed.'):'You chased them off, little one. Tomorrow we’ll mend the seals.';
- line+=quests===6?' Six neighbours came by to thank you.':stories>=3?' You’ve brought back pieces of a day I thought I’d forgotten.':finds===60?' The album’s full. We’ll need another.':collection.accessories.length?' Leave your treasures by the door.':' I’ve kept your supper warm.';
- ui.innerHTML='<div class="cover dusk"><section class="panel"><div class="kicker">ただいま　/　Home at dusk</div><p class="lastline">“'+line+'”</p>'+btn('day','Look back on the day','primary')+'</section></div>';
+ let line=seals===6?T('All six gates are quiet. I can hear you purring from here.'):won===0?(lost?T('Those paws took a beating today. Come sleep on my coat.'):T('They all slipped away. At least you knew the way home.')):score>=780?T('You made the long road home feel safe again.'):lost>won?T('You kept getting back up. I saw every time.'):seals?T('Even the wind sounds different with ')+seals+(seals===1?T(' gate closed.'):T(' gates closed.')):T('You chased them off, little one. Tomorrow we’ll mend the seals.');
+ line+=quests===6?T(' Six neighbours came by to thank you.'):stories>=3?T(' You’ve brought back pieces of a day I thought I’d forgotten.'):finds===60?T(' The album’s full. We’ll need another.'):collection.accessories.length?T(' Leave your treasures by the door.'):T(' I’ve kept your supper warm.');
+ ui.innerHTML=T('<div class="cover dusk"><section class="panel"><div class="kicker">ただいま　/　Home at dusk</div><p class="lastline">“')+line+'”</p>'+btn('day',T('Look back on the day'),'primary')+'</section></div>';
  bind('day',()=>{unlockAudio();finalScreen(true)});return
  }
  selectMusic(6);
- ui.innerHTML='<div class="screen final-scroll" style="justify-content:center"><section class="results" id="sharecard"><div class="kicker">猫結界 · 写真帖</div><div class="result-top"><img src="assets/'+C().file+'.webp" alt="'+C().label+' cat"><div><div class="score">'+score+'</div><div class="small">Journey score</div></div></div><h2 class="title">'+rank+'</h2><div class="stats"><div><strong>'+won+'/6</strong><small>Won</small></div><div><strong>'+seals+'/6</strong><small>Sealed</small></div><div><strong>'+quests+'/6</strong><small>Quests</small></div><div><strong>'+perfect+'</strong><small>Perfect dodges</small></div></div><div class="results-grid">'+LEVELS.map((l,i)=>{let r=results.find(x=>x.index===i),o=r?.outcome||'escaped',v=r?.photo??photoVariant(r||{outcome:'escaped',examined:0});if(!r)return '<div class="memory missing"><div class="locked-photo">未</div><b>'+l.place+'</b></div>';return '<div class="memory"><img src="'+(postcards[i]||makePostcard(i,coat,o,v))+'" alt="'+EXTRAS[i].photos[v][0]+'"><span>'+(r?.seal?'印':o==='won'?'✓':o==='lost'?'♡':'·')+'</span><b>'+EXTRAS[i].photos[v][0]+'</b></div>'}).join('')+'</div><div class="small">'+C().label+' cat · '+collection.photos.length+'/60 photos collected · '+wrong+' wrong call-outs'+(assist?' · Relaxed timing':'')+'</div><div class="small">hiuwo.github.io/neko-kekkai/</div></section><div class="stack">'+btn('end-album','Open photo album · '+collection.photos.length+'/60','primary')+btn('replay','Return to title')+'</div></div>';
+ ui.innerHTML=T('<div class="screen final-scroll" style="justify-content:center"><section class="results" id="sharecard"><div class="kicker">猫結界 · 写真帖</div><div class="result-top"><img src="assets/')+C().file+'.webp" alt="'+C().name+T(' cat"><div><div class="score">')+score+T('</div><div class="small">Journey score</div></div></div><h2 class="title">')+rank+'</h2><div class="stats"><div><strong>'+won+T('/6</strong><small>Won</small></div><div><strong>')+seals+T('/6</strong><small>Sealed</small></div><div><strong>')+quests+T('/6</strong><small>Quests</small></div><div><strong>')+perfect+T('</strong><small>Perfect dodges</small></div></div><div class="results-grid">')+LEVELS.map((l,i)=>{let r=results.find(x=>x.index===i),o=r?.outcome||'escaped',v=r?.photo??photoVariant(r||{outcome:'escaped',examined:0});if(!r)return '<div class="memory missing"><div class="locked-photo">未</div><b>'+l.place+'</b></div>';return '<div class="memory"><img src="'+(postcards[i]||makePostcard(i,coat,o,v))+'" alt="'+EXTRAS[i].photos[v][0]+'"><span>'+(r?.seal?'印':o==='won'?'✓':o==='lost'?'♡':'·')+'</span><b>'+EXTRAS[i].photos[v][0]+'</b></div>'}).join('')+'</div><div class="small">'+C().name+' · '+collection.photos.length+T('/60 photos collected · ')+wrong+T(' wrong call-outs')+(assist?T(' · Relaxed timing'):'')+'</div><div class="small">hiuwo.github.io/neko-kekkai/</div></section><div class="stack">'+btn('end-album',T('Open photo album · ')+collection.photos.length+'/60','primary')+btn('replay',T('Return to title'))+'</div></div>';
  bind('replay',menu);bind('end-album',()=>openAlbum('final'))
 }
 const necks=new WeakMap();
@@ -475,23 +549,23 @@ function drawAccessory(g,x,y,h,item,back=false,rotation=0,cat=null){
 }
 function openWardrobe(from){
  sharedAssets();wardrobeReturn=from;if(from==='walk'||from==='battle'){paused=true;document.getElementById('wardrobe-modal')?.remove()}else setMode('wardrobe');
- const html='<div class="cover" id="wardrobe-modal"><section class="panel collection-panel"><div class="kicker">衣装 · Wardrobe</div><h2 class="title">Closet</h2><div class="coats">'+COATS.map((c,i)=>'<button class="coat '+(coat===i?'active':'')+'" data-closet-coat="'+i+'">'+portrait(i,true)+''+c.label+'</button>').join('')+'</div><div class="ward-list">'+['none',...ACCESSORIES.map(a=>a.id)].map(id=>{let item=ACCESSORIES.find(a=>a.id===id),available=id==='none'||collection.accessories.includes(id),active=id==='none'?!collection.equipped:collection.equipped===id;return '<button class="ward-item '+(active?'active':'')+'" data-wear="'+id+'" '+(available?'':'disabled')+'><span class="ward-mark" style="--item:'+ (item?.color||'#a3b3aa')+'">'+(item?.jp||'無')+'</span><span><b>'+(item?.name||'No accessory')+'</b><small>'+(available?(active?'Equipped':'Available'):'Unlock in loop '+(item.level+1))+'</small></span><span>'+(active?'✓':available?'＋':'🔒')+'</span></button>'}).join('')+'</div>'+btn('ward-back','Back','primary')+'</section></div>';
+ const html=T('<div class="cover" id="wardrobe-modal"><section class="panel collection-panel"><div class="kicker">衣装 · Wardrobe</div><h2 class="title">Closet</h2><div class="coats">')+COATS.map((c,i)=>'<button class="coat '+(coat===i?'active':'')+'" data-closet-coat="'+i+'">'+portrait(i,true)+''+c.name+'</button>').join('')+'</div><div class="ward-list">'+['none',...ACCESSORIES.map(a=>a.id)].map(id=>{let item=ACCESSORIES.find(a=>a.id===id),available=id==='none'||collection.accessories.includes(id),active=id==='none'?!collection.equipped:collection.equipped===id;return '<button class="ward-item '+(active?'active':'')+'" data-wear="'+id+'" '+(available?'':'disabled')+'><span class="ward-mark" style="--item:'+ (item?.color||'#a3b3aa')+'">'+(item?.jp||'無')+'</span><span><b>'+(item?.name||T('No accessory'))+'</b><small>'+(available?(active?T('Equipped'):T('Available')):T('Unlock in loop ')+(item.level+1))+'</small></span><span>'+(active?'✓':available?'＋':'🔒')+'</span></button>'}).join('')+'</div>'+btn('ward-back',T('Back'),'primary')+'</section></div>';
  if(from==='walk'||from==='battle')ui.insertAdjacentHTML('beforeend',html);else ui.innerHTML=html;
  ui.querySelectorAll('[data-closet-coat]').forEach(b=>b.onclick=()=>{coat=+b.dataset.closetCoat;storeSettings();sharedAssets();if(mode==='walk'||mode==='battle')checkpoint();openWardrobe(from)});ui.querySelectorAll('[data-wear]').forEach(e=>e.onclick=()=>{const id=e.dataset.wear;if(id!=='none'&&!collection.accessories.includes(id))return;collection.equipped=id==='none'?null:id;saveCollection();openWardrobe(from)});
  bind('ward-back',()=>{if(from==='walk'||from==='battle'){document.getElementById('wardrobe-modal')?.remove();paused=!!document.getElementById('pause-modal')}else menu()})
 }
 function openAlbum(from='menu'){albumReturn=from;albumCoat=coat;albumTab='photos';albumLevel=0;showAlbum()}
 function showAlbum(){setMode('album');
- let tabs='<div class="album-tabs">'+[['photos','写真 Photos'],['spirits','妖怪 Yokai'],['endings','結末 Endings']].map(([id,label])=>'<button class="album-tab '+(albumTab===id?'active':'')+'" data-tab="'+id+'">'+label+'</button>').join('')+'</div>';
+ let tabs='<div class="album-tabs">'+[['photos',T('写真 Photos')],['spirits',T('妖怪 Yokai')],['endings',T('結末 Endings')]].map(([id,label])=>'<button class="album-tab '+(albumTab===id?'active':'')+'" data-tab="'+id+'">'+label+'</button>').join('')+'</div>';
  let body='';
  if(albumTab==='photos'){
-  body='<div class="album-levels">'+LEVELS.map((l,i)=>'<button data-level="'+i+'" class="'+(i===albumLevel?'active':'')+'">'+(i+1)+'</button>').join('')+'</div><div class="album-sub"><b>'+LEVELS[albumLevel].place+'</b><span>'+collection.photos.filter(v=>Math.floor(v/10)===albumLevel).length+'/10</span></div><div class="album-grid">'+EXTRAS[albumLevel].photos.map((ph,v)=>{let unlocked=collection.photos.includes(albumLevel*10+v);return '<button class="album-photo '+(unlocked?'unlocked':'locked')+'" data-photo="'+v+'" '+(unlocked?'':'disabled')+'>'+(unlocked?'<img src="'+makePostcard(albumLevel,albumCoat,'won',v)+'" alt="'+ph[0]+'">':'<div class="locked-photo"><span>封</span><small>'+String(v+1).padStart(2,'0')+'</small></div>')+'<b>'+(unlocked?ph[0]:'Unknown memory')+'</b><small>'+(unlocked?'Tap to view':PHOTO_HINTS[v])+'</small></button>'}).join('')+'</div>'
- }else if(albumTab==='spirits')body='<div class="bio-list">'+LEVELS.map((l,i)=>{let found=collection.spirits.includes(i);return '<article class="bio-card">'+(found?'<img src="assets/'+l.enemy+'.webp" alt="'+l.yokai+'"><div><h3>'+l.yokai+' · '+l.yjp+'</h3><p>'+EXTRAS[i].bio+'</p><p class="small">'+l.place+' · '+l.duel.moves.length+' combat patterns</p></div>':'<div class="locked-spirit">封</div><div><h3>Unknown spirit '+(i+1)+'</h3><p>Find its disguise in '+l.place+'.</p></div>')+'</article>'}).join('')+'</div>';
- else body='<div class="ending-list">'+ENDINGS.map(e=>'<article class="ending-card '+(collection.endings.includes(e.id)?'unlocked':'locked')+'"><div class="ending-seal">'+(collection.endings.includes(e.id)?'印':'封')+'</div><div><h3>'+(collection.endings.includes(e.id)?e.name:'Unknown ending')+'</h3><p>'+e.desc+'</p></div></article>').join('')+'</div><div class="kicker" style="margin-top:14px">六つの記憶 · Hidden story</div><div class="fragment-list">'+EXTRAS.map((e,i)=>'<p>'+ (collection.stories.includes(i)?'✓ '+e.quest.fragment:'・ Hear the optional story in loop '+(i+1))+'</p>').join('')+'</div>';
- ui.innerHTML='<div class="cover collection-cover"><section class="panel collection-panel"><div class="album-head"><div><div class="kicker">猫結界 · COLLECTION</div><h2 class="title">Neko Shashin</h2></div><div class="album-count">'+collection.photos.length+'<small>/ 60</small></div></div>'+tabs+'<div class="album-scroll">'+body+'</div>'+btn('album-back','Back','primary')+'</section></div>';
+  body='<div class="album-levels">'+LEVELS.map((l,i)=>'<button data-level="'+i+'" class="'+(i===albumLevel?'active':'')+'">'+(i+1)+'</button>').join('')+'</div><div class="album-sub"><b>'+LEVELS[albumLevel].place+'</b><span>'+collection.photos.filter(v=>Math.floor(v/10)===albumLevel).length+'/10</span></div><div class="album-grid">'+EXTRAS[albumLevel].photos.map((ph,v)=>{let unlocked=collection.photos.includes(albumLevel*10+v);return '<button class="album-photo '+(unlocked?'unlocked':'locked')+'" data-photo="'+v+'" '+(unlocked?'':'disabled')+'>'+(unlocked?'<img src="'+makePostcard(albumLevel,albumCoat,'won',v)+'" alt="'+ph[0]+'">':'<div class="locked-photo"><span>封</span><small>'+String(v+1).padStart(2,'0')+'</small></div>')+'<b>'+(unlocked?ph[0]:T('Unknown memory'))+'</b><small>'+(unlocked?T('Tap to view'):PHOTO_HINTS[v])+'</small></button>'}).join('')+'</div>'
+ }else if(albumTab==='spirits')body='<div class="bio-list">'+LEVELS.map((l,i)=>{let found=collection.spirits.includes(i);return '<article class="bio-card">'+(found?'<img src="assets/'+l.enemy+'.webp" alt="'+l.yokai+'"><div><h3>'+l.yokai+(locale==='en'?' · '+l.yjp:'')+'</h3><p>'+EXTRAS[i].bio+'</p><p class="small">'+l.place+' · '+l.duel.moves.length+T(' combat patterns</p></div>'):T('<div class="locked-spirit">封</div><div><h3>Unknown spirit ')+(i+1)+T('</h3><p>Find its disguise in ')+l.place+'.</p></div>')+'</article>'}).join('')+'</div>';
+ else body='<div class="ending-list">'+ENDINGS.map(e=>'<article class="ending-card '+(collection.endings.includes(e.id)?'unlocked':'locked')+'"><div class="ending-seal">'+(collection.endings.includes(e.id)?'印':'封')+'</div><div><h3>'+(collection.endings.includes(e.id)?e.name:T('Unknown ending'))+'</h3><p>'+e.desc+'</p></div></article>').join('')+T('</div><div class="kicker" style="margin-top:14px">六つの記憶 · Hidden story</div><div class="fragment-list">')+EXTRAS.map((e,i)=>'<p>'+ (collection.stories.includes(i)?'✓ '+e.quest.fragment:T('・ Hear the optional story in loop ')+(i+1))+'</p>').join('')+'</div>';
+ ui.innerHTML=T('<div class="cover collection-cover"><section class="panel collection-panel"><div class="album-head"><div><div class="kicker">猫結界 · COLLECTION</div><h2 class="title">Neko Shashin</h2></div><div class="album-count">')+collection.photos.length+'<small>/ 60</small></div></div>'+tabs+'<div class="album-scroll">'+body+'</div>'+btn('album-back',T('Back'),'primary')+'</section></div>';
  ui.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{albumTab=b.dataset.tab;showAlbum()});ui.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>{albumLevel=+b.dataset.level;showAlbum()});ui.querySelectorAll('[data-photo-coat]').forEach(b=>b.onclick=()=>{albumCoat=+b.dataset.photoCoat;showAlbum()});ui.querySelectorAll('[data-photo]').forEach(b=>b.onclick=()=>showPhoto(+b.dataset.photo));bind('album-back',()=>albumReturn==='final'?finalScreen(true):menu())
 }
-function showPhoto(v){let ph=EXTRAS[albumLevel].photos[v];if(!collection.photos.includes(albumLevel*10+v))return;let html='<div class="cover" id="photo-modal"><section class="panel"><div class="kicker">写真 '+(albumLevel+1)+' · '+String(v+1).padStart(2,'0')+'</div><h2 class="title">'+ph[0]+'</h2><div class="postcard album-full"><img src="'+makePostcard(albumLevel,albumCoat,'won',v)+'" alt="'+ph[0]+'"></div><p class="copy">'+ph[1]+'</p>'+btn('photo-back','Back to album','primary')+'</section></div>';document.getElementById('photo-modal')?.remove();ui.insertAdjacentHTML('beforeend',html);ui.querySelectorAll('[data-view-coat]').forEach(b=>b.onclick=()=>{albumCoat=+b.dataset.viewCoat;showPhoto(v)});bind('photo-back',()=>{document.getElementById('photo-modal')?.remove();showAlbum()})}
+function showPhoto(v){let ph=EXTRAS[albumLevel].photos[v];if(!collection.photos.includes(albumLevel*10+v))return;let html='<div class="cover" id="photo-modal"><section class="panel"><div class="kicker">写真 '+(albumLevel+1)+' · '+String(v+1).padStart(2,'0')+'</div><h2 class="title">'+ph[0]+'</h2><div class="postcard album-full"><img src="'+makePostcard(albumLevel,albumCoat,'won',v)+'" alt="'+ph[0]+'"></div><p class="copy">'+ph[1]+'</p>'+btn('photo-back',T('Back to album'),'primary')+'</section></div>';document.getElementById('photo-modal')?.remove();ui.insertAdjacentHTML('beforeend',html);ui.querySelectorAll('[data-view-coat]').forEach(b=>b.onclick=()=>{albumCoat=+b.dataset.viewCoat;showPhoto(v)});bind('photo-back',()=>{document.getElementById('photo-modal')?.remove();showAlbum()})}
 // Projection and scene composition. Screen-space sprites sit on a continuous circular route;
 // perspective scaling and occlusion follow their distance from the moving camera.
 function cover(g,im,x,y,w,h,zoom=1,ax=.5,ay=.5){if(!ready(im))return;let s=Math.max(w/im.naturalWidth,h/im.naturalHeight)*zoom,iw=im.naturalWidth*s,ih=im.naturalHeight*s;g.drawImage(im,x-(iw-w)*ax,y-(ih-h)*ay,iw,ih)}
@@ -642,6 +716,45 @@ function drawAnomaly(a,x,y,h,t,pulse){
  if(type==='reverse'||type==='paws'){ctx.fillStyle='#171b176e';for(let k=0;k<4;k++){let xx=x+(k%2?1:-1)*h*.045,yy=y+5+k*h*.042;ctx.beginPath();ctx.ellipse(xx,yy,h*.029,h*.017,0,0,7);ctx.fill();if(type==='paws'){for(let j=0;j<3;j++){ctx.beginPath();ctx.arc(xx+(j-1)*h*.025,yy-h*.029,h*.01,0,7);ctx.fill()}}}}
  ctx.restore()
 }
+function drawBooth(z,g){
+ const p=projectWorld(-1.32,z,0,g),h=g.f*1.92/z;
+ const x=p.x-h*.5,y=p.y-h;
+ if(x+h<0||y>H)return;
+ ctx.save();ctx.globalAlpha=smooth((30-z)/15);
+ shadow(p.x,p.y,h*.62,h*.06,.69);
+ ctx.drawImage(lit(imgs.booth,2),x,y,h,h);
+ function part(id,u,v,w,b){
+  if(z>=18)return;
+  const l=x+h*u,t=y+h*v;
+  hitboxes.push({id,z,x:l,y:t,w:w*h,h:b*h});
+  if(questFocus(id)&&z<11){
+   ctx.fillStyle='#ffd380';ctx.font='bold 13px serif';ctx.textAlign='center';
+   ctx.fillText('◆',l+w*h/2,t+9)
+  }
+ }
+ if(!quest.taken.includes(14)){
+  ctx.fillStyle='#271714';ctx.fillRect(x+.397*h,y+.398*h,.012*h,.05*h);
+  sprite(ctx,imgs['prop3-6'],x+.404*h,y+.562*h,h*.133);
+  part(14,.24,.37,.32,.21)
+ }
+ part(12,.745,.44,.255,.25);
+ part(7,.22,.58,.525,.37);
+ const vendor=imgs['npc3-3'];
+ if(ready(vendor)){
+  let vx=x+1.04*h;
+  shadow(vx,p.y,h*.14,h*.027,.67);
+  sprite(ctx,lit(vendor,2),vx,p.y,h*.875);
+  part(3,.9,.08,.32,.92);
+  if(z<8){
+   ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillStyle='#100e13db';
+   ctx.fillRect(vx-h*.27,y-.02*h, h*.54,15);
+   ctx.fillStyle=questFocus(3)?'#ffce74':'#f4dfc4';
+   ctx.fillText(L().actors[3].name,vx,y-.02*h+11,h*.53)
+  }
+ }
+ ctx.restore()
+}
+
 let streetTime=0;function drawWalk(t){
  t=streetTime;
  let i=index,g=geometry(i);renderRolling(i,t,g);hitboxes=[];
@@ -657,6 +770,11 @@ let streetTime=0;function drawWalk(t){
  }).filter(s=>s.z>1.12&&s.z<30).sort((a,b)=>b.z-a.z);
  for(let s of things){
   if(quest.taken.includes(s.id))continue;
+  if(i===2){
+   if(s.id===7&&ready(imgs.booth)){drawBooth(s.z,g);continue}
+   if([12,14,3].includes(s.id)&&ready(imgs.booth))continue;
+   if(s.id<0&&s.lane<0&&s.decor!=='beam'&&things.some(o=>o.id===7&&Math.abs(o.z-s.z)<2.35))continue
+  }
   if(i===3&&s.decor==='person'&&!s.speed&&things.some(o=>o!==s&&Math.abs(o.z-s.z)<1.2&&(o.speed&&s.lane===o.lane||s.lane<0&&o.decor==='prop')))continue;
   if(s.decor==='person'&&!s.speed&&things.some(o=>o!==s&&o.lane===s.lane&&Math.abs(o.z-s.z)<.94&&(o.id>=0||o.decor==='prop')))continue;
   if(s.decor==='beam'){architecture(i,s.z,g);continue}let ambient=s.id<0,a=ambient?{kind:s.decor,walk:!!s.speed,height:s.decor==='person'?1.60:([[1.30,1.05,1.75,.82],[1.35,.60,.60,1.10],[2.10,.65,1.05,1.30],[.78,1.85,1.10,.82],[.65,.84,1.32,.54],[1.70,1.10,1.25,.65]][i][s.variant]),sprite:s.decor==='person'?'local'+i+'-'+s.local:'clutter'+(i*4+s.variant)}:L().actors[s.id],z=s.z,lane=s.lane*g.width*(a.kind==='prop'?(ambient?.80:.66):(!a.walk?.70:ambient?.36+s.variant%3*.048:.51));

@@ -245,16 +245,26 @@ body{background:radial-gradient(ellipse at top,#243346,#090e18 78%);font-family:
 #walk-bottom .instructions{line-height:1.4;font-size:12px;color:#f9e4b9}
 #ui .fish-panel{width:min(100%,420px);text-align:center;padding:clamp(12px,3vh,24px);max-height:94dvh;overflow:auto}
 #scoop-status{font:15px/1.4 Georgia,serif;color:#ffecc7;min-height:2.8em;margin:8px 0}
-.dry-tub{height:clamp(174px,43dvh,380px);margin:12px auto;position:relative;border:6px double #e2a85d;border-radius:29% / 19%;overflow:hidden;background:radial-gradient(ellipse,#52302333,#170b0ca3),repeating-linear-gradient(90deg,#5c372b,#794a37 8%,#46261f 8.6%,#26141a 9%);box-shadow:inset 0 0 27px #100b10}
-#ui .origami{position:absolute;width:22%;height:31%;padding:0;border:0;background:none;touch-action:manipulation;animation:swim 3.2s ease-in-out infinite alternate;cursor:crosshair}
-.origami svg{width:100%;max-height:100%;filter:drop-shadow(0 5px 3px #18070bad);animation:bob 1.4s ease-in-out infinite alternate}
-#ui .fish0{top:4%;animation-delay:-1s}
-#ui .fish1{top:35%;animation-duration:2.4s;animation-delay:-2s}
-#ui .fish2{top:65%;animation-duration:1.9s;animation-delay:-.4s}
-#ui .origami.caught{visibility:hidden}
-#ui .origami:focus-visible{animation-play-state:paused;outline:2px solid gold}
-.fish-timer{height:4px;transform-origin:left;background:linear-gradient(90deg,#e34328,#ffe288);animation:burn 13s linear forwards}
-@keyframes swim{from{left:6%}to{left:72%}}
-@keyframes bob{from{transform:rotate(-10deg) translateY(-5%)}to{transform:rotate(12deg) translateY(6%)}}
-@keyframes burn{to{transform:scaleX(0)}}
-@media(prefers-reduced-motion:reduce){#ui .origami,.origami svg{animation:none}#ui .fish0{left:12%}#ui .fish1{left:64%}#ui .fish2{left:35%}}
+#ui .fish-panel{display:flex;flex-direction:column;gap:7px;align-items:stretch;padding:14px;overflow:auto}
+#ui .fish-panel h2,#ui .fish-panel p{margin:0}
+#scoop-status{min-height:4.2em;font-size:14px}
+#fish-controls{min-height:84px}
+.fish-warning{font-size:12px;color:#f6c38b;padding-bottom:7px}
+.fish-meter{display:flex;justify-content:space-around;font:600 15px monospace;color:#ffe7ae}
+#tub{position:relative;border:5px double #bd8850;box-shadow:inset 0 0 24px #180e0b;width:100%;height:auto;aspect-ratio:1.16;flex:none;max-height:44dvh;min-height:160px;touch-action:none;isolation:isolate;overflow:hidden;margin:0 auto;border-radius:16%;background:radial-gradient(ellipse,#ad734127,#1d100cca),repeating-linear-gradient(90deg,#693e29,#965c38 10%,#392719 11%)}
+#tub *{pointer-events:none}
+.paper,#bowl,#scoop{position:absolute;transform:translate(-50%,-50%);aspect-ratio:1}
+.paper{width:18%;height:auto;display:grid;align-items:center;filter:drop-shadow(1px 3px 3px #0008)}
+.paper svg{width:100%}
+.paper.landed{width:11%}
+#bowl{width:29%;top:50%;left:83%;border-radius:50%;border:4px double #fff6d5;background:radial-gradient(ellipse at 40% 38%,#77b6b6,#357574 55%,#153b45 60%,#619598 68%,#142934);box-shadow:0 6px 10px #12090bab}
+#scoop{width:23%;border-radius:50%;border:3px solid #ffe4a0;background:#fff6db5e;box-shadow:0 1px 6px #230c01}
+#scoop:after{content:'';position:absolute;width:11%;height:105%;top:99%;left:44%;background:#ffca68;transform-origin:top;transform:rotate(24deg);border-radius:2px}
+#scoop.strain{border-color:#ff442c;background:#d04f4055}
+#walk-bottom .wish-choice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#walk-bottom .wish-choice .btn{height:100%;padding:9px 3px;white-space:normal;overflow-wrap:anywhere}
+#ui .locale{position:absolute;right:16px;top:4.2dvh;z-index:3;pointer-events:auto;background:#151926d9;border:1px solid #cba97880;border-radius:4px;color:#fff1d5;font:12px system-ui;padding:5px}
+#ui .landing .menu-head{margin-top:max(7dvh,46px)}
+@media(max-height:580px){#ui .locale{top:6px;right:68px}#ui .landing .menu-head{margin-top:30px}}
+html:not([lang=en]) #ui :is(.copy,.quest-box,.quote,.btn,.kicker,.instructions,.bio-card,.small,.spirit-quote){line-height:1.5;letter-spacing:.025em}
+#ui .locale{top:1dvh;right:68px}@media(max-width:365px){#tape-scene{display:none}}
