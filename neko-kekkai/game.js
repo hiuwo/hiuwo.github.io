@@ -1,4 +1,4 @@
-import {locale,T,localise} from './locale.js?v=14';
+import {locale,T,localise} from './locale.js?v=15';
 import {LEVELS,COATS} from './levels.js?v=11';
 import {EXTRAS,ACCESSORIES,WATCHES,ENDINGS,PHOTO_HINTS} from './extras.js?v=11';
 LEVELS.forEach((l,i)=>{l.actors.forEach((a,j)=>a.watch=WATCHES[i][j]);EXTRAS[i].props.forEach((a,j)=>l.actors.push({...a,sprite:'prop'+(i+1)+'-'+j}));});
@@ -70,7 +70,7 @@ function atlas(key,cols,rows,keys,trim=true){if(loadedAtlases.has(key))return;lo
   if(trim){let d=g.getImageData(0,0,cw,ch).data,minX=cw,minY=ch,maxX=-1,maxY=-1;for(let yy=0;yy<ch;yy++)for(let xx=0;xx<cw;xx++)if(d[(yy*cw+xx)*4+3]>80){minX=Math.min(minX,xx);minY=Math.min(minY,yy);maxX=Math.max(maxX,xx);maxY=Math.max(maxY,yy)}if(maxX>=0){let out=document.createElement('canvas');out.width=maxX-minX+5;out.height=maxY-minY+5;out.getContext('2d').drawImage(cv,minX,minY,maxX-minX+1,maxY-minY+1,2,2,maxX-minX+1,maxY-minY+1);cv=out}}
   if(k.startsWith('tuxedo-')&&(k.includes('rear')||k.includes('front')))tuxedoCoat(cv,n>=8);
   cv.complete=true;cv.naturalWidth=cv.width;cv.naturalHeight=cv.height;imgs[k]=cv;
- });pendingAtlases--;if(pendingAtlases===0&&mode==='album'){clearTimeout(atlasReload);atlasReload=setTimeout(()=>{if(mode==='album'&&!document.getElementById('photo-modal'))showAlbum()},80)}}
+ });pendingAtlases--;if(pendingAtlases===0&&mode==='album'){clearTimeout(atlasReload);atlasReload=setTimeout(()=>{if(mode==='album'&&albumTab==='photos'&&!document.getElementById('photo-modal'))showAlbum()},80)}}
  im.onload=unpack;im.onerror=()=>{pendingAtlases=Math.max(0,pendingAtlases-1)};im.src=['combatother','catcombat','v7/duel','v4-hurt-other','v4-battlehurt'].includes(key)?'assets/v13/'+key.split('/').pop()+'.webp':key==='tux-walk'?'assets/atlas/v4-walk-black.webp':src;unpack()
 }
 function sharedAssets(){
@@ -146,7 +146,7 @@ function setMode(m){mode=m;inspected=null;paused=false;clearInterval(sealTimer);
 function resetProgress(){if(!confirm(T('Reset all saved journeys, photographs, accessories and endings on this device?')))return;clearSave();collection=blankCollection();saveCollection();developerMode=false;devTaps=0;results=[];index=0;menuStarted=false;menu();toast(T('Progress reset.'))}
 function enableDeveloper(){developerMode=true;collection.photos=Array.from({length:60},(_,i)=>i);collection.accessories=ACCESSORIES.map(a=>a.id);collection.spirits=LEVELS.map((_,i)=>i);collection.endings=ENDINGS.map(e=>e.id);collection.stories=LEVELS.map((_,i)=>i);saveCollection();menu();toast(T('Developer mode · All collections unlocked'))}
 function beginJourney(n=0){unlockAudio();index=n;results=[];postcards=[];wrong=turns=streak=0;runStart=Date.now();checkpoint();startLevel()}
-function menu(){setMode('menu');bgm.pause();if(audioScene>=6)audioScene=-1;audioWanted=false;menuStarted=false;menuStamp=performance.now();ui.innerHTML=T('<div class="screen landing"><select id="locale" class="locale" aria-label="Language"><option value="en">English</option><option value="zh-Hant">繁體中文</option><option value="ja">日本語</option></select><span class="build-number">v14.0</span><header class="menu-head"><div class="jp">猫結界</div><h1 class="brand">Neko Kekkai</h1></header><div class="tape-mark"><span>● REC</span><span id="tape-scene">商店街</span></div><div class="panel menu-panel"><div class="stack">')+btn('play',save?T('Play / Continue'):T('Play'),'primary')+'<div class="row archive-actions">'+btn('album',T('写真 Album'))+btn('wardrobe',T('衣装 Closet'))+'</div>'+(developerMode?btn('test-level',T('Developer · Select level'),'danger'):'')+'<div class="row">'+btn('how',T('How to play'))+btn('reset',T('Reset progress'))+T('</div></div><div class="footer"><a href="../games/" style="color:inherit;text-decoration:none">← Games</a>')+soundButton()+T('<button id="credit" class="credit">by hiuwo</button></div></div></div>');
+function menu(){setMode('menu');bgm.pause();if(audioScene>=6)audioScene=-1;audioWanted=false;menuStarted=false;menuStamp=performance.now();ui.innerHTML=T('<div class="screen landing"><select id="locale" class="locale" aria-label="Language"><option value="en">English</option><option value="zh-Hant">繁體中文</option><option value="ja">日本語</option></select><span class="build-number">v15.0</span><header class="menu-head"><div class="jp">猫結界</div><h1 class="brand">Neko Kekkai</h1></header><div class="tape-mark"><span>● REC</span><span id="tape-scene">商店街</span></div><div class="panel menu-panel"><div class="stack">')+btn('play',save?T('Play / Continue'):T('Play'),'primary')+'<div class="row archive-actions">'+btn('album',collectionTitle())+btn('wardrobe',T('衣装 Closet'))+'</div>'+(developerMode?btn('test-level',T('Developer · Select level'),'danger'):'')+'<div class="row">'+btn('how',T('How to play'))+btn('reset',T('Reset progress'))+T('</div></div><div class="footer"><a href="../games/" style="color:inherit;text-decoration:none">← Games</a>')+soundButton()+T('<button id="credit" class="credit">by hiuwo</button></div></div></div>');
  $('locale').value=locale;$('locale').onchange=e=>{localStorage.setItem('neko-language',e.target.value);location.reload()};
  bind('play',()=>{menuStarted=true;unlockAudio();chooseCat()});bind('how',help);bind('album',()=>openAlbum('menu'));bind('wardrobe',()=>openWardrobe('menu'));bind('reset',resetProgress);bind('credit',()=>{if(++devTaps>=6&&!developerMode)enableDeveloper()});bind('test-level',()=>{menuStarted=true;unlockAudio();chooseCat(true)});soundBind()
 }
@@ -513,7 +513,7 @@ function finalScreen(review=false){
  bind('day',()=>{unlockAudio();finalScreen(true)});return
  }
  selectMusic(6);
- ui.innerHTML=T('<div class="screen final-scroll" style="justify-content:center"><section class="results" id="sharecard"><div class="kicker">猫結界 · 写真帖</div><div class="result-top"><img src="assets/')+C().file+'.webp" alt="'+C().name+T(' cat"><div><div class="score">')+score+T('</div><div class="small">Journey score</div></div></div><h2 class="title">')+rank+'</h2><div class="stats"><div><strong>'+won+T('/6</strong><small>Won</small></div><div><strong>')+seals+T('/6</strong><small>Sealed</small></div><div><strong>')+quests+T('/6</strong><small>Quests</small></div><div><strong>')+perfect+T('</strong><small>Perfect dodges</small></div></div><div class="results-grid">')+LEVELS.map((l,i)=>{let r=results.find(x=>x.index===i),o=r?.outcome||'escaped',v=r?.photo??photoVariant(r||{outcome:'escaped',examined:0});if(!r)return '<div class="memory missing"><div class="locked-photo">未</div><b>'+l.place+'</b></div>';return '<div class="memory"><img src="'+(postcards[i]||makePostcard(i,coat,o,v))+'" alt="'+EXTRAS[i].photos[v][0]+'"><span>'+(r?.seal?'印':o==='won'?'✓':o==='lost'?'♡':'·')+'</span><b>'+EXTRAS[i].photos[v][0]+'</b></div>'}).join('')+'</div><div class="small">'+C().name+' · '+collection.photos.length+T('/60 photos collected · ')+wrong+T(' wrong call-outs')+(assist?T(' · Relaxed timing'):'')+'</div><div class="small">hiuwo.github.io/neko-kekkai/</div></section><div class="stack">'+btn('end-album',T('Open photo album · ')+collection.photos.length+'/60','primary')+btn('replay',T('Return to title'))+'</div></div>';
+ ui.innerHTML=T('<div class="screen final-scroll" style="justify-content:center"><section class="results" id="sharecard"><div class="kicker">猫結界 · 写真帖</div><div class="result-top"><img src="assets/')+C().file+'.webp" alt="'+C().name+T(' cat"><div><div class="score">')+score+T('</div><div class="small">Journey score</div></div></div><h2 class="title">')+rank+'</h2><div class="stats"><div><strong>'+won+T('/6</strong><small>Won</small></div><div><strong>')+seals+T('/6</strong><small>Sealed</small></div><div><strong>')+quests+T('/6</strong><small>Quests</small></div><div><strong>')+perfect+T('</strong><small>Perfect dodges</small></div></div><div class="results-grid">')+LEVELS.map((l,i)=>{let r=results.find(x=>x.index===i),o=r?.outcome||'escaped',v=r?.photo??photoVariant(r||{outcome:'escaped',examined:0});if(!r)return '<div class="memory missing"><div class="locked-photo">未</div><b>'+l.place+'</b></div>';return '<div class="memory"><img src="'+(postcards[i]||makePostcard(i,coat,o,v))+'" alt="'+EXTRAS[i].photos[v][0]+'"><span>'+(r?.seal?'印':o==='won'?'✓':o==='lost'?'♡':'·')+'</span><b>'+EXTRAS[i].photos[v][0]+'</b></div>'}).join('')+'</div><div class="small">'+C().name+' · '+collection.photos.length+T('/60 photos collected · ')+wrong+T(' wrong call-outs')+(assist?T(' · Relaxed timing'):'')+'</div><div class="small">hiuwo.github.io/neko-kekkai/</div></section><div class="stack">'+btn('end-album',collectionTitle()+' · '+collection.photos.length+'/60','primary')+btn('replay',T('Return to title'))+'</div></div>';
  bind('replay',menu);bind('end-album',()=>openAlbum('final'))
 }
 const necks=new WeakMap();
@@ -577,15 +577,112 @@ function openWardrobe(from){
  ui.querySelectorAll('[data-closet-coat]').forEach(b=>b.onclick=()=>{coat=+b.dataset.closetCoat;storeSettings();sharedAssets();if(mode==='walk'||mode==='battle')checkpoint();openWardrobe(from)});ui.querySelectorAll('[data-wear]').forEach(e=>e.onclick=()=>{const id=e.dataset.wear;if(id!=='none'&&!collection.accessories.includes(id))return;collection.equipped=id==='none'?null:id;saveCollection();openWardrobe(from)});
  bind('ward-back',()=>{if(from==='walk'||from==='battle'){document.getElementById('wardrobe-modal')?.remove();paused=!!document.getElementById('pause-modal')}else menu()})
 }
+const tr15=(en,zh,ja)=>locale==='ja'?ja:locale==='zh-Hant'?zh:en;
+const collectionTitle=()=>tr15('Collection','收藏','コレクション');
+const glossaryTitle=()=>tr15('Glossary','用語表','用語集');
+const vocabulary=`#The cats|貓咪與名字|猫と名前
+Neko|猫|Cat. In Neko Kekkai, the one who can break the spell has four paws.|貓。遊戲裏，能破除結界的是一隻貓。|猫のこと。この物語で結界を解けるのは一匹の猫。
+Sumi|墨|Black ink used in calligraphy. Sumi’s coat looks like a fresh brushstroke.|書法用的墨。Sumi 的黑毛像剛落筆的墨痕。|書道で使う墨。ひと筆引いたような黒い毛並みから。
+Mikan|みかん|A mandarin orange. A citrus name for the ginger cat.|蜜柑。橘貓的毛色像熟透的果皮。|果物のみかん。熟した皮の色に似た茶トラの名前。
+Yuki|雪|Snow. Here the name refers to Yuki’s white fur.|雪。這裏取白雪之意，配襯一身白毛。|降り積もる雪のように真っ白な毛並みから。
+Mii|ミイ|A nickname that echoes a kitten’s tiny mew. The Japanese word for a calico cat is mike-neko (三毛猫).|暱稱來自小貓細細的叫聲。三色貓的日文是三毛猫（mike-neko）。|子猫の「ミー」という鳴き声から付けた愛称。毛色は三毛。
+Hachi|八|Eight. The tuxedo cat’s facial markings suggest the two strokes of 八, a pattern called hachiware (ハチワレ).|八。黑白貓額頭的分色像「八」字，日文叫 hachiware（ハチワレ）。|数字の八。額の毛色が八の字に分かれる「ハチワレ」にちなんだ名前。
+#Spirits and boundaries|妖怪與結界|妖怪と結界
+Kekkai|結界|A boundary marking off a special or protected space. In this story it bends each path into a loop.|劃分特殊或受保護空間的界線。故事裏，結界令道路首尾相接。|特別な場所を区切る境界。この物語では道の先と始まりをつないでしまう。
+Neko Kekkai|猫結界|The game’s title pairs “cat” with “spiritual boundary”. The looping spell is part of this story.|遊戲名把「貓」和「結界」合在一起。循環的法術是故事設定。|「猫」と「結界」を合わせたゲームの題名。道が繰り返すのは物語独自の設定。
+Yōkai|妖怪|A broad name for strange beings and uncanny happenings in Japanese folklore.|日本民間故事中，神奇生物與怪異現象的統稱。|民間伝承に登場する不思議な存在や怪異の総称。
+Kasa-obake|傘おばけ|An umbrella come to life. Kasa means umbrella and obake is a supernatural apparition.|化成妖怪的傘。Kasa 是傘，obake 是鬼怪。|傘が化けたおばけ。一本足で跳ねる姿がよく描かれる。
+Rokurokubi|ろくろ首|A figure who looks human until their neck stretches to an impossible length. Kubi means neck.|外貌如常人，脖子卻能伸得極長的妖怪。Kubi 是頸。|普段は人の姿で、夜になると首が長く伸びると伝わる妖怪。
+Kitsune|狐|Fox. In folktales, some foxes take human form or play tricks on travellers.|狐狸。傳說裏有些狐狸會化成人形，捉弄旅人。|動物のキツネ。昔話では人に化けたり旅人を惑わせたりする。
+Noppera-bō|のっぺらぼう|A figure with a smooth, blank face where you expect eyes, nose and mouth.|無臉妖怪。臉上一片平滑，沒有眼、鼻和嘴。|目も鼻も口もなく、顔がつるりとした妖怪。
+Tengu|天狗|A mountain being often pictured with wings and either a long nose or a bird’s beak.|山中的神秘存在，常有雙翼、長鼻或鳥喙。|山にすむとされ、翼と長い鼻、または鳥のくちばしを持つ姿で描かれる。
+Komainu|狛犬|Paired guardian figures at shrine entrances. Komainu no rei (狛犬の霊) is the guardian spirit imagined for this game.|神社入口常見的成對守護像。「狛犬の霊」是遊戲虛構的守護靈。|神社の入口などを守る一対の像。「狛犬の霊」はこの物語のために生まれた守り手。
+#Around town|街道與旅館|町と宿
+Machi|町|A town or neighbourhood. The first loop winds through a shopping street.|城鎮或街區。第一個循環發生在商店街。|人が暮らす町や地区。最初の舞台は町の商店街。
+Shōtengai no ame|商店街の雨|Rain on the shopping street. A shōtengai is a street lined with local shops.|商店街的雨。Shōtengai 是小店林立的街道。|店が軒を連ねる商店街に降る雨。最初の道の風景。
+Kyōto|京都|A former capital of Japan. Its name means “capital city”.|日本古都，名字有首都之意。|かつて都が置かれた町。京も都も「みやこ」を表す。
+Salaryman|サラリーマン|A Japanese expression for a salaried company employee, usually a male office worker.|日本常用的外來語，多指受薪的男性公司職員。|会社から給料を受け取って働く人、特に男性会社員を指す和製英語。
+Shūden hōmu|終電ホーム|The platform for the last train of the night. Shūden means the final train of the day.|尾班車的月台。Shūden 是當日最後一班列車。|その日最後の電車を待つ駅のホーム。
+Onsen|温泉|A natural hot spring or a place to bathe in its water. An onsen-yado (温泉宿) is a hot-spring inn.|天然溫泉，也可指泡湯的地方。温泉宿是溫泉旅館。|地中から湧く温泉やその入浴施設。温泉宿は温泉に入れる宿。
+Ryokan|旅館|A Japanese-style inn, often with tatami rooms and bedding laid out at night.|日式旅館，常有榻榻米客房，晚上會鋪好被褥。|畳の部屋や布団など、和風のしつらえで客を迎える宿。
+Yukata|浴衣|A light, informal robe worn after bathing or at summer festivals.|輕便的日式單衣，常在泡湯後或夏祭時穿。|湯上がりや夏祭りに着る、裏地のない気軽な和服。
+Geta|下駄|Wooden sandals with a fabric thong and often raised supports underneath.|以布帶固定的木屐，底部常有突起的屐齒。|木の台に鼻緒をすげた履物。底に歯が付くものが多い。
+Tatami|畳|Floor mats traditionally covered with woven rushes.|傳統以燈心草編織表面的地墊，即榻榻米。|い草などで編んだ表を張り、和室の床に敷くもの。
+Shōji|障子|A sliding lattice screen covered with translucent paper that softens daylight.|木格上糊了透光紙的拉門，能柔化日光。|格子に紙などを張り、光を柔らかく通す引き戸。
+Futon|布団|Japanese bedding. The lower mattress can be folded away to free up the room by day.|日式被褥。白天可以把床墊摺起收好，騰出房間。|敷布団や掛け布団などの寝具。畳んでしまえば昼間は部屋を広く使える。
+#Festival and food|祭典與美食|祭りと食べ物
+Matsuri|祭り|A festival, often a community celebration connected with a shrine. Matsuri no yoru (祭りの夜) means festival night.|祭典，常是與神社有關的社區慶典。「祭りの夜」是祭典之夜。|地域の人々が集まる祭礼。神社にゆかりのあるものも多い。「祭りの夜」はその晩。
+Kingyo-sukui|金魚すくい|A festival game of scooping goldfish into a bowl. This stall uses paper fish.|祭典攤位的撈金魚遊戲。這個攤位用的是紙魚。|金魚をすくって器に移す縁日遊び。この店では紙の金魚を使う。
+Poi|ポイ|The little paper scoop used for goldfish. Move gently so the wet paper holds.|撈金魚的小紙網。動作要輕，濕紙才不會破。|金魚すくいの紙のすくい網。ぬれた紙を破らないよう、そっと動かす。
+Taiko|太鼓|A drum. At festivals, its beat can guide a procession or dance.|鼓。祭典中鼓聲可為巡遊或舞蹈打拍子。|打って音を出す楽器。祭りでは行列や踊りの拍子を取る。
+Takoyaki|たこ焼き|Round savoury batter bites cooked with pieces of octopus.|用麵糊包着章魚粒烤成的小丸子。|生地にタコの切り身を入れ、丸く焼いた食べ物。
+Taiyaki|たい焼き|A fish-shaped cake, often filled with sweet red bean paste. The fish is the shape.|鯛魚形的糕點，常包紅豆餡。名字來自外形。|鯛の形に焼いた菓子。中にはあんこなどが入る。
+Daikon|大根|A long white radish, often simmered, grated or pickled.|白蘿蔔，常用來燉煮、磨成泥或醃漬。|白く長い根菜。煮物や大根おろし、漬物などに使う。
+Bentō|弁当|A packed meal in a box, handy for a train journey.|放在盒裏、方便攜帶的便當，適合旅途享用。|持ち歩けるように箱などに詰めた食事。列車の旅のお供にも。
+Sake|酒|In Japanese, sake can mean alcohol generally. The flask at the inn holds Japanese rice wine, or nihonshu.|日語的「酒」泛指酒類。旅館酒壺裏裝的是米釀的日本酒。|酒類全般を指す言葉。宿の徳利に入っているのは米から造った日本酒。
+#Shrines and keepsakes|神社與紀念品|神社と記念品
+Shintō|神道|Japanese religious traditions centred on kami, sacred presences honoured at shrines.|日本的宗教傳統，以敬奉神靈為中心，神社是祭祀場所。|神々を祭り、自然や暮らしの中で祈りを捧げる日本の信仰。
+Kami|神|A deity or sacred presence, sometimes associated with a particular mountain, tree or place.|神祇或神聖的存在，有時與特定山林、樹木或地方相連。|山や木、土地などにゆかりを持つこともある、信仰の対象。
+Jinja / Yashiro|神社・社|A shrine where kami are honoured. Yashiro no uraniwa (社の裏庭) means the garden behind the shrine.|供奉神明的場所。「社の裏庭」就是神社後院。|神々を祭る場所。「社の裏庭」はお社の裏にある庭。
+Torii|鳥居|A gate marking the approach to sacred ground. Yama no torii (山の鳥居) means mountain torii.|標示通往神聖範圍的門。「山の鳥居」就是山上的鳥居。|神域への入口を示す門。「山の鳥居」は山道に立つ鳥居。
+Miko|巫女|A shrine attendant who assists with ceremonies and other duties, often in white and red.|協助神社儀式與日常事務的人員，常穿白衣紅袴。|祭りや社務を手伝う人。白衣に緋袴の姿がよく知られる。
+Omamori|お守り|A protective charm from a shrine or temple, often carried in a small brocade pouch.|神社或寺院的護身符，常裝在小錦囊裏隨身攜帶。|神社や寺で授かり、身につけて加護を願うもの。小さな袋に入ったものも多い。
+Omikuji|おみくじ|A written fortune drawn at a shrine or temple. You may see them tied to designated racks.|神社或寺院抽到的籤文，有些人會把籤紙綁在指定的架上。|神社や寺で引く、運勢や助言が書かれたくじ。専用の場所に結ぶこともある。
+Ema|絵馬|A wooden plaque for a wish or a message of thanks, usually hung on a rack.|寫上願望或謝意的小木牌，通常掛在繪馬架上。|願い事や感謝を書いて奉納する木の札。絵馬掛けに掛ける。
+Shimenawa|注連縄|A sacred rope marking a special place or object, sometimes wrapped around a tree.|標示神聖場所或物件的繩索，有時會繫在神木上。|神聖な場所や物を示す縄。御神木に張られることもある。
+Shide|紙垂|Folded zigzag paper streamers often hung from a sacred rope.|折成鋸齒形的紙條，常掛在注連繩上。|独特の形に折り、しめ縄などに下げる紙。
+Chōzuya|手水舎|A place to rinse your hands and mouth before approaching a shrine.|參拜前洗手漱口的地方。|参拝の前に手を洗い、口をすすいで清める場所。
+Ame no musubi|雨の結び|“Rain knot”, the game’s poetic name for the ribbon from the rainy street.|「雨之結」，遊戲為雨中商店街的絲帶取的名字。|雨の商店街でもらうリボンに付けた、この物語の呼び名。
+Tenugui|手拭い|A thin cotton hand towel. The cat wears one folded on its head at the inn.|薄棉手巾。貓咪在旅館把它摺好頂在頭上。|薄い木綿の手拭き。宿では猫が畳んで頭にのせる。
+Hachimaki|鉢巻|A cloth headband tied around the forehead, often seen at festivals.|綁在額頭上的布頭巾，祭典中常見。|額に巻いて結ぶ細長い布。祭りでもおなじみ。
+Ekichōbō|駅長帽|The stationmaster’s peaked cap, here made small enough for two pointed ears.|站長的有簷制服帽，遊戲裏是給貓耳朵戴的小尺寸。|駅長のかぶるつば付きの帽子。ここでは猫の耳に合わせた小さなもの。
+Suzu|鈴|A small jingling bell, like the one carried up the mountain.|輕輕搖動便會響的小鈴，像登山時帶上的那一個。|振ると澄んだ音がする小さな鈴。山道でもらえる記念品。
+#Words on screen|畫面上的日語|画面の言葉
+Shashin / Shashinchō|写真・写真帖|A photograph and a photo album. Neko shashin means cat photos.|照片和相簿。Neko shashin 就是貓咪照片。|写真と、それをまとめるアルバム。猫写真は猫の日常を写したもの。
+Ishō|衣装|An outfit. The single character 衣 marks the closet shortcut.|衣裝。「衣」是衣櫃的快捷鍵。|身に着けるもの。「衣」は着替え画面への近道。
+Shiraberu|調べる|To examine something closely, as when you tap a curious object.|仔細調查，例如點按一件可疑物品。|気になる物をよく見て確かめること。
+Chiisana monogatari|小さな物語|A little story. This heading introduces someone’s side quest.|小故事。這個標題表示人物的支線任務。|短い物語。道で出会う人の頼み事に付く見出し。
+Omoide|思い出|A memory, like the moment captured at the end of a level.|回憶，例如每關結束時照片留下的一刻。|心に残る出来事。各章の最後に写真に残るひとこま。
+Muttsu no kioku|六つの記憶|Six memories. Each optional conversation adds a piece of the hidden story.|六段記憶。額外對話會補上隱藏故事的片段。|六つの思い出。寄り道の会話で隠された物語が少しずつ分かる。
+Ketsumatsu|結末|How a story ends. The collection records the endings you have found.|故事的結局。收藏頁會記下你達成的結局。|物語の終わり。出会った結末はコレクションに残る。
+Tadaima|ただいま|“I’m home!” A familiar greeting when returning home.|「我回來了！」回家時常說的招呼。|家に帰ったときの挨拶。
+In / Fū|印・封|A stamp and a seal. These mark a recorded ending and one still sealed away.|印記和封印，分別表示已取得和仍未解鎖的結局。|印は記録済みの結末、封はまだ開かれていない結末の目印。
+Mi / Mu|未・無|未 means “not yet”, for an undiscovered photo. 無 means “none”, for no accessory.|「未」指尚未取得的照片，「無」指沒有佩戴飾物。|「未」は未入手の写真、「無」は飾りを付けていない状態。
+Bashi!|バシッ！|The sharp smack of a well-placed paw.|貓掌拍下去的清脆一聲「啪！」|猫の手が勢いよく当たった音。
+Ita!|いたっ！|“Ouch!” A short cry when a slap lands.|「痛！」挨了一掌時的叫聲。|一発もらって思わず出る「痛い！」の短い言い方。`.split('\n').map(row=>row.split('|'));
+function normalTerm(s){
+ return s.toLowerCase().normalize('NFKC').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\s・！!\-\/]/g,'').replaceAll('onamori','omamori').replaceAll('matsuti','matsuri')
+}
+function glossaryRows(query=''){
+ const search=normalTerm(query);
+ let title='',html='',count=0;
+ for(const row of vocabulary){
+  const [name,jp,...definitions]=row;
+  if(name.startsWith('#')){title=tr15(name.slice(1),jp,definitions[0]);continue}
+  if(search&&!row.some(v=>normalTerm(v).includes(search)))continue;
+  if(title){html+='<h3>'+title+'</h3>';title=''}
+  html+='<article><b>'+name+'</b> <span lang="ja">'+jp+'</span><p>'+tr15(...definitions)+'</p></article>';
+  count++
+ }
+ return {count,html:html||'<p>'+tr15('No matching terms. Try a shorter spelling.','找不到詞語，試試輸入較短的字詞。','該当する言葉がありません。短い語で検索してください。')+'</p>'}
+}
+
 function openAlbum(from='menu'){albumReturn=from;albumCoat=coat;albumTab='photos';albumLevel=0;showAlbum()}
 function showAlbum(){setMode('album');
- let tabs='<div class="album-tabs">'+[['photos',T('写真 Photos')],['spirits',T('妖怪 Yokai')],['endings',T('結末 Endings')]].map(([id,label])=>'<button class="album-tab '+(albumTab===id?'active':'')+'" data-tab="'+id+'">'+label+'</button>').join('')+'</div>';
+ let tabs='<div class="album-tabs">'+[['photos',T('写真 Photos')],['spirits',T('妖怪 Yokai')],['endings',T('結末 Endings')],['glossary',glossaryTitle()]].map(([id,label])=>'<button class="album-tab '+(albumTab===id?'active':'')+'" data-tab="'+id+'">'+label+'</button>').join('')+'</div>';
  let body='';
  if(albumTab==='photos'){
   body='<div class="album-levels">'+LEVELS.map((l,i)=>'<button data-level="'+i+'" class="'+(i===albumLevel?'active':'')+'">'+(i+1)+'</button>').join('')+'</div><div class="album-sub"><b>'+LEVELS[albumLevel].place+'</b><span>'+collection.photos.filter(v=>Math.floor(v/10)===albumLevel).length+'/10</span></div><div class="album-grid">'+EXTRAS[albumLevel].photos.map((ph,v)=>{let unlocked=collection.photos.includes(albumLevel*10+v);return '<button class="album-photo '+(unlocked?'unlocked':'locked')+'" data-photo="'+v+'" '+(unlocked?'':'disabled')+'>'+(unlocked?'<img src="'+makePostcard(albumLevel,albumCoat,'won',v)+'" alt="'+ph[0]+'">':'<div class="locked-photo"><span>封</span><small>'+String(v+1).padStart(2,'0')+'</small></div>')+'<b>'+(unlocked?ph[0]:T('Unknown memory'))+'</b><small>'+(unlocked?T('Tap to view'):PHOTO_HINTS[v])+'</small></button>'}).join('')+'</div>'
  }else if(albumTab==='spirits')body='<div class="bio-list">'+LEVELS.map((l,i)=>{let found=collection.spirits.includes(i);return '<article class="bio-card">'+(found?'<img src="assets/'+l.enemy+'.webp" alt="'+l.yokai+'"><div><h3>'+l.yokai+(locale==='en'?' · '+l.yjp:'')+'</h3><p>'+EXTRAS[i].bio+'</p><p class="small">'+l.place+' · '+l.duel.moves.length+T(' combat patterns</p></div>'):T('<div class="locked-spirit">封</div><div><h3>Unknown spirit ')+(i+1)+T('</h3><p>Find its disguise in ')+l.place+'.</p></div>')+'</article>'}).join('')+'</div>';
- else body='<div class="ending-list">'+ENDINGS.map(e=>'<article class="ending-card '+(collection.endings.includes(e.id)?'unlocked':'locked')+'"><div class="ending-seal">'+(collection.endings.includes(e.id)?'印':'封')+'</div><div><h3>'+(collection.endings.includes(e.id)?e.name:T('Unknown ending'))+'</h3><p>'+e.desc+'</p></div></article>').join('')+T('</div><div class="kicker" style="margin-top:14px">六つの記憶 · Hidden story</div><div class="fragment-list">')+EXTRAS.map((e,i)=>'<p>'+ (collection.stories.includes(i)?'✓ '+e.quest.fragment:T('・ Hear the optional story in loop ')+(i+1))+'</p>').join('')+'</div>';
- ui.innerHTML=T('<div class="cover collection-cover"><section class="panel collection-panel"><div class="album-head"><div><div class="kicker">猫結界 · COLLECTION</div><h2 class="title">Neko Shashin</h2></div><div class="album-count">')+collection.photos.length+'<small>/ 60</small></div></div>'+tabs+'<div class="album-scroll">'+body+'</div>'+btn('album-back',T('Back'),'primary')+'</section></div>';
+ else if(albumTab==='endings')body='<div class="ending-list">'+ENDINGS.map(e=>'<article class="ending-card '+(collection.endings.includes(e.id)?'unlocked':'locked')+'"><div class="ending-seal">'+(collection.endings.includes(e.id)?'印':'封')+'</div><div><h3>'+(collection.endings.includes(e.id)?e.name:T('Unknown ending'))+'</h3><p>'+e.desc+'</p></div></article>').join('')+T('</div><div class="kicker" style="margin-top:14px">六つの記憶 · Hidden story</div><div class="fragment-list">')+EXTRAS.map((e,i)=>'<p>'+ (collection.stories.includes(i)?'✓ '+e.quest.fragment:T('・ Hear the optional story in loop ')+(i+1))+'</p>').join('')+'</div>';
+ const words=albumTab==='glossary',rows=words?glossaryRows():null;
+ const prompt=tr15('Search Japanese or romanised terms','搜尋日文、中文或羅馬字','日本語・ローマ字で検索');
+ ui.innerHTML='<div class="cover collection-cover"><section class="panel collection-panel"><div class="album-head"><div><div class="kicker">猫結界</div><h2 class="title">'+(words?glossaryTitle():collectionTitle())+'</h2></div><div class="album-count">'+(words?'<small id="word-count" aria-live="polite">'+rows.count+'</small>':collection.photos.length+'<small>/ 60</small>')+'</div></div>'+tabs+(words?'<input id="term-search" type="search" autocomplete="off" spellcheck="false" aria-label="'+prompt+'" placeholder="'+prompt+'"><div class="album-scroll lexicon" id="terms">'+rows.html:'<div class="album-scroll">'+body)+'</div>'+btn('album-back',T('Back'),'primary')+'</section></div>';
+ if(words)$('term-search').oninput=e=>{
+  const result=glossaryRows(e.target.value);
+  $('terms').innerHTML=result.html;$('terms').scrollTop=0;$('word-count').textContent=result.count
+ };
+
  ui.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{albumTab=b.dataset.tab;showAlbum()});ui.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>{albumLevel=+b.dataset.level;showAlbum()});ui.querySelectorAll('[data-photo-coat]').forEach(b=>b.onclick=()=>{albumCoat=+b.dataset.photoCoat;showAlbum()});ui.querySelectorAll('[data-photo]').forEach(b=>b.onclick=()=>showPhoto(+b.dataset.photo));bind('album-back',()=>albumReturn==='final'?finalScreen(true):menu())
 }
 function showPhoto(v){let ph=EXTRAS[albumLevel].photos[v];if(!collection.photos.includes(albumLevel*10+v))return;let html='<div class="cover" id="photo-modal"><section class="panel"><div class="kicker">写真 '+(albumLevel+1)+' · '+String(v+1).padStart(2,'0')+'</div><h2 class="title">'+ph[0]+'</h2><div class="postcard album-full"><img src="'+makePostcard(albumLevel,albumCoat,'won',v)+'" alt="'+ph[0]+'"></div><p class="copy">'+ph[1]+'</p>'+btn('photo-back',T('Back to album'),'primary')+'</section></div>';document.getElementById('photo-modal')?.remove();ui.insertAdjacentHTML('beforeend',html);ui.querySelectorAll('[data-view-coat]').forEach(b=>b.onclick=()=>{albumCoat=+b.dataset.viewCoat;showPhoto(v)});bind('photo-back',()=>{document.getElementById('photo-modal')?.remove();showAlbum()})}
@@ -1003,7 +1100,7 @@ canvas.addEventListener('pointermove',e=>{if(!pointer||e.pointerId!==pointer.id)
 canvas.addEventListener('pointerup',e=>{if(!pointer||pointer.id!==e.pointerId)return;let p=pointer;pointer=null;let dx=e.clientX-p.x,dy=e.clientY-p.y;if(mode==='battle'&&p.mode==='battle'&&!p.swiped&&!p.tutorial&&Math.abs(dx)>25&&Math.abs(dx)>Math.abs(dy)*.8){battleInput(dx<0?-1:1);return}if(mode==='walk'&&p.mode==='walk'&&Math.hypot(dx,dy)<13&&p.total<14&&!paused){let rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;if(inspected!==null){closeInspect();return}let h=hitboxes.filter(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h).sort((a,b)=>a.z-b.z)[0];if(h)inspect(h.id);else if(Math.abs(x-W*.5)<Math.max(28,W*.09)&&Math.abs(y-H*.74)<H*.09){catNoise('purr',true)}}});
 canvas.addEventListener('pointercancel',()=>pointer=null);
 canvas.addEventListener('wheel',e=>{e.preventDefault();if(mode==='walk')move(clamp(e.deltaY*.027,-6,6))},{passive:false});
-addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(mode==='reveal'&&!e.repeat&&['Enter',' '].includes(e.key)){e.preventDefault();startBattle();return}if(e.key==='Escape'){if(inspected!==null)closeInspect();else if(mode==='walk'||mode==='battle')pause()}if(mode==='walk'){if(e.key==='ArrowUp'||e.key==='w')move(1.9);if(e.key==='ArrowDown'||e.key==='s')move(-1.9)}else if(mode==='battle'){if(!e.repeat){if(battle?.tutorial){battle.tutorial=false;$('duel-tutorial')?.remove();return}if(e.key==='ArrowLeft'||e.key==='a')battleInput(-1);if(e.key==='ArrowRight'||e.key==='d')battleInput(1)}}});
+addEventListener('keydown',e=>{if(e.target?.id==='term-search')return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(mode==='reveal'&&!e.repeat&&['Enter',' '].includes(e.key)){e.preventDefault();startBattle();return}if(e.key==='Escape'){if(inspected!==null)closeInspect();else if(mode==='walk'||mode==='battle')pause()}if(mode==='walk'){if(e.key==='ArrowUp'||e.key==='w')move(1.9);if(e.key==='ArrowDown'||e.key==='s')move(-1.9)}else if(mode==='battle'){if(!e.repeat){if(battle?.tutorial){battle.tutorial=false;$('duel-tutorial')?.remove();return}if(e.key==='ArrowLeft'||e.key==='a')battleInput(-1);if(e.key==='ArrowRight'||e.key==='d')battleInput(1)}}});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});

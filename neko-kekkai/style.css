@@ -268,3 +268,16 @@ body{background:radial-gradient(ellipse at top,#243346,#090e18 78%);font-family:
 @media(max-height:580px){#ui .locale{top:6px;right:68px}#ui .landing .menu-head{margin-top:30px}}
 html:not([lang=en]) #ui :is(.copy,.quest-box,.quote,.btn,.kicker,.instructions,.bio-card,.small,.spirit-quote){line-height:1.5;letter-spacing:.025em}
 #ui .locale{top:1dvh;right:68px}@media(max-width:365px){#tape-scene{display:none}}
+#ui .album-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#ui .album-tabs .album-tab{min-width:0;white-space:normal;line-height:1.3;font-size:clamp(11px,3vw,13px);padding:8px 1px}
+#ui #term-search{flex:none;width:100%;min-width:0;user-select:text;-webkit-user-select:text;touch-action:manipulation;font:16px system-ui;background:#090f16a6;color:var(--cream);border:1px solid #cead755c;border-radius:3px;padding:9px}
+#term-search::placeholder{color:#c1b9a6;font-size:14px}
+#ui .lexicon{height:55dvh;flex:1 1 55dvh;color:var(--cream);text-align:left;overscroll-behavior:contain;padding:0 7px 0 2px}
+#ui .lexicon h3{font:600 16px/1.4 Georgia,serif;background:#572725;color:#ffe0ae;padding:6px 9px;border-left:3px solid #d19e61;margin:10px 0 0}
+#ui .lexicon h3:first-child{margin-top:0}
+#ui .lexicon article{padding:11px 4px;border-bottom:1px solid #daba7738;font-size:16px;line-height:1.5}
+#ui .lexicon span{color:var(--gold);font-size:14px;margin-left:6px}
+#ui .lexicon p{color:#e0dbcb;font:14px/1.55 system-ui;margin:4px 0 0}
+@media(max-width:380px){#ui .album-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-height:500px){#ui .collection-panel:has(.lexicon) .album-head{display:none}#ui .album-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#ui .album-head .title{color:var(--cream)}#ui .album-head :is(.kicker,.album-count,.album-count small){color:var(--gold)}#ui #word-count{font-size:22px}
