@@ -1,5 +1,5 @@
 export const COATS=[
- {name:'Sumi',label:'Black',file:'black',color:'#17191c'},{name:'Mikan',label:'Ginger',file:'ginger',color:'#d58b46'},{name:'Yuki',label:'White',file:'white',color:'#e5dfce'},{name:'Mii',label:'Calico',file:'calico',color:'#d6ae87'}
+ {name:'Sumi',label:'Black',file:'black',color:'#17191c'},{name:'Mikan',label:'Ginger',file:'ginger',color:'#d58b46'},{name:'Yuki',label:'White',file:'white',color:'#e5dfce'},{name:'Mii',label:'Calico',file:'calico',color:'#d6ae87'},{name:'Hachi',label:'Tuxedo',file:'tuxedo',color:'#23232b'}
 ];
 // The suspect's anomalous observation is not the answer alone. Other inhabitants
 // establish the physical or contextual rule that the disguise has broken.

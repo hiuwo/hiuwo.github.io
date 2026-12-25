@@ -219,3 +219,8 @@ body{background:radial-gradient(ellipse at top,#243346,#090e18 78%);font-family:
 #ui .results .stats{border-color:#dbb47870}
 #ui .final-scroll{justify-content:safe center!important;overflow-y:auto}
 #ui .final-scroll>*{flex-shrink:0}
+#ui .coats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#ui .coats .coat{padding-inline:1px;font-size:clamp(9px,2.65vw,12px);letter-spacing:0}
+#ui .coats .coat img{max-width:100%;min-width:0}
+#ui .duel-feedback{bottom:max(5dvh,env(safe-area-inset-bottom))}
+@media(max-height:480px){#ui .duel-hud{padding:6px 10px}#ui .duel-hud .hud-title{font-size:17px}#ui .duel-hud .hp-row{margin-top:2px}#ui .duel-tutorial .panel{padding:9px;max-height:96dvh}#ui .duel-tutorial .copy{font-size:12px;margin:4px 0}#ui .gesture-demo{padding:3px;margin:2px 0}}
