@@ -1,4 +1,4 @@
-import {locale,T,localise} from './locale.js?v=15';
+import {locale,T,localise} from './locale.js?v=15.1';
 import {LEVELS,COATS} from './levels.js?v=11';
 import {EXTRAS,ACCESSORIES,WATCHES,ENDINGS,PHOTO_HINTS} from './extras.js?v=11';
 LEVELS.forEach((l,i)=>{l.actors.forEach((a,j)=>a.watch=WATCHES[i][j]);EXTRAS[i].props.forEach((a,j)=>l.actors.push({...a,sprite:'prop'+(i+1)+'-'+j}));});
@@ -58,10 +58,39 @@ function tuxedoCoat(cv,front){
  }
  g.putImageData(frame,0,0)
 }
+// The neighbour's violet canopy lost its crown during background removal.
+// Build the silk panels once per pose, aligned with the handle and lower rim.
+function violetCanopy(g,step){
+ const cx=[112,105,97,90][step],rim=[26,27,27,28][step];
+ g.save();g.translate(cx,rim);g.clearRect(-60,-30,120,29);
+ g.fillStyle='#312336';g.fillRect(-3,-25,1.6,7);
+ const ribs=[[-52,17],[-38,7],[-13,2],[14,2],[39,7],[52,14]];
+ function rib(i,reverse){
+  const [x,y]=ribs[i],cx=x*.63-2,cy=-20+Math.abs(x)*.025;
+  if(reverse)g.quadraticCurveTo(cx,cy,-2,-19);
+  else g.quadraticCurveTo(cx,cy,x,y)
+ }
+ for(let i=0;i<5;i++){
+  let [x,y]=ribs[i],[u,v]=ribs[i+1];
+  g.beginPath();g.moveTo(-2,-19);rib(i,false);
+  g.quadraticCurveTo((x+u)/2,(y+v)/2-2,u,v);rib(i+1,true);g.closePath();
+  let silk=g.createLinearGradient(0,-19,0,12);
+  silk.addColorStop(0,'#c6a4df');silk.addColorStop(.48,['#8857a5','#aa77c0','#9258a9','#76418f','#62377c'][i]);silk.addColorStop(1,'#52245f');
+  g.fillStyle=silk;g.fill();g.strokeStyle='#562862';g.lineWidth=.65;g.stroke();
+  g.save();g.clip();g.fillStyle='#f2d2ed94';
+  for(let j=0;j<3;j++){
+   const a=x+(u-x)*(.24+.25*j),b=(y+v)/2-5-(j===1?4:0);
+   for(let k=0;k<5;k++){g.beginPath();g.arc(a+1.45*Math.cos(k*1.257),b+1.45*Math.sin(k*1.257),.82,0,7);g.fill()}
+  }
+  g.restore()
+ }
+ g.restore()
+}
 function atlas(key,cols,rows,keys,trim=true){if(loadedAtlases.has(key))return;loadedAtlases.add(key);pendingAtlases++;
  const im=new Image(), src=(/^v[5678]\//.test(key)?'assets/':'assets/atlas/')+key+'.webp';let made=false;
  function unpack(){if(made||!ready(im))return;made=true;let cw=Math.floor(im.naturalWidth/cols),ch=Math.floor(im.naturalHeight/rows);keys.forEach((k,n)=>{
   if(!k)return;let x=Math.round(n%cols*im.naturalWidth/cols),y=Math.round(Math.floor(n/cols)*im.naturalHeight/rows),cv=document.createElement('canvas');cv.width=cw;cv.height=ch;let g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(im,x,y,cw,ch,0,0,cw,ch);if(key==='combatother'&&n%8===4)g.clearRect(0,0,cw*.08,ch);if(key==='v4-accessories'&&n>=3&&n<=5)g.clearRect(0,0,cw,Math.floor(ch*.28));
+  if(key==="v4-npcs0"&&n>=16&&n<20)violetCanopy(g,n-16);
   if(key==='combatother'){
    let frame=g.getImageData(0,0,cw,ch),p=frame.data;
    for(let j=0;j<p.length;j+=4)if(Math.min(p[j],p[j+2])-p[j+1]>42)p[j+3]=0;
@@ -146,7 +175,7 @@ function setMode(m){mode=m;inspected=null;paused=false;clearInterval(sealTimer);
 function resetProgress(){if(!confirm(T('Reset all saved journeys, photographs, accessories and endings on this device?')))return;clearSave();collection=blankCollection();saveCollection();developerMode=false;devTaps=0;results=[];index=0;menuStarted=false;menu();toast(T('Progress reset.'))}
 function enableDeveloper(){developerMode=true;collection.photos=Array.from({length:60},(_,i)=>i);collection.accessories=ACCESSORIES.map(a=>a.id);collection.spirits=LEVELS.map((_,i)=>i);collection.endings=ENDINGS.map(e=>e.id);collection.stories=LEVELS.map((_,i)=>i);saveCollection();menu();toast(T('Developer mode · All collections unlocked'))}
 function beginJourney(n=0){unlockAudio();index=n;results=[];postcards=[];wrong=turns=streak=0;runStart=Date.now();checkpoint();startLevel()}
-function menu(){setMode('menu');bgm.pause();if(audioScene>=6)audioScene=-1;audioWanted=false;menuStarted=false;menuStamp=performance.now();ui.innerHTML=T('<div class="screen landing"><select id="locale" class="locale" aria-label="Language"><option value="en">English</option><option value="zh-Hant">繁體中文</option><option value="ja">日本語</option></select><span class="build-number">v15.0</span><header class="menu-head"><div class="jp">猫結界</div><h1 class="brand">Neko Kekkai</h1></header><div class="tape-mark"><span>● REC</span><span id="tape-scene">商店街</span></div><div class="panel menu-panel"><div class="stack">')+btn('play',save?T('Play / Continue'):T('Play'),'primary')+'<div class="row archive-actions">'+btn('album',collectionTitle())+btn('wardrobe',T('衣装 Closet'))+'</div>'+(developerMode?btn('test-level',T('Developer · Select level'),'danger'):'')+'<div class="row">'+btn('how',T('How to play'))+btn('reset',T('Reset progress'))+T('</div></div><div class="footer"><a href="../games/" style="color:inherit;text-decoration:none">← Games</a>')+soundButton()+T('<button id="credit" class="credit">by hiuwo</button></div></div></div>');
+function menu(){setMode('menu');bgm.pause();if(audioScene>=6)audioScene=-1;audioWanted=false;menuStarted=false;menuStamp=performance.now();ui.innerHTML=T('<div class="screen landing"><select id="locale" class="locale" aria-label="Language"><option value="en">English</option><option value="zh-Hant">繁體中文</option><option value="ja">日本語</option></select><span class="build-number">v15.1</span><header class="menu-head"><div class="jp">猫結界</div><h1 class="brand">Neko Kekkai</h1></header><div class="tape-mark"><span>● REC</span><span id="tape-scene">商店街</span></div><div class="panel menu-panel"><div class="stack">')+btn('play',save?T('Play / Continue'):T('Play'),'primary')+'<div class="row archive-actions">'+btn('album',collectionTitle())+btn('wardrobe',T('衣装 Closet'))+'</div>'+(developerMode?btn('test-level',T('Developer · Select level'),'danger'):'')+'<div class="row">'+btn('how',T('How to play'))+btn('reset',T('Reset progress'))+T('</div></div><div class="footer"><a href="../games/" style="color:inherit;text-decoration:none">← Games</a>')+soundButton()+T('<button id="credit" class="credit">by hiuwo</button></div></div></div>');
  $('locale').value=locale;$('locale').onchange=e=>{localStorage.setItem('neko-language',e.target.value);location.reload()};
  bind('play',()=>{menuStarted=true;unlockAudio();chooseCat()});bind('how',help);bind('album',()=>openAlbum('menu'));bind('wardrobe',()=>openWardrobe('menu'));bind('reset',resetProgress);bind('credit',()=>{if(++devTaps>=6&&!developerMode)enableDeveloper()});bind('test-level',()=>{menuStarted=true;unlockAudio();chooseCat(true)});soundBind()
 }
