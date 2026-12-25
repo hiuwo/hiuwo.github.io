@@ -347,65 +347,76 @@ function projectWorld(x,z,height=0,g){return {x:W*.5+g.f*(x-g.eye)/z,y:g.horizon
 function geometry(i){
  let sc=LEVELS[i].scene;
  return {...sc,width:[2.48,1.64,2.35,2.55,2.18,2.55][i],wall:[6,3.3,3.9,3.8,6.8,5.2][i],facade:[6,4,4,6,8,6][i],floor:[4,3,4,4,3,4][i],
- f:Math.max(W*.98,H*.44),cam:2.08,eye:.095*Math.sin(cameraTravel*Math.PI/8),horizon:H*[.393,.426,.43,.433,.36,.414][i]+Math.sin(gait*Math.PI*2)*walk*1.25}
+ f:Math.max(W*.98,H*.44),cam:2.08,eye:(i===3?.045:.095)*Math.sin(cameraTravel*Math.PI/8),horizon:H*[.393,.426,.43,.433,.36,.414][i]+Math.sin(gait*Math.PI*2)*walk*1.25}
 }
+// The deck hides the near ends of sleepers. Project the track in metres
+// below the deck and clip its entire surface to the sightline over the lip.
+const platformEdge=1.76;
 function railway(g){
- const edge=.70,far=49;
+ const edge=platformEdge,far=49,bedY=-1.36,sleeperY=-1.24,railY=-1.08;
+ const first=edge+1.22,last=first+1.067,outer=last+.65;
  function strip(l,r,z0,z1,h,color){
   let pts=[projectWorld(l,z0,h,g),projectWorld(r,z0,h,g),projectWorld(r,z1,h,g),projectWorld(l,z1,h,g)];
   ctx.fillStyle=color;ctx.beginPath();for(let p of pts)ctx.lineTo(p.x,p.y);ctx.closePath();ctx.fill()
  }
- let a=projectWorld(edge,far,0,g),b=projectWorld(edge,1,0,g);
- ctx.save();ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(W,b.y);ctx.lineTo(W,g.horizon+2.94*(W/2)/(3.35-g.eye));ctx.clip();
- let bed=ctx.createLinearGradient(0,a.y,0,H);bed.addColorStop(0,'#7b655d');bed.addColorStop(.38,'#4c3d39');bed.addColorStop(1,'#231f21');
- ctx.fillStyle=bed;ctx.fillRect(0,0,W,H);
- // Map stone texture into the ballast plane, keeping the fields beyond it.
- let gravel=floorTile(0);
+ const a=projectWorld(edge,far,0,g),rightY=(x,h)=>g.horizon+(g.cam-h)*W*.5/(x-g.eye);
+ const bottom=rightY(edge,0),depth=g.cam-bedY;
+ ctx.save();ctx.beginPath();ctx.moveTo(W/2,g.horizon);ctx.lineTo(W,bottom);ctx.lineTo(W,rightY(outer,bedY));ctx.clip();
+ let bed=ctx.createLinearGradient(0,a.y,0,bottom);
+ bed.addColorStop(0,'#695957');bed.addColorStop(1,'#292322');
+ ctx.fillStyle=bed;ctx.fillRect(0,g.horizon,W,bottom-g.horizon);
+ const gravel=floorTile(0);
  if(gravel){
-  ctx.globalAlpha=.60;
-  for(let y=Math.floor(a.y)+6;y<H;y+=3){
-   let z=g.f*2.94/(y-g.horizon),near=g.f*2.94/(y+3-g.horizon);
-   ctx.drawImage(gravel,0,mod(-(cameraTravel+z)/3,2)*224,560,Math.min(220,Math.max(1,(z-near)*224/3)),W/2-g.eye*g.f/z,y,7.5*g.f/z,3.2)
+  ctx.globalAlpha=.52;
+  for(let y=Math.floor(a.y)+5;y<bottom;y+=2){
+   let z=g.f*depth/(y-g.horizon),near=g.f*depth/(y+2-g.horizon);
+   ctx.drawImage(gravel,0,mod(-(cameraTravel+z)/3,2)*224,380,Math.min(220,Math.max(1,(z-near)*224/3)),W/2-g.eye*g.f/z,y,5.09*g.f/z,2.2)
   }
   ctx.globalAlpha=1
  }
+ const start=g.f*(edge-g.eye)/(W/2);
  for(let j=0;j<64;j++){
   let z=1+mod(j*.75-cameraTravel,48);
-  strip(.85,2.98,z,z+.25,-.86,'#281f20');
-  strip(.85,2.98,z+.04,z+.23,-.86,'#594641');
-  strip(.85,2.98,z+.19,z+.22,-.86,'#907364');
-  for(let k=0;k<16;k++){
-   let p=projectWorld(.72+mod(j*17+k*7.13,3.3),z+.28+mod(k*.227,.45),-.86,g);
-   if(p.x<W){ctx.fillStyle=k%2?'#efccab39':'#150f1455';ctx.fillRect(p.x,p.y,.046*g.f/z,.021*g.f/z)}
-  }
+  if(z<start)continue;
+  strip(first-.52,last+.44,z-.09,z+.28,bedY,'#191618');
+  strip(first-.52,last+.44,z,z+.24,sleeperY,'#594641');
+  strip(first-.52,last+.44,z+.19,z+.22,sleeperY,'#907364');
+  for(let r of [first,last])strip(r-.17,r+.17,z+.03,z+.21,sleeperY,'#2c2423');
  }
- for(let r of [1.29,2.46]){
-  strip(r-.09,r+.09,1,far,-.85,'#21191a');strip(r-.04,r+.055,1,far,-.76,'#984d2a');
-  strip(r-.035,r+.045,1,far,-.71,'#c5aca1');strip(r-.03,r,1,far,-.71,'#ffdec1')
+ for(let r of [first,last]){
+  strip(r-.09,r+.09,1,far,sleeperY,'#21191a');
+  strip(r-.04,r+.055,1,far,railY-.06,'#984d2a');
+  strip(r-.035,r+.045,1,far,railY,'#c5aca1');strip(r-.03,r,1,far,railY,'#ffdec1')
  }
+ // The overhanging coping casts a shadow into the cutting.
+ for(let k=0;k<7;k++)strip(edge,edge+1.22+.062*k,1,far,bedY,'#100d152c');
  ctx.restore();
- strip(edge-.15,edge,1,far,0,'#aaa094');strip(edge-.035,edge,1,far,0,'#d9baa0');
- strip(edge-.52,edge-.25,1,far,0,'#ca922b');
+ strip(edge-.21,edge,1,far,0,'#968878');strip(edge-.035,edge,1,far,0,'#f1d5af');
+ strip(edge-.59,edge-.32,1,far,0,'#ca922b');
  for(let j=0;j<80;j++){
   let z=1+mod(j*.6-cameraTravel,48);
-  strip(edge-.53,edge,z,z+.022,0,'#473430aa');
-  for(let k=0;k<3;k++)strip(edge-.49+k*.08,edge-.45+k*.08,z+.06,z+.56,0,'#ffdc745e')
+  strip(edge-.61,edge,z,z+.022,0,'#473430aa');
+  for(let k=0;k<3;k++)strip(edge-.56+k*.08,edge-.52+k*.08,z+.06,z+.56,0,'#ffdc745e')
  }
 }
 function renderRolling(i,t,g){
  if(i===3&&ready(imgs.dusk)){
-  let im=imgs.dusk,h=Math.max(H,W*im.naturalHeight/im.naturalWidth),w=h*im.naturalWidth/im.naturalHeight;
+  let im=imgs.dusk,h=Math.max(H,W*.5/.433*im.naturalHeight/im.naturalWidth),w=h*im.naturalWidth/im.naturalHeight;
   ctx.drawImage(im,W/2-.433*w,g.horizon-.52*h,w,h)
  }else backdrop(i,t,1.012);
  let {horizon:Y,f,cam,width:w,wall:wh}=g,mid=W/2,ground=floorTile(i),wall=imgs['wall'+i],far=34;
  // Inverse perspective mapping. The top edge of every strip is farther away.
  if(ground){
+ if(i===3){
+  ctx.save();ctx.beginPath();ctx.moveTo(0,Y);ctx.lineTo(mid,Y);
+  ctx.lineTo(mid+(H-Y)*(platformEdge-g.eye)/cam+1,H);ctx.lineTo(0,H);ctx.clip()
+ }
  for(let y=Math.floor(Y+f*cam/far);y<H;y+=2){
  let z=f*cam/(y-Y),near=f*cam/(y+2-Y),span=Math.min(W*z/f,2*w+.08),sw=224*span/g.floor,dx=span*f/z;
  ctx.globalAlpha=clamp((far-z)/18,0,1);
  ctx.drawImage(ground,336-sw/2+(dx>=W?g.eye*224/g.floor:0),mod(-(cameraTravel+z)/g.floor,2)*224,sw,clamp((z-near)*224/g.floor,.7,220),mid-dx/2-(dx<W?g.eye*f/z:0),y,dx,2.32)
  }
- ctx.globalAlpha=1
+ ctx.globalAlpha=1;if(i===3)ctx.restore()
  }
  if(ready(wall))for(let side of i===3?[-1]:[-1,1]){
  let dist=w-side*g.eye;
@@ -418,7 +429,7 @@ function renderRolling(i,t,g){
  ctx.globalAlpha=1
  }
  // A contact strip at each kerb. The two edges recede to the same horizon.
- for(let side of [-1,1]){
+ for(let side of i===3?[-1]:[-1,1]){
  let a=projectWorld(side*w,far,0,g),b=projectWorld(side*w,1,0,g),c=projectWorld(side*(w-.28),1,0,g);
  ctx.fillStyle='#08091166';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.fill()
  }
@@ -470,18 +481,28 @@ let streetTime=0;function drawWalk(t){
  // A few walkers in the centre, with groups of bystanders at the shops.
  let decor=Array.from({length:32},(_,j)=>({id:-1,pos:j*3+.25,lane:j%4<2?-1:1,phase:j*1.37,decor:'person',variant:j,local:(j%2)*16+(j>>1),speed:0}));
  for(let k=0;k<24;k++)decor.push({id:-1,pos:k*4+1.62,lane:k%2?-1:1,phase:k,decor:'prop',variant:(k+Math.floor(k/4))%4});
- for(let k=0;k<12;k++)decor.push({id:-1,pos:3+k*8,lane:k%2?-1:1,phase:k*.76,decor:'person',variant:k,row:k%6,local:k,away:k%6>=3,speed:.94+k%3*.074});
+ for(let k=0;k<(i===3?20:12);k++)decor.push({id:-1,pos:3+k*(i===3?4.8:8),lane:k%2?-1:1,phase:k*.76,decor:'person',variant:k,row:k%6,local:k,away:k%6>=3,speed:.94+k%3*.074});
  if([1,2,4].includes(i))for(let k=0;k<12;k++)decor.push({id:-1,pos:4+8*k,decor:'beam'});
  let things=[...route,...decor].filter(s=>!(quest.picked&&s.id===E().quest.item)).map(s=>{
  let offset=s.speed?(s.away?1:-1)*t*(s.id>=0?.74:s.speed):0;
  return {...s,z:mod(s.pos+offset-cameraTravel,96)}
  }).filter(s=>s.z>1.12&&s.z<30).sort((a,b)=>b.z-a.z);
- for(let s of things){if(s.decor==='person'&&!s.speed&&things.some(o=>o!==s&&o.lane===s.lane&&Math.abs(o.z-s.z)<.94&&(o.id>=0||o.decor==='prop')))continue;
+ for(let s of things){
+  if(i===3&&s.decor==='person'&&!s.speed&&things.some(o=>o!==s&&Math.abs(o.z-s.z)<1.2&&(o.speed&&s.lane===o.lane||s.lane<0&&o.decor==='prop')))continue;
+  if(s.decor==='person'&&!s.speed&&things.some(o=>o!==s&&o.lane===s.lane&&Math.abs(o.z-s.z)<.94&&(o.id>=0||o.decor==='prop')))continue;
   if(s.decor==='beam'){architecture(i,s.z,g);continue}let ambient=s.id<0,a=ambient?{kind:s.decor,walk:!!s.speed,height:s.decor==='person'?1.60:([[1.30,1.05,1.75,.82],[1.35,.60,.60,1.10],[2.10,.65,1.05,1.30],[.78,1.85,1.10,.82],[.65,.84,1.32,.54],[1.70,1.10,1.25,.65]][i][s.variant]),sprite:s.decor==='person'?'local'+i+'-'+s.local:'clutter'+(i*4+s.variant)}:L().actors[s.id],z=s.z,lane=s.lane*g.width*(a.kind==='prop'?(ambient?.80:.66):(!a.walk?.70:ambient?.36+s.variant%3*.048:.51));
   if(i===3){
    if(ambient&&a.kind==='prop'&&things.some(o=>o.id>=0&&L().actors[o.id].kind==='prop'&&Math.abs(o.z-z)<1.9))continue;
    if(a.kind==='prop')lane=ambient?-1.90:-1.22;
-   else lane=lane>0?(a.walk?-.51:-.55):(a.walk?-1.10:-1.36)
+   else if(!a.walk)lane=lane>0?.99:-1.42;
+   else if(lane>0)lane=s.away?.94:.55;
+   else {
+    lane=s.away?-1.02:-.58;
+    if(s.away){
+     let clearance=Math.min(2,...things.filter(o=>o.id>=0&&L().actors[o.id].kind==="prop").map(o=>Math.abs(z-o.z)));
+     lane+=.37*smooth(1-clearance/2)
+    }
+   }
   }
   let px=lane+(a.walk?Math.sin(t*.8+s.phase)*.045:0),p=projectWorld(px,z,0,g),x=p.x,y=p.y,h=g.f*a.height/z;
   if(y-h>H||x<-h||x>W+h)continue;
