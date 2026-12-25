@@ -33,6 +33,28 @@ function catAssets(c){if(loadedCats.has(c))return;loadedCats.add(c);if(c==='tuxe
 for(const c of COATS)load(c.file,'assets/'+c.file+'.webp');
 function load(key,src){if(imgs[key])return;let im=new Image();im.src=src;imgs[key]=im}
 let pendingAtlases=0,atlasReload=0;
+// Share the black cat's skeleton exactly. Apply the tuxedo coat once on load,
+// following each paw separately as it lifts above the ground.
+function tuxedoCoat(cv,front){
+ const w=cv.width,h=cv.height,g=cv.getContext('2d'),frame=g.getImageData(0,0,w,h),d=frame.data;
+ const soles=[0,0];
+ for(let y=h-1;y>h*.68;y--)for(let x=0;x<w;x++){
+  let side=+(x>=w/2);
+  if(!soles[side]&&d[(y*w+x)*4+3]>120)soles[side]=y
+ }
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const j=4*(y*w+x);if(!d[j+3])continue;
+  let u=x/w-.5,v=y/h,fur=(d[j+1]-27)/480+.008*Math.sin(x*4.67+y*.38);
+  let paw=(y-soles[+(u>=0)])/h+.065;
+  let bib=.255-Math.abs(u)-Math.abs(v-.515)*1.62;
+  let muzzle=.105-Math.abs(u)-Math.abs(v-.423)*3.8;
+  let mask=clamp(.5+Math.max(paw*2.2,front?Math.max(bib,muzzle):-1)*24+fur*15,0,1);
+  if(mask<=0)continue;
+  let light=clamp(167+(d[j+1]-20)*2.1-65*Math.abs(u)+29*Math.cos(7*u),115,241);
+  for(let k=0;k<3;k++)d[j+k]+=(light-k*4-d[j+k])*mask
+ }
+ g.putImageData(frame,0,0)
+}
 function atlas(key,cols,rows,keys,trim=true){if(loadedAtlases.has(key))return;loadedAtlases.add(key);pendingAtlases++;
  const im=new Image(), src=(/^v[5678]\//.test(key)?'assets/':'assets/atlas/')+key+'.webp';let made=false;
  function unpack(){if(made||!ready(im))return;made=true;let cw=Math.floor(im.naturalWidth/cols),ch=Math.floor(im.naturalHeight/rows);keys.forEach((k,n)=>{
@@ -43,9 +65,10 @@ function atlas(key,cols,rows,keys,trim=true){if(loadedAtlases.has(key))return;lo
    g.putImageData(frame,0,0)
   }
   if(trim){let d=g.getImageData(0,0,cw,ch).data,minX=cw,minY=ch,maxX=-1,maxY=-1;for(let yy=0;yy<ch;yy++)for(let xx=0;xx<cw;xx++)if(d[(yy*cw+xx)*4+3]>80){minX=Math.min(minX,xx);minY=Math.min(minY,yy);maxX=Math.max(maxX,xx);maxY=Math.max(maxY,yy)}if(maxX>=0){let out=document.createElement('canvas');out.width=maxX-minX+5;out.height=maxY-minY+5;out.getContext('2d').drawImage(cv,minX,minY,maxX-minX+1,maxY-minY+1,2,2,maxX-minX+1,maxY-minY+1);cv=out}}
+  if(k.startsWith('tuxedo-')&&(k.includes('rear')||k.includes('front')))tuxedoCoat(cv,n>=8);
   cv.complete=true;cv.naturalWidth=cv.width;cv.naturalHeight=cv.height;imgs[k]=cv;
  });pendingAtlases--;if(pendingAtlases===0&&mode==='album'){clearTimeout(atlasReload);atlasReload=setTimeout(()=>{if(mode==='album'&&!document.getElementById('photo-modal'))showAlbum()},80)}}
- im.onload=unpack;im.onerror=()=>{pendingAtlases=Math.max(0,pendingAtlases-1)};im.src=src;unpack()
+ im.onload=unpack;im.onerror=()=>{pendingAtlases=Math.max(0,pendingAtlases-1)};im.src=key==='tux-walk'?'assets/atlas/v4-walk-black.webp':src;unpack()
 }
 function sharedAssets(){
  let c=C().file;catAssets(c);
@@ -55,7 +78,7 @@ function sharedAssets(){
  for(let n=0;n<2;n++)atlas(n?'v8/station':'v8/market',4,3,Array.from({length:12},(_,j)=>'clutter'+(12*n+j)));
  atlas('v4-accessories',3,6,Array.from({length:18},(_,j)=>'wear'+j));
  if(c==='tuxedo'){
- atlas('v7/coat',4,4,Array.from({length:16},(_,j)=>'tuxedo-'+(j<8?'rear':'front')+j%8));
+ atlas('tux-walk',4,4,Array.from({length:16},(_,j)=>'tuxedo-'+(j<8?'rear':'front')+j%8));
  atlas('v7/duel',4,3,Array.from({length:12},(_,j)=>'tuxedo-'+(j<8?'combat'+j:'hurt'+(j-8))))
  }else if(c==='ginger'){
   atlas('v4-rearwalk',4,4,Array.from({length:16},(_,j)=>'ginger-rear'+j));
@@ -75,8 +98,8 @@ function storeSettings(){try{localStorage.setItem(SETTINGS,JSON.stringify({mute,
 function checkpoint(){try{localStorage.setItem(SAVE,JSON.stringify({coat,index,results,wrong,turns,streak,runStart,assist}));save={coat,index,results,wrong,turns,streak,runStart,assist}}catch{}}
 function clearSave(){try{localStorage.removeItem(SAVE)}catch{}save=null}
 const bgm=new Audio();bgm.loop=true;bgm.volume=.48;bgm.preload='none';let audioCtx=null,sfxBuffer=null,catBuffer=null,newCatBuffer=null,audioLoading=null,audioScene=-1,audioWanted=false;
-function playMusic(){if(mute||!audioWanted||document.hidden)return;try{let p=bgm.play();p?.catch(()=>{})}catch{}}
-function selectMusic(i){if(audioScene!==i){audioScene=i;bgm.src=i===6?'assets/v5/end.mp3':'assets/v4/scene'+(i+1)+'.mp3';bgm.volume=.48;bgm.loop=true}playMusic()}
+function playMusic(){if(mode==="reveal"||mute||!audioWanted||document.hidden)return;try{let p=bgm.play();p?.catch(()=>{})}catch{}}
+function selectMusic(i){if(audioScene!==i){audioScene=i;bgm.src=i>=7?'assets/v10/duel'+(i-6)+'.mp3':i===6?'assets/v5/end.mp3':'assets/v4/scene'+(i+1)+'.mp3';bgm.volume=i>=7?.43:.48;bgm.loop=true}playMusic()}
 function unlockAudio(){
  audioWanted=true;if(mute)return;
  if(audioScene<0)selectMusic(Math.min(index,5));else playMusic();
@@ -115,7 +138,7 @@ function setMode(m){mode=m;inspected=null;paused=false;clearInterval(sealTimer);
 function resetProgress(){if(!confirm('Reset all saved journeys, photographs, accessories and endings on this device?'))return;clearSave();collection=blankCollection();saveCollection();developerMode=false;devTaps=0;results=[];index=0;menuStarted=false;menu();toast('Progress reset.')}
 function enableDeveloper(){developerMode=true;collection.photos=Array.from({length:60},(_,i)=>i);collection.accessories=ACCESSORIES.map(a=>a.id);collection.spirits=LEVELS.map((_,i)=>i);collection.endings=ENDINGS.map(e=>e.id);collection.stories=LEVELS.map((_,i)=>i);saveCollection();menu();toast('Developer mode · All collections unlocked')}
 function beginJourney(n=0){unlockAudio();index=n;results=[];postcards=[];wrong=turns=streak=0;runStart=Date.now();checkpoint();startLevel()}
-function menu(){setMode('menu');bgm.pause();if(audioScene===6)audioScene=-1;audioWanted=false;menuStarted=false;menuStamp=performance.now();ui.innerHTML='<div class="screen landing"><header class="menu-head"><div class="jp">猫結界</div><h1 class="brand">Neko Kekkai</h1></header><div class="tape-mark"><span>● REC</span><span id="tape-scene">商店街</span></div><div class="panel menu-panel"><div class="stack">'+btn('play',save?'Play / Continue':'Play','primary')+'<div class="row archive-actions">'+btn('album','写真 Album')+btn('wardrobe','衣装 Closet')+'</div>'+(developerMode?btn('test-level','Developer · Select level','danger'):'')+'<div class="row">'+btn('how','How to play')+btn('reset','Reset progress')+'</div></div><div class="footer"><a href="../games/" style="color:inherit;text-decoration:none">← Games</a>'+soundButton()+'<button id="credit" class="credit">by hiuwo</button></div></div></div>';
+function menu(){setMode('menu');bgm.pause();if(audioScene>=6)audioScene=-1;audioWanted=false;menuStarted=false;menuStamp=performance.now();ui.innerHTML='<div class="screen landing"><span class="build-number">v10.0</span><header class="menu-head"><div class="jp">猫結界</div><h1 class="brand">Neko Kekkai</h1></header><div class="tape-mark"><span>● REC</span><span id="tape-scene">商店街</span></div><div class="panel menu-panel"><div class="stack">'+btn('play',save?'Play / Continue':'Play','primary')+'<div class="row archive-actions">'+btn('album','写真 Album')+btn('wardrobe','衣装 Closet')+'</div>'+(developerMode?btn('test-level','Developer · Select level','danger'):'')+'<div class="row">'+btn('how','How to play')+btn('reset','Reset progress')+'</div></div><div class="footer"><a href="../games/" style="color:inherit;text-decoration:none">← Games</a>'+soundButton()+'<button id="credit" class="credit">by hiuwo</button></div></div></div>';
  bind('play',()=>{menuStarted=true;unlockAudio();chooseCat()});bind('how',help);bind('album',()=>openAlbum('menu'));bind('wardrobe',()=>openWardrobe('menu'));bind('reset',resetProgress);bind('credit',()=>{if(++devTaps>=6&&!developerMode)enableDeveloper()});bind('test-level',()=>{menuStarted=true;unlockAudio();chooseCat(true)});soundBind()
 }
 function portrait(i,closet=false){
@@ -164,13 +187,30 @@ function observe(id){if(inspected!==id)return;let a=L().actors[id],n=notes.get(i
 }
 function closeInspect(){clearTimeout(observeTimer);inspected=null;accusation=null;walkUI()}
 function accuse(id){if(mode!=='walk'||inspected!==id)return;accusation=id;judge(id)}
-function judge(id){if(mode!=='walk'||accusation!==id)return;accusation=null;if(id===target){fx('discover');unlock('spirits',index);startBattle()}else{attempts--;wrong++;fx('dodge');inspected=null;if(attempts<=0){finish('escaped');return}toast('That was harmless. '+attempts+' chances remain.');walkUI()}}
+function judge(id){if(mode!=='walk'||accusation!==id)return;accusation=null;if(id===target){unlock('spirits',index);revealSpirit()}else{attempts--;wrong++;fx('dodge');inspected=null;if(attempts<=0){finish('escaped');return}toast('That was harmless. '+attempts+' chances remain.');walkUI()}}
 function pause(){if(mode!=='walk'&&mode!=='battle')return;paused=true;ui.insertAdjacentHTML('beforeend','<div class="cover" id="pause-modal"><section class="panel"><div class="kicker">Journey paused</div><h2 class="title">Catch your breath.</h2><div class="stack">'+btn('resume-play','Continue','primary')+btn('guide','Controls')+btn('closet-pause','Closet')+btn('quit','Return to title')+'</div></section></div>');bind('resume-play',()=>{$('pause-modal').remove();paused=false;lastFrame=performance.now()});bind('guide',help);bind('closet-pause',()=>openWardrobe(mode==='battle'?'battle':'walk'));bind('quit',()=>{if(confirm('Return to title? This level will restart when you continue.'))menu()})}
-function sealScreen(){setMode('seal');sealPoints=[];sealUntil=performance.now()+Math.max(9000,14500-index*950);catNoise('happy',true);ui.innerHTML='<div class="cover"><section class="panel"><div class="kicker">Spirit subdued · '+L().yjp+'</div><h2 class="title">Trace the '+L().seal.toLowerCase()+'</h2><p class="copy">The spirit is vulnerable. Trace the talisman in one continuous stroke, in either direction between the two marked ends, to seal the defeated yokai before it recovers.</p><div class="rune-board"><canvas id="rune" width="320" height="320" aria-label="Trace the glowing shape"></canvas></div><div class="small" id="seal-time">'+Math.ceil((sealUntil-performance.now())/1000)+' seconds</div><div class="progress" style="margin:6px 0 11px"><div id="seal-progress" style="width:100%"></div></div><div class="row">'+btn('seal-redo','Clear')+btn('seal-skip','Leave unsealed','ghost')+'</div></section></div>';let r=$('rune'),active=false;const coord=e=>{const b=r.getBoundingClientRect();return [(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height]};r.onpointerdown=e=>{e.preventDefault();r.setPointerCapture(e.pointerId);active=true;sealPoints=[coord(e)];drawSeal()};r.onpointermove=e=>{if(active){sealPoints.push(coord(e));drawSeal()}};r.onpointerup=e=>{if(!active)return;active=false;sealPoints.push(coord(e));if(checkSeal(sealPoints,L().shape)){sealBonus=true;fx('discover');finish('won')}else{toast('The seal did not close. Try again.');drawSeal()}};r.onpointercancel=()=>{active=false};bind('seal-redo',()=>{sealPoints=[];drawSeal()});bind('seal-skip',()=>finish('won'));drawSeal();sealTimer=setInterval(()=>{if(mode!=='seal')return;let left=Math.max(0,sealUntil-performance.now());$('seal-time').textContent=Math.ceil(left/1000)+' seconds';$('seal-progress').style.width=(left/Math.max(9000,14500-index*950)*100)+'%';if(left<=0)finish('won')},100)}
+function sealScreen(){setMode('seal');selectMusic(index);sealPoints=[];sealUntil=performance.now()+Math.max(9000,14500-index*950);catNoise('happy',true);ui.innerHTML='<div class="cover"><section class="panel"><div class="kicker">Spirit subdued · '+L().yjp+'</div><h2 class="title">Trace the '+L().seal.toLowerCase()+'</h2><p class="copy">The spirit is vulnerable. Trace the talisman in one continuous stroke, in either direction between the two marked ends, to seal the defeated yokai before it recovers.</p><div class="rune-board"><canvas id="rune" width="320" height="320" aria-label="Trace the glowing shape"></canvas></div><div class="small" id="seal-time">'+Math.ceil((sealUntil-performance.now())/1000)+' seconds</div><div class="progress" style="margin:6px 0 11px"><div id="seal-progress" style="width:100%"></div></div><div class="row">'+btn('seal-redo','Clear')+btn('seal-skip','Leave unsealed','ghost')+'</div></section></div>';let r=$('rune'),active=false;const coord=e=>{const b=r.getBoundingClientRect();return [(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height]};r.onpointerdown=e=>{e.preventDefault();r.setPointerCapture(e.pointerId);active=true;sealPoints=[coord(e)];drawSeal()};r.onpointermove=e=>{if(active){sealPoints.push(coord(e));drawSeal()}};r.onpointerup=e=>{if(!active)return;active=false;sealPoints.push(coord(e));if(checkSeal(sealPoints,L().shape)){sealBonus=true;fx('discover');finish('won')}else{toast('The seal did not close. Try again.');drawSeal()}};r.onpointercancel=()=>{active=false};bind('seal-redo',()=>{sealPoints=[];drawSeal()});bind('seal-skip',()=>finish('won'));drawSeal();sealTimer=setInterval(()=>{if(mode!=='seal')return;let left=Math.max(0,sealUntil-performance.now());$('seal-time').textContent=Math.ceil(left/1000)+' seconds';$('seal-progress').style.width=(left/Math.max(9000,14500-index*950)*100)+'%';if(left<=0)finish('won')},100)}
 function drawSeal(){let g=$('rune')?.getContext('2d');if(!g)return;g.clearRect(0,0,320,320);g.strokeStyle='#8eaa9b40';g.lineWidth=1;for(let x=40;x<320;x+=40){g.beginPath();g.moveTo(x,0);g.lineTo(x,320);g.stroke();g.beginPath();g.moveTo(0,x);g.lineTo(320,x);g.stroke()}const line=(pts,color,width)=>{g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0]*320,p[1]*320):g.moveTo(p[0]*320,p[1]*320));g.strokeStyle=color;g.lineCap='round';g.lineJoin='round';g.lineWidth=width;g.stroke()};line(L().shape,'#8b4934',8);g.fillStyle='#ffe5a1';g.beginPath();g.arc(L().shape[0][0]*320,L().shape[0][1]*320,8,0,Math.PI*2);g.fill();g.strokeStyle='#82ba9f';g.lineWidth=3;g.beginPath();g.arc(L().shape.at(-1)[0]*320,L().shape.at(-1)[1]*320,8,0,Math.PI*2);g.stroke();if(sealPoints.length>1)line(sealPoints,'#29604d',6)}
 function resample(p,n=30){let ds=[0];for(let i=1;i<p.length;i++)ds.push(ds[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));let total=ds.at(-1);if(total<.02)return [];let out=[],j=1;for(let i=0;i<n;i++){let d=total*i/(n-1);while(j<ds.length-1&&ds[j]<d)j++;let a=p[j-1],b=p[j],k=(d-ds[j-1])/(ds[j]-ds[j-1]||1);out.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k])}return out}
 export function checkSeal(points,shape){let a=resample(points);if(a.length<2)return false;return [shape,[...shape].reverse()].some(path=>{let b=resample(path);if(b.length!==a.length)return false;let err=a.reduce((s,p,i)=>s+Math.hypot(p[0]-b[i][0],p[1]-b[i][1]),0)/a.length;return err<(.125-index*.003)&&Math.hypot(a[0][0]-b[0][0],a[0][1]-b[0][1])<.19&&Math.hypot(a.at(-1)[0]-b.at(-1)[0],a.at(-1)[1]-b.at(-1)[1])<.20})}
-function startBattle(){setMode('battle');let d=L().duel;let hp=d.hp;
+const challenges=[
+ 'One eye, one leg, and I still caught you in the rain.',
+ 'My feet are asleep in room eight. My head heard you coming.',
+ 'I borrowed a festival mask. Then I borrowed the face beneath it.',
+ 'Look at me, little cat. Which part of my face do you remember?',
+ 'One beat of my wings and every path leads back to me.',
+ 'For a hundred winters I’ve guarded this gate. What makes you think you may pass?'
+];
+function revealSpirit(){
+ setMode('reveal');bgm.pause();voice?.stop();
+ // Prepare the next source in silence, even if the page regains focus.
+ selectMusic(7+index);bgm.preload='auto';
+ ui.innerHTML='<div class="cover encounter"><button id="challenge" class="challenge">'+
+  '<span class="spirit-quote"><b>'+L().yjp+'　'+L().yokai+'</b>“'+challenges[index]+'”</span>'+
+  '<img src="assets/'+L().enemy+'.webp" alt=""><span class="duel-cue">Tap to duel　◆</span></button></div>';
+ bind('challenge',()=>{if(mode==='reveal')startBattle()})
+}
+function startBattle(){setMode('battle');selectMusic(7+index);let d=L().duel;let hp=d.hp;
  battle={player:d.player,maxPlayer:d.player,enemy:Math.max(1,hp-4),maxEnemy:hp,phase:'idle',phaseTime:0,delay:rand(d.idle[0],d.idle[1]),wind:0,open:0,rigid:0,action:0,actionDuration:0,actionKind:'',enemyAction:0,enemyEvade:0,perfect:0,hits:0,swipes:0,message:sealBonus?'Seal weakened the spirit.':'',msgTime:2.0,flashed:0,tutorial:index===0,move:null,comboIndex:0,comboClean:true,invul:0,lastDodge:-99,clock:0,impactDone:false,visual:{},lastMove:-1,hitstop:0,hitEffect:0,hitPower:0,injury:0};
  fx('ghost');battleUI()}
 function battleUI(){ui.innerHTML='<div class="hud duel-hud"><div class="hud-top"><div class="titlegroup"><div class="kicker">DUEL '+(index+1)+' / 6 · '+L().yjp+'</div><div class="hud-title">'+L().yokai+'</div></div><button class="iconbtn" id="pause">Ⅱ</button>'+soundButton()+'</div><div class="hp-row"><div class="hpbox"><span id="player-hp-label">'+C().name+'</span><div class="hp-track"><div id="player-hp" class="hp-fill"></div></div></div><div class="hpbox"><span id="enemy-hp-label">'+L().yokai+'</span><div class="hp-track"><div id="enemy-hp" class="hp-fill enemyhp"></div></div></div></div></div><div class="duel-feedback" id="duel-feedback"><span id="battle-prompt"></span></div>'+(battle.tutorial?'<div class="duel-tutorial" id="duel-tutorial"><section class="panel"><div class="kicker">First duel</div><h2 class="title">Read the spirit.</h2><div class="gesture-demo"><span>←</span><div><b>Dodge</b><small>Swipe left just before impact.</small></div></div><div class="gesture-demo"><span>→</span><div><b>Paw strike</b><small>Swipe right when the spirit staggers.</small></div></div><p class="copy">Premature strikes leave you exposed. Some spirits feint or strike several times. A perfectly timed dodge interrupts the sequence and opens a counterattack.</p><div class="tutorial-ready">Tap anywhere to begin.</div></section></div>':'');bind('pause',pause);soundBind();updateBattleHUD()}
@@ -228,6 +268,7 @@ function updateBattle(dt){
 }
 function photoVariant(r){if(r.outcome==='escaped')return r.examined<8?0:1;if(r.outcome==='lost')return r.quest?3:2;if(!r.seal)return r.quest?5:4;let skilled=r.health>=.5;return r.quest?(skilled?9:8):(skilled?7:6)}
 function finish(outcome){
+ if(audioScene>=7)selectMusic(index);
  const r={index,outcome,seal:outcome==='won'&&sealBonus,examined:seen.size,attempts,perfect:battle&&outcome!=='escaped'?battle.perfect:0,health:battle&&outcome!=='escaped'?battle.player/battle.maxPlayer:0,quest:quest.done,story:quest.story};
  r.photo=photoVariant(r);results.push(r);let photoId=index*10+r.photo;if(!Object.prototype.hasOwnProperty.call(collection.photoWear,photoId))collection.photoWear[photoId]=collection.equipped;unlock('photos',photoId);if(outcome!=='escaped')unlock('spirits',index);if(outcome==='won'){fx('win');catNoise('happy',true)}else if(outcome==='escaped')fx('ghost')
  setMode('postcard');let image=makePostcard(index,coat,outcome,r.photo),memory=E().photos[r.photo];postcards[index]=image;let message=outcome==='won'?L().win:outcome==='lost'?L().loss:L().escape;let state=outcome==='won'?(r.seal?'Spirit sealed':'Spirit subdued · escaped seal'):outcome==='lost'?'Spirit prevailed':'Disguise escaped';
@@ -262,7 +303,7 @@ function neckwear(g,cat,item,x,y,h,back){
  for(let a=0;a<w;a++)if(data[(row*w+a)*4+3]>120){l=Math.min(l,a);r=a}
  return [(l+r-w)/2/H,(r-l)/H]
  }
- let yy=back?.213:[.462,.627,.578,.634,.565][coat];
+ let yy=back?.213:[.462,.627,.578,.634,.462][coat];
  let [cx,size]=profile(yy);
  fit={cx,size,yy};necks.set(cat,fit)
  }
@@ -295,7 +336,7 @@ function drawAccessory(g,x,y,h,item,back=false,rotation=0,cat=null){
  if(!fit){
  const w=cat.width,H=cat.height,d=cat.getContext('2d').getImageData(0,0,w,H).data;
  function span(y){let l=w,r=-1;for(let j=0;j<w;j++)if(d[4*(Math.floor(y*H)*w+j)+3]>115){l=Math.min(l,j);r=j}return [(l+r-w)/2/H,(r-l)/H]}
- let crown=back?.064:({ginger:.32,white:.32,black:.23,calico:.36,tuxedo:.31}[C().file]);
+ let crown=back?.064:({ginger:.32,white:.32,black:.23,calico:.36,tuxedo:.23}[C().file]);
  let [cx,width]=span(crown+.055),[nx,nw]=span(crown+(back?.14:.22));
  fit={crown,cx,width,nx,nw};landmarks.set(cat,fit)
  }
@@ -687,7 +728,7 @@ canvas.addEventListener('pointermove',e=>{if(!pointer||e.pointerId!==pointer.id)
 canvas.addEventListener('pointerup',e=>{if(!pointer||pointer.id!==e.pointerId)return;let p=pointer;pointer=null;let dx=e.clientX-p.x,dy=e.clientY-p.y;if(mode==='battle'&&p.mode==='battle'&&!p.swiped&&!p.tutorial&&Math.abs(dx)>25&&Math.abs(dx)>Math.abs(dy)*.8){battleInput(dx<0?-1:1);return}if(mode==='walk'&&p.mode==='walk'&&Math.hypot(dx,dy)<13&&p.total<14&&!paused){let rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;if(inspected!==null){closeInspect();return}let h=hitboxes.filter(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h).sort((a,b)=>a.z-b.z)[0];if(h)inspect(h.id);else if(Math.abs(x-W*.5)<Math.max(28,W*.09)&&Math.abs(y-H*.74)<H*.09){catNoise('purr',true)}}});
 canvas.addEventListener('pointercancel',()=>pointer=null);
 canvas.addEventListener('wheel',e=>{e.preventDefault();if(mode==='walk')move(clamp(e.deltaY*.027,-6,6))},{passive:false});
-addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key==='Escape'){if(inspected!==null)closeInspect();else if(mode==='walk'||mode==='battle')pause()}if(mode==='walk'){if(e.key==='ArrowUp'||e.key==='w')move(1.9);if(e.key==='ArrowDown'||e.key==='s')move(-1.9)}else if(mode==='battle'){if(!e.repeat){if(battle?.tutorial){battle.tutorial=false;$('duel-tutorial')?.remove();return}if(e.key==='ArrowLeft'||e.key==='a')battleInput(-1);if(e.key==='ArrowRight'||e.key==='d')battleInput(1)}}});
+addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(mode==='reveal'&&!e.repeat&&['Enter',' '].includes(e.key)){e.preventDefault();startBattle();return}if(e.key==='Escape'){if(inspected!==null)closeInspect();else if(mode==='walk'||mode==='battle')pause()}if(mode==='walk'){if(e.key==='ArrowUp'||e.key==='w')move(1.9);if(e.key==='ArrowDown'||e.key==='s')move(-1.9)}else if(mode==='battle'){if(!e.repeat){if(battle?.tutorial){battle.tutorial=false;$('duel-tutorial')?.remove();return}if(e.key==='ArrowLeft'||e.key==='a')battleInput(-1);if(e.key==='ArrowRight'||e.key==='d')battleInput(1)}}});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});

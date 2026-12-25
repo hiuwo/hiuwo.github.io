@@ -230,3 +230,12 @@ body{background:radial-gradient(ellipse at top,#243346,#090e18 78%);font-family:
 .choose-preview .pose{height:clamp(44px,21dvh,200px);max-height:100%;min-height:0}
 @media(max-height:680px){.choose-preview .pose{height:min(14dvh,98px)}}
 .coat:has(.pose){grid-template-columns:minmax(0,1fr)}
+.build-number{position:absolute;right:18px;top:1.4dvh;font:12px/1.35 monospace;letter-spacing:.07em;color:#fff1cc;text-shadow:0 1px 4px #000}
+#ui .encounter{padding:0;background:radial-gradient(ellipse at 50% 58%,#2c19134a,#090713d9 86%)}
+#ui .challenge{display:flex;width:100%;height:100%;min-height:0;flex-direction:column;align-items:center;justify-content:center;gap:3dvh;border:0;background:none;color:#fff2d2;cursor:pointer;padding:4dvh 16px;animation:spirit-in .4s ease-out}
+#ui .spirit-quote{position:relative;display:block;max-width:min(390px,90%);padding:16px 21px 19px;background:linear-gradient(125deg,#fff6dc,#e7ceac);box-shadow:0 8px 40px #0008,inset 0 0 0 3px #fff2d8,inset 0 0 0 4px #a98059;color:#281819;font:clamp(16px,2.45dvh,22px)/1.4 Georgia,serif;text-align:left}
+.spirit-quote b{display:block;font:600 14px/1.5 Georgia,serif;color:#9a3026;margin-bottom:5px}
+.spirit-quote:after{content:'';position:absolute;bottom:-13px;left:60%;border:8px solid transparent;border-top:16px solid #eed9b8;border-bottom:0;transform:skewX(-20deg)}
+.challenge img{display:block;width:min(80%,400px);height:42dvh;min-height:0;object-fit:contain;filter:drop-shadow(0 12px 12px #000b)}
+.duel-cue{font:14px Georgia,serif;letter-spacing:.1em;text-shadow:0 2px 4px #000}
+@keyframes spirit-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
