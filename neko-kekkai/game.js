@@ -1,4 +1,4 @@
-import {locale,T,localise} from './locale.js?v=15.1';
+import {locale,T,localise} from './locale.js?v=15.2';
 import {LEVELS,COATS} from './levels.js?v=11';
 import {EXTRAS,ACCESSORIES,WATCHES,ENDINGS,PHOTO_HINTS} from './extras.js?v=11';
 LEVELS.forEach((l,i)=>{l.actors.forEach((a,j)=>a.watch=WATCHES[i][j]);EXTRAS[i].props.forEach((a,j)=>l.actors.push({...a,sprite:'prop'+(i+1)+'-'+j}));});
@@ -175,7 +175,7 @@ function setMode(m){mode=m;inspected=null;paused=false;clearInterval(sealTimer);
 function resetProgress(){if(!confirm(T('Reset all saved journeys, photographs, accessories and endings on this device?')))return;clearSave();collection=blankCollection();saveCollection();developerMode=false;devTaps=0;results=[];index=0;menuStarted=false;menu();toast(T('Progress reset.'))}
 function enableDeveloper(){developerMode=true;collection.photos=Array.from({length:60},(_,i)=>i);collection.accessories=ACCESSORIES.map(a=>a.id);collection.spirits=LEVELS.map((_,i)=>i);collection.endings=ENDINGS.map(e=>e.id);collection.stories=LEVELS.map((_,i)=>i);saveCollection();menu();toast(T('Developer mode · All collections unlocked'))}
 function beginJourney(n=0){unlockAudio();index=n;results=[];postcards=[];wrong=turns=streak=0;runStart=Date.now();checkpoint();startLevel()}
-function menu(){setMode('menu');bgm.pause();if(audioScene>=6)audioScene=-1;audioWanted=false;menuStarted=false;menuStamp=performance.now();ui.innerHTML=T('<div class="screen landing"><select id="locale" class="locale" aria-label="Language"><option value="en">English</option><option value="zh-Hant">繁體中文</option><option value="ja">日本語</option></select><span class="build-number">v15.1</span><header class="menu-head"><div class="jp">猫結界</div><h1 class="brand">Neko Kekkai</h1></header><div class="tape-mark"><span>● REC</span><span id="tape-scene">商店街</span></div><div class="panel menu-panel"><div class="stack">')+btn('play',save?T('Play / Continue'):T('Play'),'primary')+'<div class="row archive-actions">'+btn('album',collectionTitle())+btn('wardrobe',T('衣装 Closet'))+'</div>'+(developerMode?btn('test-level',T('Developer · Select level'),'danger'):'')+'<div class="row">'+btn('how',T('How to play'))+btn('reset',T('Reset progress'))+T('</div></div><div class="footer"><a href="../games/" style="color:inherit;text-decoration:none">← Games</a>')+soundButton()+T('<button id="credit" class="credit">by hiuwo</button></div></div></div>');
+function menu(){setMode('menu');bgm.pause();if(audioScene>=6)audioScene=-1;audioWanted=false;menuStarted=false;menuStamp=performance.now();ui.innerHTML=T('<div class="screen landing"><select id="locale" class="locale" aria-label="Language"><option value="en">English</option><option value="zh-Hant">繁體中文</option><option value="ja">日本語</option></select><span class="build-number">v15.2</span><header class="menu-head"><div class="jp">猫結界</div><h1 class="brand">Neko Kekkai</h1></header><div class="tape-mark"><span>● REC</span><span id="tape-scene">商店街</span></div><div class="panel menu-panel"><div class="stack">')+btn('play',save?T('Play / Continue'):T('Play'),'primary')+'<div class="row archive-actions">'+btn('album',collectionTitle())+btn('wardrobe',T('衣装 Closet'))+'</div>'+(developerMode?btn('test-level',T('Developer · Select level'),'danger'):'')+'<div class="row">'+btn('how',T('How to play'))+btn('reset',T('Reset progress'))+T('</div></div><div class="footer"><a href="../games/" style="color:inherit;text-decoration:none">← Games</a>')+soundButton()+T('<button id="credit" class="credit">by hiuwo</button></div></div></div>');
  $('locale').value=locale;$('locale').onchange=e=>{localStorage.setItem('neko-language',e.target.value);location.reload()};
  bind('play',()=>{menuStarted=true;unlockAudio();chooseCat()});bind('how',help);bind('album',()=>openAlbum('menu'));bind('wardrobe',()=>openWardrobe('menu'));bind('reset',resetProgress);bind('credit',()=>{if(++devTaps>=6&&!developerMode)enableDeveloper()});bind('test-level',()=>{menuStarted=true;unlockAudio();chooseCat(true)});soundBind()
 }
@@ -607,7 +607,7 @@ function openWardrobe(from){
  bind('ward-back',()=>{if(from==='walk'||from==='battle'){document.getElementById('wardrobe-modal')?.remove();paused=!!document.getElementById('pause-modal')}else menu()})
 }
 const tr15=(en,zh,ja)=>locale==='ja'?ja:locale==='zh-Hant'?zh:en;
-const collectionTitle=()=>tr15('Collection','收藏','コレクション');
+const collectionTitle=()=>tr15('蒐集 · Collection','蒐集 · 收藏','蒐集');
 const glossaryTitle=()=>tr15('Glossary','用語表','用語集');
 const vocabulary=`#The cats|貓咪與名字|猫と名前
 Neko|猫|Cat. In Neko Kekkai, the one who can break the spell has four paws.|貓。遊戲裏，能破除結界的是一隻貓。|猫のこと。この物語で結界を解けるのは一匹の猫。
@@ -667,6 +667,7 @@ Hachimaki|鉢巻|A cloth headband tied around the forehead, often seen at festiv
 Ekichōbō|駅長帽|The stationmaster’s peaked cap, here made small enough for two pointed ears.|站長的有簷制服帽，遊戲裏是給貓耳朵戴的小尺寸。|駅長のかぶるつば付きの帽子。ここでは猫の耳に合わせた小さなもの。
 Suzu|鈴|A small jingling bell, like the one carried up the mountain.|輕輕搖動便會響的小鈴，像登山時帶上的那一個。|振ると澄んだ音がする小さな鈴。山道でもらえる記念品。
 #Words on screen|畫面上的日語|画面の言葉
+Shūshū|蒐集|An old-fashioned spelling of 収集, meaning to collect. Here you can revisit your photos, yōkai records and endings.|「収集」的古雅寫法，意指搜集。這裏可以重溫貓咪照片、妖怪記錄和結局。|「収集」の古風な書き方。写真や妖怪の記録、物語の結末を集めて見返す場所。
 Shashin / Shashinchō|写真・写真帖|A photograph and a photo album. Neko shashin means cat photos.|照片和相簿。Neko shashin 就是貓咪照片。|写真と、それをまとめるアルバム。猫写真は猫の日常を写したもの。
 Ishō|衣装|An outfit. The single character 衣 marks the closet shortcut.|衣裝。「衣」是衣櫃的快捷鍵。|身に着けるもの。「衣」は着替え画面への近道。
 Shiraberu|調べる|To examine something closely, as when you tap a curious object.|仔細調查，例如點按一件可疑物品。|気になる物をよく見て確かめること。
