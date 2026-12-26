@@ -37,16 +37,50 @@ dialog .line{margin:0 0 10px}
 @media(max-width:690px){#story:not([hidden]){font-size:14px;gap:6px}.illustrated #bubble{left:65%;font-size:clamp(46px,14vw,69px);top:49%}.tabs button{font-size:13px}footer button{font-size:12px;padding:3px}footer{gap:2px}.line{gap:2px}}
 @media(max-width:360px){footer span{font-size:10px}#library{grid-template-columns:repeat(4,1fr)}}
 #another{color:#fff1c6;font-size:14px;margin:8px 0}#another button{margin:0 5px 0 0;padding:5px 8px}
+#tip:not([hidden]){position:relative;display:flex;align-items:center;justify-content:space-between;gap:5px;background:#e2dcff;color:#302041;margin:0 0 17px;padding:9px 15px;border-radius:16px;font-size:14px;line-height:1.4}
+#tip:after{content:'';position:absolute;left:13%;bottom:-8px;border-top:10px solid #e2dcff;border-right:13px solid transparent}
+#tip button{padding:0;background:none;border:none;color:#62328f;font-weight:800;text-decoration:underline}
+#tip #dismiss{text-decoration:none;font-size:23px;min-width:28px}
+#clock{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#201b40eb;padding:6px 12px;font:bold 18px monospace;border-radius:8px}
+#catch{position:absolute;left:51%;top:63%;z-index:3;pointer-events:none}
+#stage.illustrated #bubble{top:49%;left:63%;width:66%;height:auto;min-height:1.7em;padding:.15em .22em .2em;gap:.15em;font-size:clamp(56px,7.4vw,88px)}
+#stage.illustrated #picture{flex:none;width:1.05em;height:1.05em}
+#stage #story:not([hidden]){margin:0;text-align:left;color:#382646;font:750 clamp(16px,2vw,21px)/1.35 system-ui;overflow-wrap:anywhere}
+#bubble{left:54%}
+@media(max-width:850px){nav{flex-wrap:wrap}.tabs button{padding:8px 9px}#tip:not([hidden]){font-size:13px}}
+@media(max-width:690px){
+.tabs button{padding:9px 3px;white-space:nowrap;flex:auto;font-size:clamp(11px,3.25vw,14px)}
+#stage.illustrated #bubble{display:grid;grid-template-columns:auto auto;justify-content:center;justify-items:center;align-content:center;left:64%;width:70%;font-size:clamp(40px,12vw,53px);gap:5px 10px;top:50%;padding:8px 10px 13px;border-radius:18px}
+#stage.illustrated #glyph{justify-self:end}#stage.illustrated #picture{justify-self:start}
+#stage #story:not([hidden]){grid-column:1/-1;font-size:clamp(13px,3.8vw,17px);line-height:1.27;text-align:center}
+#stage.illustrated{height:clamp(264px,35svh,330px)}
+#tip:not([hidden]){margin-bottom:12px;padding:7px 10px;font-size:12px}
+#clock{top:10px;font-size:15px}
+#cue{bottom:3%}
+.line{font-size:12px}#edit{font-size:12px}
+}
+@media(max-width:400px){#stage.illustrated:has(#storyText.long){height:310px}}
+@media(max-width:690px){
+#stage,#stage.illustrated{height:clamp(244px,34svh,320px)}
+#stage.illustrated #bubble{left:63%;top:50%;width:70%}
+#stage.illustrated:has(#storyText.long){height:290px}
+}
+@media(max-width:690px) and (max-height:740px){
+#tip:not([hidden]){padding:5px 10px}
+.row{margin-bottom:8px}.line{margin:8px 0}
+}
+@media(max-width:350px){#stage.illustrated #bubble{width:72%;left:62%}#stage #story:not([hidden]){font-size:12px}}
 </style></head><body><main>
 <header><h1 aria-label="Typing of the Cat"><canvas id="logo" width="153" height="14"></canvas></h1>
 <div class="tools"><button id="sound" aria-label="Toggle sound"></button><button id="help" aria-label="How to play"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="9"/><path d="M7 7a3 3 0 1 1 5 2l-2 2v1m0 2v2"/></svg></button></div></header>
-<nav><div class="tabs"><button>Stories</button><button>Roots</button><button>Reverse</button><button>Characters</button></div><select id="deck" aria-label="Practice set"></select></nav>
-<div id="stage"><canvas id="scene"></canvas>
+<nav><div class="tabs"><button>Stories</button><button>Roots</button><button>Reverse</button><button>Characters</button><button>Fish Rush</button></div><select id="deck" aria-label="Practice set"></select></nav>
+<aside id="tip"><div>Try the <button id="tour">Memory Book</button> or read each cue as you play.</div><button id="dismiss" aria-label="Dismiss tip">×</button></aside>
+<div id="stage"><div id="clock" hidden></div><div id="catch" hidden></div><canvas id="scene"></canvas>
 <div class="hud"><span><svg width="30" height="20" viewBox="0 0 15 10" shape-rendering="crispEdges"><path fill="#78e1dc" d="M0 2h1v1h1v1h2V3h1V2h2V1h5v1h2v2h1v3h-2v1H6V7H4V6H2v1H1v1H0Z"/><path fill="#348aa8" d="M6 7h7v1h-3v2H8V8H6Z"/><path fill="#25203e" d="M11 3h2v2h-2z"/></svg><label id="fish"></label></span><span><b>★</b><label id="streak"></label></span></div>
-<div id="bubble" lang="zh-HK"><span id="glyph"></span><div id="picture"></div></div><div id="cue"></div></div>
-<div id="story" hidden><span id="storyText"></span><button id="edit">Edit cue</button></div><div class="line"><div id="status" aria-live="polite"></div><div class="tools"><button id="labels">Hide roots</button><button id="hint">Hint</button></div></div>
+<div id="bubble" lang="zh-HK"><span id="glyph"></span><div id="picture"></div><div id="story" hidden lang="en"><span id="storyText"></span></div></div><div id="cue"></div></div>
+<div class="line"><div id="status" aria-live="polite"></div><div class="tools"><button id="edit" hidden>Edit cue</button><button id="labels">Hide roots</button><button id="hint">Hint</button></div></div>
 <div id="board" lang="zh-HK"></div>
-<footer><button id="book">Memory book</button><button id="stats">Key progress ↗</button><span>倉頡 · by hiuwo</span><button id="restart">↻ Restart</button></footer>
+<footer><button id="book">Memory Book</button><button id="stats">Key progress ↗</button><span>倉頡 · by hiuwo</span><button id="restart">↻ Restart</button></footer>
 <dialog id="modal"></dialog>
 </main><script>
 const $=id=>document.getElementById(id),scene=$('scene'),ctx=scene.getContext('2d'),logo=$('logo').getContext('2d')
@@ -86,7 +120,7 @@ let W,H,X,Y,S,bg,joy=0,wrong=0
 function box(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.floor(x),Math.floor(y),w,h)}
 function landscape(){if(!scene.offsetWidth||!scene.offsetHeight)return
 W=scene.width=Math.round(scene.offsetWidth/2.6);H=scene.height=Math.round(scene.offsetHeight/2.6)
-X=Math.round(W*(W<240?.24:.34));Y=Math.round(H*.81);S=Math.max(1,Math.min(2,Math.floor(H/42)))
+X=Math.round(W*(W<240?.145:.19));Y=Math.round(H*.81);S=W<180?1:Math.max(1,Math.min(2,Math.floor(H/42)))
 let seed=23,rand=n=>Math.floor((seed=seed*16807%2147483647)/2147483647*n)
 let sky=ctx.createLinearGradient(0,0,0,Y)
 ;['#292556','#54428b','#a464af','#ef8298','#ffbf85'].forEach((c,i)=>sky.addColorStop(i/4,c));box(0,0,W,H,sky)
@@ -170,15 +204,16 @@ function story(k){
 cardKey=k
 $('picture').innerHTML=art(k)
 $('storyText').textContent=custom[k]||stories[k][0]
+$('storyText').classList.toggle('long',$('storyText').textContent.length>76)
 $('stage').classList.add('illustrated')
-$('story').hidden=false
+$('story').hidden=false;$('edit').hidden=false
 $('cue').textContent=root(k)+'  →  '+k+'   ·   Press '+k
 }
 function clearStory(){
-$('stage').classList.remove('illustrated');$('story').hidden=true;$('picture').innerHTML='';cardKey=null
+$('stage').classList.remove('illustrated');$('story').hidden=true;$('edit').hidden=true;$('picture').innerHTML='';cardKey=null
 }
 function notebook(k){
-popup('<div class="line"><h2>Memory book</h2><button id="done">Done ×</button></div><div class="preview"><span>'+root(k)+'</span>'+art(k)+'<span>'+k+'</span></div><p id="original"></p><div id="another"><button id="useAlt">Try this cue</button><span id="altText"></span></div><label for="myNote">Your own cue · optional</label><textarea maxlength="100" id="myNote" placeholder="What does this remind you of?"></textarea><button class="primary" id="keep">Save cue</button> <button id="erase">Use original</button><div id="library"></div><small>These are invented memory aids. They don’t explain how the keys were originally assigned.</small>')
+popup('<div class="line"><h2>Memory Book</h2><button id="done">Done ×</button></div><div class="preview"><span>'+root(k)+'</span>'+art(k)+'<span>'+k+'</span></div><p id="original"></p><div id="another"><button id="useAlt">Try this cue</button><span id="altText"></span></div><label for="myNote">Your own cue · optional</label><textarea maxlength="100" id="myNote" placeholder="What does this remind you of?"></textarea><button class="primary" id="keep">Save cue</button> <button id="erase">Use original</button><div id="library"></div><small>These are invented memory aids. They don’t explain how the keys were originally assigned.</small>')
 $('original').textContent=stories[k][0];$('myNote').value=custom[k]||''
 $('altText').textContent=alternate[k];$('useAlt').onclick=()=>keep(alternate[k]);$('done').onclick=()=>modal.close()
 function keep(value){
@@ -189,7 +224,7 @@ modal.close()}
 $('keep').onclick=()=>keep($('myNote').value.trim());$('erase').onclick=()=>keep('')
 for(let a of keys){let b=document.createElement('button');b.textContent=root(a)+' '+a;b.className=a===k?'primary':'';b.onclick=()=>notebook(a);$('library').append(b)}
 }
-$('book').onclick=()=>notebook(cardKey||right[index]||'E')
+$('book').onclick=()=>{hideTip();if(mode===3&&!locked&&!assisted)reveal();if(!ended)notebook(cardKey||right[index]||'E')}
 $('edit').onclick=()=>notebook(cardKey)
 function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const alternate={
@@ -220,21 +255,55 @@ Y:'A fortune teller 卜 offers two futures. Pick a branch of Y.'
 }
 $('picture').onclick=()=>{if(cardKey)$('picture').innerHTML=art(cardKey)}
 
+let points=0,started=false,ended=false,remaining=60000,lastTick=0
+function hideTip(){
+if($('tip').hidden)return
+$('tip').hidden=true;data.sawTip=true;save()
+}
+$('tip').hidden=!!data.sawTip
+$('dismiss').onclick=hideTip
+$('tour').onclick=()=>$('book').click()
+function resetRush(){
+started=ended=false;remaining=60000;points=0;lastTick=performance.now()
+$('clock').hidden=mode!==3;$('catch').hidden=true;paintTime()
+}
+function paintTime(){
+$('clock').textContent=Math.ceil(remaining/1000)+'s'
+$('clock').style.color=remaining<=10000?'#ff998a':'#ffdb95'
+}
+function endRush(){
+ended=locked=true;clearTimeout(timer);beep(660)
+let records=data.rushRecords??={}
+let prev=records[deck.value]||0
+records[deck.value]=Math.max(points,prev);save()
+popup('<h2>'+points+' fish caught!</h2><p>'+clean+' correct from memory · '+(points-clean)+' bonus fish</p><p>'+(points>prev?'New best for this set!':'Best for this set · '+prev)+'</p>'+(review.size?'<p>Practise these next</p><p>'+[...review].map(k=>root(k)+' '+k).join('　')+'</p>':'')+'<button class="primary" id="race">Play again</button> <button id="study">Practise stories</button>')
+$('race').onclick=()=>{modal.close();reset()}
+$('study').onclick=()=>{let i=deck.selectedIndex;modal.close();choose(-1);deck.selectedIndex=i;reset()}
+}
+document.addEventListener('visibilitychange',()=>lastTick=performance.now())
+setInterval(()=>{
+if(mode!==3||ended)return
+let now=performance.now(),delta=now-lastTick;lastTick=now
+if(!started||assisted||locked||document.hidden||modal.open)return
+remaining=Math.max(0,remaining-delta);paintTime()
+if(!remaining)endRush()
+},50)
+
 function layout(){
 for(let [k,b] of Object.entries(buttons)){
 b.className='key'+(mode===0&&show&&!pool.includes(k)?' dim':'')
-b.innerHTML=mode===1?(root(k)||'—'):(k+(show&&mode!==-1?'<small>'+(root(k)||'—')+'</small>':''))
+b.innerHTML=mode===1?(root(k)||'—'):(k+(show&&mode!==-1&&mode!==3?'<small>'+(root(k)||'—')+'</small>':''))
 if(mode===1&&b.disabled)b.innerHTML=k
 }
-$('labels').hidden=mode===1||mode===-1;$('labels').textContent=show?'Hide roots':'Show roots'
+$('labels').hidden=mode===1||mode===-1||mode===3;$('labels').textContent=show?'Hide roots':'Show roots'
 }
 function choose(m){
-mode=m;tabs.forEach((t,i)=>t.classList.toggle('active',i===m+1))
+mode=m; if(mode!==-1)hideTip();tabs.forEach((t,i)=>t.classList.toggle('active',i===m+1))
 deck.innerHTML=(m===2?levels:sets.map(([name,s])=>(m===-1&&s.length===24?"Random 5 of 24":name)+(s.length<6?'  ·  '+[...s].map(root).join(' '):''))).map(s=>'<option>'+s+'</option>').join('')
 reset()}
 tabs.forEach((b,i)=>b.onclick=()=>choose(i-1))
 function reset(){
-clearTimeout(timer);locked=false;score=chain=clean=0;bag=[];retry=[];review=new Set();item=null
+clearTimeout(timer);resetRush();locked=false;score=chain=clean=0;bag=[];retry=[];review=new Set();item=null
 const i=deck.selectedIndex
 pool=mode===2?words.filter(w=>i===3||Math.min(w.length-3,2)===i):[...sets[i][1]]
 if(mode===-1){
@@ -247,7 +316,7 @@ lesson=intro.concat(recall);lesson.cut=intro.length
 }
 next()}
 deck.onchange=reset;$('restart').onclick=reset
-function hud(){$('fish').textContent=score+' / 10';$('streak').textContent=chain+' streak'}
+function hud(){$('fish').textContent=mode===3?String(points):score+' / 10';$('streak').textContent=chain+' streak'}
 function next(){
 locked=false;let previous=item
 clearStory();teaching=mode===-1&&score<lesson.cut
@@ -261,24 +330,34 @@ if(first){n=bag.indexOf("E");first=false}
 if(bag[n]===previous&&bag.length>1)n=(n+1)%bag.length
 item=bag.splice(n,1)[0]}
 index=0;assisted=false;right=mode===2?item.slice(1):item
-$('glyph').textContent=mode<=0?root(item):item[0];layout();hud();cue()
+$('glyph').textContent=mode<=0||mode===3?root(item):item[0];layout();hud();cue()
+if(mode===3){
+$('status').textContent=started?'Every third catch earns a bonus fish.':'Type the key to start the 60s chase.'
+return}
 if(mode===-1){
 if(teaching)story(item)
 $('status').textContent=teaching?'Follow the picture. Type its letter.':'Which letter did you picture?'
 return}
 $('status').textContent=mode===0?'Type the matching English key.':mode===1?'Tap the matching root.':'Type the roots in order.'}
-function cue(){$('cue').textContent=mode===-1?(teaching?'Picture it':'From memory  ·  '+(score-lesson.cut+1)+' / '+(10-lesson.cut)):mode===2?[...right].map((k,i)=>i<index?root(k)+' '+k:show?root(k)+' _':'＿').join('  ·  '):mode?'Choose a root  ·  選字根':'Catch a fish  ·  倉頡'}
+function cue(){$('cue').textContent=mode===3?(started?'Catch the next fish!':'60s · Match the root to a key'):mode===-1?(teaching?'Picture it':'From memory  ·  '+(score-lesson.cut+1)+' / '+(10-lesson.cut)):mode===2?[...right].map((k,i)=>i<index?root(k)+' '+k:show?root(k)+' _':'＿').join('  ·  '):mode?'Choose a root  ·  選字根':'Catch a fish  ·  倉頡'}
 $('labels').onclick=()=>{show=!show;layout();cue()}
 function reveal(k){
 if(locked)return
+if(mode===3&&!assisted){
+started=true;remaining=Math.max(0,remaining-3000);paintTime()
+if(!remaining){endRush();return}
+}
 assisted=true;chain=0;hud();review.add(item)
 let a=right[index];story(a);buttons[a].classList.add('hint')
 $('status').textContent=(k?k+' '+root(k)+'  ·  ':'')+root(a)+' = '+a+(mode===1?'  ·  Tap '+root(a):'  ·  Press '+a)
+if(mode===3)$('status').textContent='−3s · Clock paused. Press '+a
 if(k){wrong=performance.now()+260;beep(147);buttons[k].classList.add('bad');setTimeout(()=>buttons[k].classList.remove('bad'),290)}
 }
 $('hint').onclick=()=>reveal()
 function press(k){
 if(locked||modal.open||!buttons[k])return
+hideTip()
+if(mode===3&&!started){started=true;lastTick=performance.now()}
 let a=right[index],counter=data.counts[a]??=[0,0]
 if(k!==a){counter[1]++;reveal(k);save();return}
 if(!assisted&&!teaching)counter[0]++
@@ -290,8 +369,14 @@ if(mode===2&&index<right.length)clearStory()
 if(index<right.length){setTimeout(()=>buttons[k].classList.remove('hit'),140);return}
 locked=true;score++;joy=performance.now()+420
 if(!assisted&&!teaching){clean++;chain++;data.best=Math.max(data.best,chain)}else if(mode!==-1&&score<10)retry.push({v:item,due:Math.min(9,score+2)})
+if(mode===3){
+let bonus=chain>0&&chain%3===0
+points+=assisted?0:bonus?2:1
+$('cue').textContent=assisted?'Got it!':bonus?'+2 fish!':'+1 fish!'
+if(!assisted){let f=$('catch');f.hidden=false;f.replaceChildren(document.querySelector('.hud svg').cloneNode(true));f.getAnimations().forEach(a=>a.cancel());f.animate([{transform:'translate(0,0)'},{transform:'translate(-12vw,-32px)',offset:.55},{transform:'translate(-30vw,15px)',opacity:0}],{duration:350,fill:'forwards'})}
+}
 hud();save()
-timer=setTimeout(()=>{if(score===10)finish();else next()},mode===2?680:430)}
+timer=setTimeout(()=>{if(score===10&&mode!==3)finish();else next()},mode===2?680:430)}
 function popup(html){modal.innerHTML=html;if(!modal.open)modal.showModal()}
 const closeBtn='<button class="primary" onclick="modal.close()">Back to game</button>'
 function finish(){
@@ -299,8 +384,8 @@ beep(990)
 popup('<h2>10 fish caught!</h2><p>'+clean+' of '+(mode===-1?(10-lesson.cut)+' from memory':'10 without hints or mistakes')+' · Best streak '+data.best+'</p>'+(review.size?'<strong>Try these again</strong><p>'+[...review].map(v=>mode===2?v[0]+' '+v.slice(1):root(v)+' '+v).join('　')+'</p>':'<p>Perfect round! '+(mode===-1?'Try Roots with the labels hidden.':show&&mode!==1?'Try hiding the roots next.':'The cat is well fed.')+'</p>')+'<button class="primary" id="again">Play again</button> '+(deck.selectedIndex+1<deck.length?'<button id="advance">Next set →</button>':''))
 $('again').onclick=()=>{modal.close();reset()}
 if($('advance'))$('advance').onclick=()=>{modal.close();deck.selectedIndex++;reset()}}
-modal.oncancel=()=>{if(score===10)reset()}
-$('help').onclick=()=>popup('<h2>Feed the rooftop cat</h2><p>Catch 10 fish per round. Each correct answer earns a fish. A mistake or hint breaks your streak and highlights the answer. Try it again to continue.</p><p><strong>Stories</strong> · Trace the letter with your eyes and type it. The pictures disappear on the second pass. Only recall counts towards your streak. Edit any cue in the memory book.</p><p><strong>Roots</strong> · See 水 and press E. Start with five keys, then hide the root labels.</p><p><strong>Reverse</strong> · See E and tap 水. On a physical keyboard you can also press the key at its position.</p><p><strong>Characters</strong> · For 明, type 日 A then 月 B. Hide roots to practise unaided.</p><p>Use English QWERTY or tap the screen. These drills cover 24 basic roots. X (難) and Z are special keys. Character codes follow Cangjie 5.</p>'+closeBtn)
+modal.oncancel=()=>{if(mode===3?ended:score===10)reset()}
+$('help').onclick=()=>popup('<h2>Feed the rooftop cat</h2><p><strong>Fish Rush</strong> · Catch as many fish as you can in 60 seconds. Every third consecutive catch earns a bonus fish. A miss or hint costs three seconds. Read the cue and type the answer to resume without scoring.</p><p>In practice modes, catch 10 fish per round. Each correct answer earns a fish. A mistake or hint breaks your streak and highlights the answer. Try it again to continue.</p><p><strong>Stories</strong> · Trace the letter with your eyes and type it. The pictures disappear on the second pass. Only recall counts towards your streak. Edit any cue in the memory book.</p><p><strong>Roots</strong> · See 水 and press E. Start with five keys, then hide the root labels.</p><p><strong>Reverse</strong> · See E and tap 水. On a physical keyboard you can also press the key at its position.</p><p><strong>Characters</strong> · For 明, type 日 A then 月 B. Hide roots to practise unaided.</p><p>Use English QWERTY or tap the screen. These drills cover 24 basic roots. X (難) and Z are special keys. Character codes follow Cangjie 5.</p>'+closeBtn)
 $('stats').onclick=()=>popup('<h2>Key progress</h2><p>Correct before help / wrong presses across all modes. Saved on this device.</p><div id="review">'+[...keys].map(k=>'<span>'+k+' '+root(k)+'<br>'+(data.counts[k]||[0,0]).join('/')+'</span>').join('')+'</div><p>Best streak · '+data.best+'</p>'+closeBtn)
 document.addEventListener('keydown',e=>{
 if(e.ctrlKey||e.metaKey||e.altKey||modal.open||e.repeat||e.isComposing)return
