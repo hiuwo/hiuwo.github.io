@@ -101,3 +101,12 @@ footer{font-size:14px;gap:16px}footer span{width:100%}
 .tiles svg{grid-column:1/-1;align-self:center}
 .tiles small{justify-self:end}
 @media(max-width:740px){.tiles small{justify-self:start;left:16px}}
+.hero h1{font-size:min(8.4vw,128px);line-height:.93}
+.bio-art{align-self:start;position:sticky;top:6vh}
+.mini{display:block;width:85%;max-width:59vh;border-radius:8%;overflow:hidden;margin-top:2.5vw}
+.mini svg{width:100%}
+@media(max-width:980px){
+ .bio-art{position:static}
+ .mini{width:min(100%,440px);max-width:none;margin:24px auto 32px}
+}
+@media(max-width:740px){.hero h1{font-size:17vw}}
