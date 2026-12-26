@@ -166,3 +166,4 @@ main:has(.jam)+footer{border:none;margin:0}
 #soundCheck form{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #soundCheck .pill{padding:14px 18px}
 @media(max-width:500px){#beat svg{width:11vw}}
+@media(max-width:550px){#beat.live svg{bottom:34px}}

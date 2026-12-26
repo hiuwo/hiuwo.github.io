@@ -230,11 +230,12 @@ if(beat){
   function stage(now){
     const {w,h,c}=surface(canvas),t=active?clock():0
     if(active)expire(t)
-    const start=Math.min(singer.clientWidth+18,w*.25-22),stop=w
-    // Fill each row from the right edge to the quarter mark before stacking.
-    const size=.82,right=w-10,span=w*.75-20
-    const rows=3,columns=Math.max(2,Math.ceil(span/19.5)+1)
-    const gap=span/(columns-1),capacity=columns*rows
+    // Each listener moves the crowd's leading edge left, regardless of depth.
+    // At a perfect score its footprint runs from 20% to 100% of the stage.
+    const size=.82,right=w-10,span=w*.8-20
+    const step=span/(times.length+1)
+    const rows=step>6.4?2:3
+    const start=Math.min(singer.clientWidth+18,w*.2-18),stop=w
     const y=h-16
     const pulse=active&&!paused?grid.reduce((p,at,i)=>i%2?p:Math.max(p,1-Math.abs(t-at)/145),0):0
     $('#mouth').setAttribute('ry',active?8+pulse*11:14)
@@ -258,21 +259,19 @@ if(beat){
     // Paint the audience last so incoming notes really do disappear behind it.
     for(let row=rows-1;row>=0;row--){
       for(let i=audience-1;i>=0;i--){
-        const seat=i%capacity
-        if(Math.floor(seat/columns)!==row)continue
-        const layer=Math.floor(i/capacity)
-        const col=seat%columns
-        const x=right-col*gap+(col>0&&col<columns-1?((row%2)*.3+layer*.48)%1*gap:0)
+        if(i%rows!==row)continue
+        const col=Math.floor(i/rows)
+        const x=right-i*step
         const arrival=active&&!paused&&i===audience-1?Math.max(0,1-(t-flash)/340):0
-        const top=h-size*(21+row*19+3*((i+col)%3)+layer%3*3+pulse*(i%2?5:3))+arrival*28
+        const top=h-size*(21+row*(rows===2?28:19)+4*((i+Math.floor(col/2))%3)+pulse*(i%2?5:3))+arrival*28
         c.save()
         c.translate(x,top);c.scale(size,size)
-        const colour=colours[(i+row*2+Math.floor(col/3)+layer)%6]
+        const colour=colours[(i+row*2+Math.floor(col/3))%6]
         c.fillStyle=colour
         c.beginPath();c.arc(0,10,12,Math.PI,2*Math.PI);c.lineTo(12,90);c.lineTo(-12,90);c.fill()
         ball(c,-1,-10,8,'#161615')
-        if((i+col)%3===1)ball(c,5,-17,4,'#161615')
-        if((i+col)%3===2)ball(c,-1,-12,8,colour)
+        if((i+Math.floor(col/2))%3===1)ball(c,5,-17,4,'#161615')
+        if((i+Math.floor(col/2))%3===2)ball(c,-1,-12,8,colour)
         ball(c,-5,-10,1.6,'#faf8ef')
         if(i%2&&pulse>.3){
           c.strokeStyle=colour;c.lineCap='round';c.lineWidth=4
