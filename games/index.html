@@ -1,54 +1,28 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101419">
-<meta name="description" content="Browser games: Chick Shift, DEAD SHIFT, DEAD SHIFT RED, Felis Arcana, The Ninth Door, Neko Kekkai and Typing of the Cat. Play on desktop or mobile.">
-<title>Game library</title>
-<style>
-:root{color-scheme:dark;--bg:#101419;--panel:#1b2128;--line:#343c46;--text:#f3f4f5;--mute:#aeb7c0;--accent:#e7ba79;font:16px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-*{box-sizing:border-box}body{margin:0;color:var(--text);background:var(--bg);min-height:100vh}a{color:inherit;text-decoration:none}a:focus-visible{outline:3px solid #e7ba79;outline-offset:5px}.top{border-bottom:1px solid var(--line)}.top-inner{max-width:1100px;margin:auto;padding:17px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}.wordmark{font-weight:800;letter-spacing:-.045em;font-size:21px}.top a:last-child{color:var(--mute);font-size:14px}.top a:last-child:hover{color:var(--text)}main{max-width:1100px;margin:auto;padding:clamp(40px,6.5vw,80px) 24px}.headline{margin-bottom:35px;display:flex;align-items:end;justify-content:space-between;gap:18px}h1{font-size:clamp(44px,7vw,76px);line-height:.95;letter-spacing:-.075em;margin:0 0 12px;font-weight:850}.headline p{color:var(--mute);margin:0;font-size:17px}.count{font-weight:650;font-size:13px;color:var(--mute);white-space:nowrap}.games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.game{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:15px;overflow:hidden;transition:transform .18s,border-color .18s,box-shadow .18s}.game:hover{transform:translateY(-3px);border-color:#72808a;box-shadow:0 12px 40px #05090e88}.game-image{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#212830}.game-content{padding:23px;display:flex;flex:1;flex-direction:column}.game-meta{display:flex;gap:7px 13px;flex-wrap:wrap;align-items:center;color:var(--mute);font-size:13px;margin-bottom:9px}.game-meta .genre{font-weight:700;color:var(--accent)}.game h2{font-size:29px;line-height:1.1;letter-spacing:-.04em;margin:0 0 10px}.game p{margin:0 0 23px;color:#c4ccd4;font-size:16px;line-height:1.55}.play{margin-top:auto;min-height:47px;align-self:stretch;background:#eff3f5;color:#20252b;border:1px solid #eff3f5;display:flex;align-items:center;justify-content:center;gap:9px;border-radius:7px;font-weight:750;font-size:15px}.play:hover{background:#d4dee7}.play:before{content:"";width:0;height:0;border-top:6px solid transparent;border-bottom:6px solid transparent;border-left:10px solid currentColor}.footer{border-top:1px solid var(--line);max-width:1100px;margin:48px auto 0;padding:18px 0;display:flex;justify-content:space-between;gap:12px;color:var(--mute);font-size:13px}.footer a:hover{color:var(--text)}.game[data-style="horror"] .genre{color:#e58a7a}.game[data-style="horror"] .play{background:#db6652;color:#170f0d;border-color:#db6652}.game[data-style="horror"] .play:hover{background:#ee826d}
-@media(max-width:640px){.top-inner{padding:15px 18px}main{padding:38px 16px}.headline{margin-bottom:26px;align-items:start;flex-direction:column;gap:8px}.games{grid-template-columns:1fr;gap:18px}.game-content{padding:19px}.game h2{font-size:26px}.footer{margin-top:32px;flex-direction:column}.game:hover{transform:none}}@media(prefers-reduced-motion:reduce){.game{transition:none}}
-</style>
-</head>
-<body>
-<header class="top"><div class="top-inner"><a href="./" class="wordmark">Games</a><nav aria-label="Main navigation" style="display:flex;gap:18px;align-items:center"><a href="../apps/" style="color:#a4e8c8;font-size:14px;font-weight:700">Apps</a><a href="../">Homepage</a></nav></div></header>
-<main>
-<div class="headline"><div><h1>Game library</h1><p>Original browser games. Play on desktop or mobile.</p></div><span class="count" id="count" aria-live="polite"></span></div>
-<section class="games" aria-label="Available games" id="games">
-<article class="game">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Games — Howard Chan</title><link rel="stylesheet" href="/portfolio.css"><script defer src="/portfolio.js"></script></head>
+<body><header><a class="logo" href="/"><svg width="42" height="38" viewBox="0 0 42 38" aria-hidden="true"><path d="M0 0h10v14h5V0h10v38H15V24h-5v14H0Z"/><path fill="#304fff" d="M42 0a19 19 0 0 0 0 38V27a8 8 0 0 1 0-16Z"/></svg>hiuwo</a>
+<nav><a href="/" >Home</a><a href="/#about" >About</a><a href="/games/" aria-current="page">Games</a><a href="/apps/" >Apps</a></nav><a class="contact" href="https://www.linkedin.com/in/hiuwo/">Let's connect <i class="arrow" aria-hidden="true"></i></a></header>
+<main><h1 class="title">Games<span>.</span></h1><section class="grid"><article class="game">
 <a href="../typing-of-the-cat/" aria-label="Play Typing of the Cat"><img class="game-image" src="../typing-of-the-cat/cover.svg" alt="A ginger cat asking for the Cangjie key for 水 above a pixel skyline" width="960" height="540"></a>
 <div class="game-content"><div class="game-meta"><span class="genre">Typing · 倉頡</span><span>v1.0.0</span></div><h2>Typing of the Cat</h2><p>Feed a rooftop cat by matching Cangjie roots to English keys. Reverse the challenge or try 111 Traditional Chinese characters.</p><a class="play" href="../typing-of-the-cat/">Play Typing of the Cat</a></div>
-</article>
-<!-- Add future games by duplicating a game article, changing its link, thumbnail, details and title. -->
-<article class="game" data-style="arcade">
+</article><article class="game" data-style="arcade">
 <a href="../chick-shift/" aria-label="Play Chick Shift"><img class="game-image" src="../chick-shift/share-preview.jpg" alt="Chick Shift arcade game preview" width="960" height="540"></a>
 <div class="game-content"><div class="game-meta"><span class="genre">Arcade simulation</span><span>Microphone optional</span></div><h2>Chick Shift</h2><p>Sort chicks against the clock. Blow into your microphone to reveal their features and see how many you can correctly identify.</p><a class="play" href="../chick-shift/">Play Chick Shift</a></div>
-</article>
-<article class="game" data-style="horror">
+</article><article class="game" data-style="horror">
 <a href="../dead-shift/" aria-label="Play DEAD SHIFT"><img class="game-image" src="../dead-shift/share-preview.jpg" alt="DEAD SHIFT low-poly 3D Hong Kong school corridor and eerie figure" width="960" height="540"></a>
 <div class="game-content"><div class="game-meta"><span class="genre">Survival horror</span><span>7 chapters · v0.5.3</span></div><h2>DEAD SHIFT</h2><p>Seven impossible errands in familiar Hong Kong locations. Explore branching low-poly 3D environments in Normal or Hard mode, discover hidden weaknesses, choose routes and survive the night.</p><a class="play" href="../dead-shift/">Play DEAD SHIFT</a></div>
-</article>
-<article class="game" data-style="horror">
+</article><article class="game" data-style="horror">
 <a href="../dead-shift-red/" aria-label="Play DEAD SHIFT RED"><img class="game-image" src="../dead-shift-red/share-preview.jpg?v=3" alt="DEAD SHIFT RED hand-painted psychological horror game preview" width="960" height="540"></a>
 <div class="game-content"><div class="game-meta"><span class="genre">Survival horror</span><span>7 chapters · RED v0.5</span></div><h2>DEAD SHIFT RED</h2><p>The longer way home. A hand-painted horror rail shooter with roaming enemies, destructible protective gear, anatomical weak points and a newly rebuilt Hong Kong wet market.</p><a class="play" href="../dead-shift-red/">Play DEAD SHIFT RED</a></div>
-</article>
-<article class="game" data-style="fantasy">
+</article><article class="game" data-style="fantasy">
 <a href="../felis-arcana/" aria-label="Play Felis Arcana"><img class="game-image" src="../felis-arcana/share-preview.jpg" alt="Felis Arcana — cat guardian and magical rune circle" width="960" height="540"></a>
 <div class="game-content"><div class="game-meta"><span class="genre">Magical action RPG</span><span>Chapter I · v0.1.0</span></div><h2>Felis Arcana</h2><p>Become a feline guardian of sleeping Hong Kong. Draw single-stroke runes, combine spells, recruit other cats and uncover what lurks beyond the Veil.</p><a class="play" href="../felis-arcana/">Play Felis Arcana</a></div>
-</article>
-<article class="game" data-style="horror">
+</article><article class="game" data-style="horror">
 <a href="../felis-arcana-ninth-door/" aria-label="Play Felis Arcana: The Ninth Door"><img class="game-image" src="../felis-arcana-ninth-door/share-preview.jpg" alt="The Ninth Door — original painted Hong Kong corridor" width="960" height="540"></a>
 <div class="game-content"><div class="game-meta"><span class="genre">Occult mystery · Tactical RPG</span><span>Experimental fork · v0.1.0</span></div><h2>Felis Arcana: The Ninth Door</h2><p>At 03:17, an impossible door appears. Investigate lost memories, recruit feline companions, trace single-stroke spells and decide how the night ends.</p><a class="play" href="../felis-arcana-ninth-door/">Play The Ninth Door</a></div>
-</article>
-<article class="game" data-style="horror">
+</article><article class="game" data-style="horror">
 <a href="../neko-kekkai/" aria-label="Play Neko Kekkai"><img class="game-image" src="../neko-kekkai/share-preview.jpg" alt="Neko Kekkai — ginger cat in an eerie rainy Japanese street" width="960" height="540"></a>
 <div class="game-content"><div class="game-meta"><span class="genre">Folklore mystery · Reflex duels</span><span>v4.0.0</span></div><h2>Neko Kekkai</h2><p>Explore six eerie Japanese places, recover forgotten keepsakes, dress your cat, uncover disguised yokai and seal them after animated swipe-only duels. Collect 60 everyday-life photographs, five endings and six spirit biographies.</p><a class="play" href="../neko-kekkai/">Play Neko Kekkai</a></div>
-</article>
-</section>
-<footer class="footer"><a href="https://github.com/hiuwo/hiuwo.github.io">View source on GitHub</a></footer>
-</main>
-<script>const n=document.querySelectorAll('#games .game').length;document.getElementById('count').textContent=n+' game'+(n===1?'':'s')+' available';</script>
-</body>
-</html>
+</article></section></main>
+<footer><span>© Howard Hiu Wo Chan</span><button id="motion" hidden>Pause motion</button><a href="https://github.com/hiuwo">GitHub <i class="arrow" aria-hidden="true"></i></a><a href="https://www.linkedin.com/in/hiuwo/">LinkedIn <i class="arrow" aria-hidden="true"></i></a></footer></body></html>

@@ -1,0 +1,103 @@
+*{box-sizing:border-box}
+:root{--ink:#161615;--blue:#304fff;--paper:#faf8ef;color:var(--ink);background:var(--paper);font:16px Arial,Helvetica,sans-serif;scroll-behavior:smooth}
+body{width:min(88%,1340px);margin:auto}
+a,button{color:inherit;text-decoration:none}
+button{font:inherit;background:none;border:0;padding:0;cursor:pointer}
+svg{fill:currentColor;display:block}
+header,footer,nav,.logo,.pill,.place,.contact,.play{display:flex;align-items:center}
+header{justify-content:space-between;padding:26px 0;border-bottom:1.5px solid}
+.logo{font-size:32px;letter-spacing:-2px;font-weight:800;gap:10px}
+nav{gap:clamp(22px,3vw,56px);font-weight:600}
+nav a{position:relative;padding:10px 0}
+nav [aria-current]:after{content:'';background:var(--blue);width:7px;height:7px;position:absolute;bottom:-3px;left:45%;border-radius:100%}
+nav a:hover,footer a:hover,footer button:hover,h1 span,h2 span{color:var(--blue)}
+.contact,.pill,.play{border:1.5px solid;border-radius:50px;font-weight:bold;padding:13px 21px;width:fit-content;transition:.25s}
+.pill,.play,.contact:hover{background:var(--ink);color:white;border-color:var(--ink)}
+.pill{gap:24px;padding:16px 25px}
+.pill b{font:24px/1 Arial}
+.pill:hover,.play:hover{background:var(--blue);border-color:var(--blue)}
+.hero{display:grid;grid-template-columns:47% 53%;align-items:center;padding:clamp(48px,5.2vw,88px) 0}
+.place{gap:10px;font-weight:600;letter-spacing:-.3px}
+.place i{width:11px;height:11px;border-radius:50%;background:#1da469}
+time{font:14px monospace}
+h1,h2,h3,p,dd{margin:0}
+h1{font-size:min(10.5vw,160px);letter-spacing:-.068em;line-height:.86;margin: .2em 0 .21em -.053em}
+p{font-size:clamp(18px,1.55vw,24px);line-height:1.43;letter-spacing:-.027em;max-width:23em;margin-bottom:1.35em}
+.hero p{width:92%}
+.poster{width:100%;cursor:grab;touch-action:pan-y}
+.poster svg{width:100%;overflow:visible}
+.poster g,.stripe,.dot{transform-box:fill-box;transform-origin:center}
+.flower,.stripe,.star{animation:spin 28s linear infinite}
+.stripe{animation-direction:reverse;animation-duration:19s}
+.star{animation-duration:16s}
+.eyes{animation:blink 5s infinite}
+.dot{animation:watch 6s ease-in-out infinite}
+.wave{animation:slide 3s ease-in-out infinite alternate}
+#pupils{transition:transform .14s}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes blink{0%,44%,48%,100%{transform:scaleY(1)}46%{transform:scaleY(.045)}}
+@keyframes watch{0%,100%,42%{transform:translateX(0)}12%,32%{transform:translateX(-36px)}64%,87%{transform:translateX(36px)}}
+@keyframes slide{from{transform:translateX(-15px)}to{transform:translateX(15px)}}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:1.3vw}
+.tiles>*{background:var(--bg);border-radius:28px;padding:min(2vw,32px);display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;font-size:clamp(25px,2.8vw,46px);font-weight:700;letter-spacing:-.052em;transition:transform .3s}
+.tiles svg{width:43%;margin:12% auto 4%;transition:transform .4s}
+.tiles span{margin-right:6%}
+small{font-size:13px;letter-spacing:-.02em;border:1px solid;border-radius:20px;padding:6px 10px}
+.tiles a:hover{transform:translateY(-8px)}
+.tiles>*:hover svg{transform:rotate(-14deg) scale(1.16)}
+#about,footer{border-top:1.5px solid;margin-top:7vw;padding:5vw 0}
+#about{display:grid;grid-template-columns:40% 60%}
+#about p,.app p{max-width:none}
+h2{font-size:clamp(38px,5vw,84px);letter-spacing:-.07em}
+h3{font-size:30px;letter-spacing:-.05em;margin-top:50px}
+dl{display:grid;grid-template-columns:27% 73%;line-height:1.5}
+dt,dd{padding:18px 0;border-top:1px solid #bbb}
+dt{font-weight:bold}
+footer{padding:32px 0;gap:24px;flex-wrap:wrap;font-weight:bold}
+footer span{margin-right:auto}
+.title{margin:.55em 0}
+.grid,.app{display:grid;grid-template-columns:1fr 1fr;gap:55px 3vw}
+.game,.game-content{display:flex;flex-direction:column;flex:1}
+.game-image,.sound{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:26px;display:block;transition:.3s}
+.game-image:hover{transform:scale(1.02)}
+.game-meta{display:flex;justify-content:space-between;gap:10px;margin:19px 0;font-size:14px}
+article h2{font-size:clamp(32px,3vw,50px);letter-spacing:-.055em;margin-bottom:14px}
+.game p{font-size:18px;max-width:unset}
+.play{margin-top:auto}
+.app{align-items:center}
+.sound{background:var(--blue);display:flex;gap:2%;align-items:center;justify-content:center}
+.sound i{width:3%;background:#ffcf32;border-radius:99px;animation:pulse .95s ease infinite alternate}
+@keyframes pulse{to{transform:scaleY(.32)}}
+@media(max-width:980px){
+.tiles{grid-template-columns:1fr 1fr;gap:16px}
+.tiles>*{padding:24px;font-size:34px}
+.tiles svg{width:35%}
+#about{display:block}#about h2{margin-bottom:24px}
+}
+@media(max-width:740px){
+header{flex-wrap:wrap;padding:18px 0 12px;row-gap:14px}
+.logo{font-size:26px;gap:6px}.logo svg{width:34px}
+nav{order:3;width:100%;justify-content:space-between;font-size:15px}
+.contact{font-size:14px;padding:10px 16px}
+.hero,.grid,.app{grid-template-columns:1fr;gap:36px}
+.hero{padding:38px 0}
+h1{font-size:20vw}
+.hero p{width:100%}
+.pill{padding:12px 20px}
+.poster{max-width:460px;justify-self:center}
+.tiles{gap:10px}.tiles>*{border-radius:19px;padding:16px;font-size:7vw;align-content:space-between;position:relative}
+.tiles svg{width:55%;margin:18px auto 28px}
+small{position:absolute;bottom:12px;font-size:12px;padding:3px 7px}
+#about,footer{margin-top:48px;padding:36px 0}
+dl{font-size:14px;grid-template-columns:32% 68%}dt{padding-right:12px}
+footer{font-size:14px;gap:16px}footer span{width:100%}
+}
+.paused *{animation-play-state:paused!important;transition:none!important}
+:root.paused{scroll-behavior:auto}
+@media(prefers-reduced-motion:reduce){:root:not(.enabled) *{animation:none!important;transition:none!important}:root{scroll-behavior:auto}}
+.arrow{display:inline-block;width:.68em;height:.68em;border-top:.095em solid;border-right:.095em solid;position:relative;margin:0 .13em 0 .48em}
+.arrow:after{content:'';position:absolute;top:-.05em;right:0;width:.86em;height:.09em;min-height:1.5px;background:currentColor;transform-origin:right;transform:rotate(-45deg)}
+.tiles>*{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr}
+.tiles svg{grid-column:1/-1;align-self:center}
+.tiles small{justify-self:end}
+@media(max-width:740px){.tiles small{justify-self:start;left:16px}}
