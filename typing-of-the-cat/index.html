@@ -1,0 +1,188 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Typing of the Cat · 倉頡練習</title><meta name="theme-color" content="#161427"><meta property="og:image" content="https://hiuwo.github.io/typing-of-the-cat/cover.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#30264c,transparent 75%),#141323;color:#fff4df;font:600 15px system-ui,sans-serif;min-height:100vh}
+main{width:min(94%,940px);margin:auto;padding:clamp(14px,4vh,46px) 0}
+header,nav,.line,footer,.hud,.tools,.row,.tabs{display:flex;align-items:center;justify-content:space-between;gap:8px}
+button,select{font:inherit;color:inherit;cursor:pointer;border:1px solid #544b72;background:#302b49;padding:10px 14px;border-radius:10px;touch-action:manipulation}
+button:hover,select:hover{border-color:#fdd88c}button:focus-visible,select:focus-visible{outline:2px solid #ffd17a}
+svg{vertical-align:middle}header button{padding:9px}h1{margin:0;width:min(66%,410px);line-height:0}canvas{image-rendering:pixelated}#logo{width:100%}nav{margin:24px 0 14px}.tabs{gap:3px;background:#121123aa;border-radius:12px;padding:4px}.tabs button{background:none;border-color:transparent;color:#c0bad6}.tabs .active,.primary{background:#ffd386;color:#34223b;border-color:#ffe5b1;box-shadow:inset 0 -3px #eaa563}
+#stage{position:relative;border-radius:18px;overflow:hidden;background:#59468a;isolation:isolate;box-shadow:0 6px 0 #0e0e1c,0 0 0 2px #665487;height:clamp(265px,37vh,380px)}
+#scene{position:absolute;width:100%;height:100%;z-index:-1}
+.hud{padding:14px;font:bold 16px monospace}.hud span{padding:7px 12px;background:#201b40d9;border-radius:9px;display:flex;align-items:center;gap:9px}.hud b{color:#ffd583}
+#bubble{position:absolute;top:45%;left:58%;transform:translate(-50%,-50%);background:#fff4d8;color:#382646;min-width:1.42em;height:1.45em;display:grid;place-content:center;line-height:1;font:bold clamp(74px,10vh,108px) 'Noto Sans CJK HK','PingFang HK',sans-serif;border:4px solid #35244a;border-radius:20%;box-shadow:inset 0 -6px #f7cca1,0 5px #2b1c4566}
+#bubble:after{content:'';position:absolute;bottom:27%;left:-12px;background:#fff4d8;width:16px;height:16px;transform:rotate(45deg);border:solid #35244a;border-width:0 0 4px 4px}
+#cue{position:absolute;bottom:4%;width:100%;text-align:center;font:bold 16px monospace;color:#fff1d1}
+.line{margin:20px 0 13px;color:#cac4e2;font-size:14px}.line button,footer button{background:none;border:0;padding:5px;color:#ffd386}#status{min-height:22px}
+.row{justify-content:center;gap:8px;margin-bottom:12px}.key{width:9%;max-width:81px;height:clamp(56px,8.2vh,82px);background:linear-gradient(#413c5f,#35304f);border:1px solid #645d80;box-shadow:0 5px #211d37,0 6px #0d0b1a;font:bold 21px monospace;padding:0;position:relative}
+.key small{display:block;font:600 18px system-ui;color:#e8c692}.key:disabled{opacity:.42;cursor:default}.key:active,.key.hit{transform:translateY(4px);box-shadow:0 1px #191627;background:#70dfbc;color:#152a39}.hit small,.hint small{color:inherit}.key.hint{background:#ffcf7c;color:#362037}.key.bad{background:#a53659}.key.dim{opacity:.54}
+footer{margin-top:22px;font-size:13px;color:#aaa3c7}footer button{color:#cdc3ec}
+dialog{width:min(92%,450px);border:1px solid #726290;border-radius:18px;background:#29253f;color:#fff4df;padding:24px;font-weight:500;line-height:1.55}dialog::backdrop{background:#100c21b8;backdrop-filter:blur(4px)}h2{margin:0;color:#ffd386}dialog button{margin-top:8px}strong{color:#ffdb97}#review{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font:16px monospace}#review span{padding:7px;background:#40385c;text-align:center;border-radius:7px}
+@media(max-width:690px){nav{align-items:stretch;flex-direction:column;margin:14px 0 10px}.tabs button{flex:1;padding:8px 2px}select{padding:7px}body{font-size:14px}.row{gap:4px;margin-bottom:10px}.key{width:9.1%;font-size:17px;border-radius:7px}.key small{font-size:15px}#bubble{left:63%;font-size:68px}.hud{font-size:14px;padding:10px}.line{font-size:12px;margin:13px 0 10px}.tools{gap:2px;white-space:nowrap}#cue{font-size:14px}footer{margin-top:15px}#stage{height:clamp(225px,33svh,315px)}}
+@media(max-height:720px){main{padding:10px 0}nav{margin:9px 0}#stage{height:216px}#bubble{font-size:62px}.key{height:49px}.line{margin:10px 0}.key small{font-size:14px}footer{margin-top:10px}}
+</style></head><body><main>
+<header><h1 aria-label="Typing of the Cat"><canvas id="logo" width="153" height="14"></canvas></h1>
+<div class="tools"><button id="sound" aria-label="Toggle sound"></button><button id="help" aria-label="How to play"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="9"/><path d="M7 7a3 3 0 1 1 5 2l-2 2v1m0 2v2"/></svg></button></div></header>
+<nav><div class="tabs"><button>Roots</button><button>Reverse</button><button>Characters</button></div><select id="deck" aria-label="Practice set"></select></nav>
+<div id="stage"><canvas id="scene"></canvas>
+<div class="hud"><span><svg width="30" height="20" viewBox="0 0 15 10" shape-rendering="crispEdges"><path fill="#78e1dc" d="M0 2h1v1h1v1h2V3h1V2h2V1h5v1h2v2h1v3h-2v1H6V7H4V6H2v1H1v1H0Z"/><path fill="#348aa8" d="M6 7h7v1h-3v2H8V8H6Z"/><path fill="#25203e" d="M11 3h2v2h-2z"/></svg><label id="fish"></label></span><span><b>★</b><label id="streak"></label></span></div>
+<div id="bubble" lang="zh-HK"></div><div id="cue"></div></div>
+<div class="line"><div id="status" aria-live="polite"></div><div class="tools"><button id="labels">Hide roots</button><button id="hint">Hint</button></div></div>
+<div id="board" lang="zh-HK"></div>
+<footer><button id="stats">Key progress ↗</button><span>倉頡 · by hiuwo</span><button id="restart">↻ Restart</button></footer>
+<dialog id="modal"></dialog>
+</main><script>
+const $=id=>document.getElementById(id),scene=$('scene'),ctx=scene.getContext('2d'),logo=$('logo').getContext('2d')
+const font={T:'11111001000010000100001000010000100',Y:'10001100010101000100001000010000100',P:'11110100011000111110100001000010000',I:'11111001000010000100001000010011111',N:'10001110011010110101100111000110001',G:'01111100001000010111100011000101111',O:'01110100011000110001100011000101110',F:'11111100001000011110100001000010000',H:'10001100011000111111100011000110001',E:'11111100001000011110100001000011111',C:'01111100001000010000100001000001111',A:'01110100011000111111100011000110001'}
+function sprite(c,s,x,y,p,scale=1){s.forEach((r,j)=>[...r].forEach((v,i)=>{if(p[v]){c.fillStyle=p[v];c.fillRect(x+i*scale,y+j*scale,scale,scale)}}))}
+sprite(logo,['...oo..oo','..ooo..ooo','o.ooo..ooo.o','oo........oo','oo..oooo..oo','...oooooo','..oooooooo','..oooooooo','...oo..oo'],0,2,{o:'#ffc67a'})
+let lx=16
+for(let letter of 'TYPING OF THE CAT'){if(letter==' '){lx+=3;continue}
+let rows=font[letter].match(/.{5}/g)
+for(let [offset,col] of [[2,'#8d5274'],[1,'#cc7d81'],[0,lx>115?'#ffcd80':'#fff1d7']])rows.forEach((r,j)=>[...r].forEach((v,i)=>{if(+v){logo.fillStyle=col;logo.fillRect(lx+i*1.6|0,1+Math.floor(j*1.55)+offset,2,2)}}))
+lx+=9}
+const cat=[
+'...##...........##...',
+'...#o#.........#o#...',
+'...#oo#.......#oo#...',
+'...#opo#######opo#...',
+'...#opoooowooooop#...',
+'..#oooooowwwoooooo#..',
+'..#oobooowwwoooboo#..',
+'..#ooooooooooooooo#..',
+'.#oooo##owwwo##oooo#.',
+'.#owww##wwwww##wwwo#.',
+'.#wwppwwwwpwwwwppww#.',
+'..#wwwwww#w#wwwwww#..',
+'...##wwwwwwwwwww##...',
+'....#rrrrrrrrrrr#....',
+'....#ooorrgyrrro#....',
+'...#ooowwwywwwwoo#...',
+'...#boowwwwwwwwob#...',
+'..#oooowwwwwwwwooo#..',
+'..#boow#wwwww#wwoo#..',
+'..#ooww#wwwww#wwwo#..',
+'..#owww#wwsww#wwwo#..',
+'..#wwww#ww#ww#wwww#..',
+'...###############...']
+let W,H,X,Y,S,bg,joy=0,wrong=0
+function box(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.floor(x),Math.floor(y),w,h)}
+function landscape(){
+W=scene.width=Math.round(scene.offsetWidth/2.6);H=scene.height=Math.round(scene.offsetHeight/2.6)
+X=Math.round(W*(W<240?.31:.4));Y=Math.round(H*.81);S=Math.max(1,Math.min(2,Math.floor(H/42)))
+let seed=23,rand=n=>Math.floor((seed=seed*16807%2147483647)/2147483647*n)
+let sky=ctx.createLinearGradient(0,0,0,Y)
+;['#292556','#54428b','#a464af','#ef8298','#ffbf85'].forEach((c,i)=>sky.addColorStop(i/4,c));box(0,0,W,H,sky)
+for(let i=0;i<W/3;i++)box(rand(W),rand(Y*.54),1,1,'#ffe8c9aa')
+let mx=W*(W<240?.69:.76)|0,my=Y*.23|0
+for(let j=-10;j<=10;j++)for(let i=-10;i<=10;i++)if(i*i+j*j<96&&(i-4)**2+(j+3)**2>68)box(mx+i,my+j,1,1,'#ffe5ac')
+for(let i=0;i<15;i++){let a=rand(W),b=rand(Y*.35)+Y*.31;for(let j=0;j<7;j++)box(a+rand(36),b+rand(5),rand(24)+6,2,'#ffa1b32e')}
+for(let i=0;i<W;i++)box(i,Y*.64+Math.sin(i*.048)*6+Math.sin(i*.11)*2+rand(2),1,1+Y,'#886199')
+for(let layer=0;layer<3;layer++){
+for(let x=-3;x<W;){let w=8+rand(8)+layer*4,y=Y*(.42+layer*.11+rand(33)/100)-Math.abs(x/W-.5)*Y*.38|0
+let wall=['#755188','#503e79','#322c59'][layer]
+box(x,y,w,Y-y,wall);box(x+2,y-3,w/2|0,3,wall);box(x,y,2,Y-y,'#ffacb440')
+if(rand(3)==0){box(x+4,y-11,1,11,wall);box(x+4,y-11,1,1,'#ff917b')}
+for(let j=y+3;j<Y;j+=5)for(let i=x+3;i<x+w-2;i+=4)box(i,j,2,rand(2)+2,['#ffcc8c','#fb9a86','#8a81be','#28204777','#31245177'][rand(5)])
+x+=w+rand(4)}}
+for(let i=0;i<W;i++){let k=i/W;box(i,5+Math.sin(k*3.14)*18,1,1,'#282041');box(i,9+Math.sin(k*3.14)*21,1,1,'#292043')}
+for(let i=6;i<W;i+=17){let a=10+Math.sin(i/W*3.14)*21|0;box(i-1,a,3,4,'#ffc088');box(i,a+1,1,2,'#fffbd3');box(i-3,a-1,7,6,'#ffbf7722')}
+box(0,Y,W,H,'#211d3e');box(0,Y,W,2,'#f4969c');box(0,Y+2,W,3,'#754976')
+for(let i=0;i<W;i+=22)box(i,Y,1,5,'#432e58')
+for(let side of [0,1]){let a=side?W-12:8;for(let i=0;i<19;i++){let x=a+rand(16)-8;let h=rand(13)+3;box(x,Y-h,2,h,'#242040');box(x-1,Y-h,4,4,'#403967');box(x,Y-h,2,1,'#9982ac')}}
+bg=ctx.getImageData(0,0,W,H);draw()}
+function draw(){let t=performance.now();ctx.putImageData(bg,0,0)
+let j=joy>t?Math.round(Math.sin((joy-t)/420*Math.PI)*8):0
+let x=X+(wrong>t?Math.round(2*Math.sin(t/25)):0),y=Y-j
+box(X-11*S,Y-1,22*S,2,'#25183288')
+let tail=[];for(let i=0;i<14;i++){let u=x-(7+i)*S,v=y-(3+Math.floor(i*i*(.05+.017*Math.sin(t/310))))*S;box(u-S,v-S,5*S,5*S,'#2a1c3c');tail.push([u,v,i])}for(let [u,v,i] of tail){box(u,v,3*S,3*S,i>10?'#fff2df':i%5<2?'#c66a42':'#ffa052')}
+let face=cat.slice();if(j||t%3400<155){face[8]='.#ooo##oowwwoo##ooo#.';face[9]='.#oww#wwwwwwwww#wwo#.'}
+sprite(ctx,face,x-10*S,y-23*S+(Math.sin(t/490)>0?1:0),{'#':'#291c37',o:'#ffa352',b:'#d36d40',p:'#f38782',s:'#dfb49c',w:'#fff3dc',r:'#e74b57',g:'#96613e',y:'#ffdd56'},S)
+if(j)sprite(ctx,['.oo.oo.','ooooooo','ooooooo','.ooooo.','..ooo..','...o...'],x-3*S,y-30*S,{o:'#ff647d'},S)}
+new ResizeObserver(landscape).observe(scene);setInterval(()=>{if(bg&&!document.hidden)draw()},50)
+</script>
+<script>
+const abc="ABCDEFGHIJKLMNOPQRSTUVWXY",roots="日月金木水火土竹戈十大中一弓人心手口尸廿山女田難卜",root=k=>roots[abc.indexOf(k)]||'',keys=abc.replace('X',''),words='明AB 昌AA 朋BB 林DD 炎FF 休OD 有KB 不MF 去GI 早AJ 安JV 天MK 小NC 上YM 下MY 左KM 右KR 東DW 江EM 友KE 白HA 文YK 石MR 門AN 晶AAA 森DDD 品RRR 好VND 你ONF 我HQI 他OPD 她VPD 們OAN 在KLG 來DOO 想DUP 吃RON 走GYO 西MCW 北LMP 花TOP 草TAJ 茶TOD 魚NWF 香HDA 生HQM 快PDK 樂VID 工MLM 作OOS 間ANA 車JWJ 紅VFM 黑WGF 青QMB 光FMU 男WKS 妹VJD 字JND 打QMN 書LGA 音YTA 沙EFH 可MNR 問ANR 閃ANO 笑HHK 美TGK 味RJD 住OYG 信OYMR 是AMYO 見BUHU 喝RAPV 晚ANAU 家JMSO 南JBTJ 海EOWY 河EMNR 湖EJRB 雨MLBY 雪MBSM 貓BHTW 狗KHPR 鳥HAYF 馬SQSF 港ETCU 愛BBPE 學HBND 校DYCK 時AGDI 電MBWU 藍TSIT 星AHQM 媽VSQF 爸CKAU 鍵CNKQ 盤HEBT 倉OIAR 看HQBU 開ANMT 咖RKSR 啡RLMY 飯OIHE 睡BUHJM 跑RMPRU 綠VFVNE 頡GRMBC 說YRCRU 話YRHJR 玩MGMMU'.split(' ')
+// Character codes checked against https://github.com/rime/rime-cangjie/blob/master/cangjie5.base.dict.yaml (五倉世紀)
+const sets=[['A – E','ABCDE'],['F – J','FGHIJ'],['K – O','KLMNO'],['P – T','PQRST'],['U – Y','UVWY'],['All 24 roots',keys]],levels=['2 keys','3 keys','4 – 5 keys','All characters']
+const deck=$('deck'),modal=$('modal'),tabs=[...document.querySelectorAll('.tabs button')],buttons={}
+let first=true;let data={counts:{},best:0,sound:true},audio,mode=0,pool,bag,retry,item,index,right,score,clean,chain,assisted,show=true,review,locked=false,timer
+try{Object.assign(data,JSON.parse(localStorage.typingCat1))}catch{}
+function save(){try{localStorage.typingCat1=JSON.stringify(data)}catch{}}
+function soundIcon(){$('sound').innerHTML='<svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2" fill="none"><path d="M2 7h3l5-4v14l-5-4H2Z M13 7'+(data.sound?'q3 3 0 6M16 4q6 6 0 12':'l6 6m0-6-6 6')+'"/></svg>';$('sound').ariaPressed=data.sound}
+function beep(freq){if(!data.sound)return
+try{audio??=new AudioContext();let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type='triangle';o.frequency.value=freq;g.gain.setValueAtTime(.09,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g).connect(audio.destination);o.start();o.stop(t+.2)}catch{}}
+soundIcon();$('sound').onclick=()=>{data.sound=!data.sound;soundIcon();save();beep(620)}
+for(let row of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM']){
+let r=document.createElement('div');r.className='row';$('board').append(r)
+for(let k of row){let b=document.createElement('button');b.className='key';r.append(b);buttons[k]=b;b.disabled=!keys.includes(k);b.onclick=()=>press(k)}}
+function layout(){
+for(let [k,b] of Object.entries(buttons)){
+b.className='key'+(mode===0&&show&&!pool.includes(k)?' dim':'')
+b.innerHTML=mode===1?(root(k)||'—'):(k+(show?'<small>'+(root(k)||'—')+'</small>':''))
+if(mode===1&&b.disabled)b.innerHTML=k
+}
+$('labels').hidden=mode===1;$('labels').textContent=show?'Hide roots':'Show roots'
+}
+function choose(m){
+mode=m;tabs.forEach((t,i)=>t.classList.toggle('active',i===m))
+deck.innerHTML=(m===2?levels:sets.map(([name,s])=>name+(s.length<6?'  ·  '+[...s].map(root).join(' '):''))).map(s=>'<option>'+s+'</option>').join('')
+reset()}
+tabs.forEach((b,i)=>b.onclick=()=>choose(i))
+function reset(){
+clearTimeout(timer);locked=false;score=chain=clean=0;bag=[];retry=[];review=new Set();item=null
+const i=deck.selectedIndex
+pool=mode===2?words.filter(w=>i===3||Math.min(w.length-3,2)===i):[...sets[i][1]]
+next()}
+deck.onchange=reset;$('restart').onclick=reset
+function hud(){$('fish').textContent=score+' / 10';$('streak').textContent=chain+' streak'}
+function next(){
+locked=false;let previous=item
+if(retry.length&&retry[0].due<=score&&retry[0].v!==previous)item=retry.shift().v
+else{
+if(!bag.length)bag=pool.slice()
+let n=Math.floor(Math.random()*bag.length)
+if(first){n=bag.indexOf("E");first=false}
+if(bag[n]===previous&&bag.length>1)n=(n+1)%bag.length
+item=bag.splice(n,1)[0]}
+index=0;assisted=false;right=mode===2?item.slice(1):item
+$('bubble').textContent=mode===0?root(item):item[0];layout();hud();cue()
+$('status').textContent=mode===0?'Type the matching English key.':mode===1?'Tap the matching root.':'Type the roots in order.'}
+function cue(){$('cue').textContent=mode===2?[...right].map((k,i)=>i<index?root(k)+' '+k:show?root(k)+' _':'＿').join('  ·  '):mode?'Choose a root  ·  選字根':'Catch a fish  ·  倉頡'}
+$('labels').onclick=()=>{show=!show;layout();cue()}
+function reveal(k){
+if(locked)return
+assisted=true;chain=0;hud();review.add(item)
+let a=right[index];buttons[a].classList.add('hint')
+$('status').textContent=(k?k+' '+root(k)+'  ·  ':'')+root(a)+' = '+a+(mode===1?'  ·  Tap '+root(a):'  ·  Press '+a)
+if(k){wrong=performance.now()+260;beep(147);buttons[k].classList.add('bad');setTimeout(()=>buttons[k].classList.remove('bad'),290)}
+}
+$('hint').onclick=()=>reveal()
+function press(k){
+if(locked||modal.open||!buttons[k])return
+let a=right[index],counter=data.counts[a]??=[0,0]
+if(k!==a){counter[1]++;reveal(k);save();return}
+if(!assisted)counter[0]++
+buttons[k].classList.remove('hint');buttons[k].classList.add('hit');beep(490+index*98+chain*20)
+$('status').textContent=root(k)+' = '+k+'  ✓'
+index++;cue();save()
+if(index<right.length){setTimeout(()=>buttons[k].classList.remove('hit'),140);return}
+locked=true;score++;joy=performance.now()+420
+if(!assisted){clean++;chain++;data.best=Math.max(data.best,chain)}else if(score<10)retry.push({v:item,due:Math.min(9,score+2)})
+hud();save()
+timer=setTimeout(()=>{if(score===10)finish();else next()},mode===2?680:430)}
+function popup(html){modal.innerHTML=html;if(!modal.open)modal.showModal()}
+const closeBtn='<button class="primary" onclick="modal.close()">Back to game</button>'
+function finish(){
+beep(990)
+popup('<h2>10 fish caught!</h2><p>'+clean+' of 10 without hints or mistakes · Best streak '+data.best+'</p>'+(review.size?'<strong>Try these again</strong><p>'+[...review].map(v=>mode===2?v[0]+' '+v.slice(1):root(v)+' '+v).join('　')+'</p>':'<p>Perfect round! '+(show&&mode!==1?'Try hiding the roots next.':'The cat is well fed.')+'</p>')+'<button class="primary" id="again">Play again</button> '+(deck.selectedIndex+1<deck.length?'<button id="advance">Next set →</button>':''))
+$('again').onclick=()=>{modal.close();reset()}
+if($('advance'))$('advance').onclick=()=>{modal.close();deck.selectedIndex++;reset()}}
+modal.oncancel=()=>{if(score===10)reset()}
+$('help').onclick=()=>popup('<h2>Feed the rooftop cat</h2><p>Catch 10 fish per round. Each correct answer earns a fish. A mistake or hint breaks your streak and highlights the answer. Try it again to continue.</p><p><strong>Roots</strong> · See 水 and press E. Start with five keys, then hide the root labels.</p><p><strong>Reverse</strong> · See E and tap 水. On a physical keyboard you can also press the key at its position.</p><p><strong>Characters</strong> · For 明, type 日 A then 月 B. Hide roots to practise unaided.</p><p>Use English QWERTY or tap the screen. These drills cover 24 basic roots. X (難) and Z are special keys. Character codes follow Cangjie 5.</p>'+closeBtn)
+$('stats').onclick=()=>popup('<h2>Key progress</h2><p>Correct before help / wrong presses across all modes. Saved on this device.</p><div id="review">'+[...keys].map(k=>'<span>'+k+' '+root(k)+'<br>'+(data.counts[k]||[0,0]).join('/')+'</span>').join('')+'</div><p>Best streak · '+data.best+'</p>'+closeBtn)
+document.addEventListener('keydown',e=>{
+if(e.ctrlKey||e.metaKey||e.altKey||modal.open||e.repeat||e.isComposing)return
+if(/^Key[A-Z]$/.test(e.code)){e.preventDefault();press(e.code[3])}})
+choose(0)
+</script></body></html>
