@@ -519,26 +519,29 @@ if(beat){
         path([0,8,d*(6+10*jump),21-23*jump,d*12,32-19*jump],ink,8)
       }
     })
-    // The paddle starts behind the mantle. One tentacle pulls it out to the
-    // left, then curls around the handle as the gymnast completes the landing.
-    const lift=ease((t-.43)/.30),reach=sin(PI*lift)
-    const px=86-53*reach-27*lift,py=-54-76*lift
-    const angle=-.33*reach-.09*lift
-    const gripX=px-43*sin(angle),gripY=py+43*cos(angle)
-    if(lift>0){
-      ctx.strokeStyle=red;ctx.lineWidth=10;ctx.beginPath()
-      ctx.moveTo(77,-31)
-      ctx.bezierCurveTo(22,-5,gripX-27,gripY+26,gripX,gripY)
-      ctx.stroke()
-      group(px,py,angle,1,()=>{
-        path([0,7,0,50],ink,6)
-        ctx.fillStyle=blue;ctx.fillRect(-30,-22,60,44)
-        ctx.textAlign='center';ctx.font='bold 35px Arial';ctx.fillStyle=paper;ctx.fillText('10',0,13)
-        path([-6,46,4,42,6,38],red,9)
-        circle(5,40,1.7,pink)
-      })
-    }
-    group(86,-3,0,.78,()=>octopus(7*t,true))
+    // Scale the judge, arm and score together around the floor.
+    group(7,0,0,.68,()=>{
+      // The paddle starts behind the mantle. One tentacle pulls it out to the
+      // left, then curls around the handle as the gymnast completes the landing.
+      const lift=ease((t-.43)/.30),reach=sin(PI*lift)
+      const px=86-53*reach-27*lift,py=-54-76*lift
+      const angle=-.33*reach-.09*lift
+      const gripX=px-43*sin(angle),gripY=py+43*cos(angle)
+      if(lift>0){
+        ctx.strokeStyle=red;ctx.lineWidth=10;ctx.beginPath()
+        ctx.moveTo(77,-31)
+        ctx.bezierCurveTo(22,-5,gripX-27,gripY+26,gripX,gripY)
+        ctx.stroke()
+        group(px,py,angle,1,()=>{
+          path([0,7,0,50],ink,6)
+          ctx.fillStyle=blue;ctx.fillRect(-30,-22,60,44)
+          ctx.textAlign='center';ctx.font='bold 35px Arial';ctx.fillStyle=paper;ctx.fillText('10',0,13)
+          path([-6,46,4,42,6,38],red,9)
+          circle(5,40,1.7,pink)
+        })
+      }
+      group(86,-3,0,.78,()=>octopus(7*t,true))
+    })
   }
   function work(t){
     const q=PI*t*4

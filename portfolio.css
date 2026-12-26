@@ -191,3 +191,19 @@ body:has(#about) header{position:sticky;top:0;background:var(--paper);z-index:5}
 .passage{position:fixed;inset:0;z-index:9999;width:100%;height:100%;pointer-events:auto}
 
 #beat canvas{position:relative;pointer-events:none}
+
+.career strong{display:block;font-size:1.18em;line-height:1.22;letter-spacing:-.025em;margin-bottom:4px}
+#about .career p{margin:12px 0 8px;font-size:clamp(16px,1.2vw,19px);line-height:1.48;letter-spacing:-.012em}
+.career summary{display:flex;gap:10px;align-items:center;color:var(--blue);cursor:pointer;font-weight:bold;padding:8px 0;line-height:1.35;list-style:none}
+.career summary::-webkit-details-marker{display:none}
+.career summary::before{content:'+';border:1.5px solid;border-radius:50%;width:21px;flex:none;text-align:center;line-height:21px;font-size:18px}
+.career details[open] summary::before{content:'−'}
+.career summary:hover{text-decoration:underline;text-underline-offset:3px}
+.career ul{padding-left:1.2em;margin:8px 0}
+.career li+li{margin-top:9px}
+.career li::marker{color:var(--blue)}
+@media(max-width:740px){
+ .career{display:block;font-size:16px}
+ .career dt{padding:20px 0 6px;font-size:14px}
+ .career dd{border:0;padding:0 0 18px}
+}
