@@ -42,7 +42,7 @@ p{font-size:clamp(18px,1.55vw,24px);line-height:1.43;letter-spacing:-.027em;max-
 .tiles>*{background:var(--bg);border-radius:28px;padding:min(2vw,32px);display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;font-size:clamp(25px,2.8vw,46px);font-weight:700;letter-spacing:-.052em;transition:transform .3s}
 .tiles svg{width:43%;margin:12% auto 4%;transition:transform .4s}
 .tiles span{margin-right:6%}
-small{font-size:13px;letter-spacing:-.02em;border:1px solid;border-radius:20px;padding:6px 10px}
+.tiles small{font-size:13px;letter-spacing:-.02em;border:1px solid;border-radius:20px;padding:6px 10px}
 .tiles a:hover{transform:translateY(-8px)}
 .tiles>*:hover svg{transform:rotate(-14deg) scale(1.16)}
 #about,footer{border-top:1.5px solid;margin-top:7vw;padding:5vw 0}
@@ -87,7 +87,7 @@ h1{font-size:20vw}
 .poster{max-width:460px;justify-self:center}
 .tiles{gap:10px}.tiles>*{border-radius:19px;padding:16px;font-size:7vw;align-content:space-between;position:relative}
 .tiles svg{width:55%;margin:18px auto 28px}
-small{position:absolute;bottom:12px;font-size:12px;padding:3px 7px}
+.tiles small{position:absolute;bottom:12px;font-size:12px;padding:3px 7px}
 #about,footer{margin-top:48px;padding:36px 0}
 dl{font-size:14px;grid-template-columns:32% 68%}dt{padding-right:12px}
 footer{font-size:14px;gap:16px}footer span{width:100%}
@@ -168,13 +168,24 @@ main:has(.jam)+footer{border:none;margin:0}
 @media(max-width:500px){#beat svg{width:11vw}}
 @media(max-width:550px){#beat.live svg{bottom:34px}}
 
-@media(min-width:741px){
- .grid>.game:first-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:3vw;align-items:center}
- .grid>.game:first-child .game-meta{margin-top:0}
-}
+
 .wip{margin-top:clamp(60px,8vw,120px);padding-top:40px;border-top:1.5px solid}
 .wip h2{font-size:clamp(34px,4vw,60px);margin-bottom:26px}
 .wip a{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:21px 0;border-top:1px solid #bbb;font-size:clamp(20px,2vw,32px);letter-spacing:-.04em}
 .wip .arrow{flex-shrink:0}
 .wip a:hover,.wip a:focus-visible{color:var(--blue)}
 .grid>.game,.grid>.game>a{min-width:0}
+
+footer .version{position:static;white-space:nowrap}
+#motion{font-size:13px;padding:10px 15px;border:1px solid;border-radius:40px;display:inline-flex;gap:9px;align-items:center}
+#motion:before{content:"";height:11px;width:4px;border-inline:3px solid}
+.paused #motion:before{width:0;height:0;border:6px solid transparent;border-left:10px solid;border-right:0}
+@media(max-width:740px){
+ #motion{order:5;margin-right:55%;white-space:nowrap}
+ footer{row-gap:20px}
+}
+body:has(#about) header{position:sticky;top:0;background:var(--paper);z-index:5}
+#about{scroll-margin-top:100px;outline:none}
+@media(min-width:981px){.bio-art{top:120px}}
+@media(max-width:740px){#about{scroll-margin-top:120px}}
+.passage{position:fixed;inset:0;z-index:9999;width:100%;height:100%;pointer-events:auto}
