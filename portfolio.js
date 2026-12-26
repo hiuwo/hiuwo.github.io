@@ -38,7 +38,7 @@ const mini=document.querySelector('.mini')
 if(mini){
   const arms=[...mini.querySelectorAll('#octo path')].map(path=>[path,path.getAttribute('d').split(' ')])
   const move=(id,transform)=>document.getElementById(id).setAttribute('transform',transform)
-  let frame, start, extra=0, turns=0
+  let frame
   function draw(now){
     frame=0
     if(paused)return
@@ -46,13 +46,7 @@ if(mini){
     const section=document.getElementById('about').getBoundingClientRect()
     const mobile=getComputedStyle(mini.parentElement).position==='static'
     const scroll=mobile?(innerHeight-box.top)/(innerHeight+box.height):(innerHeight-section.top-mini.offsetTop)/(innerHeight+section.height-mini.offsetTop-box.height)
-    if(start!=null){
-      const t=Math.min(1,(now-start)/1300)
-      extra=turns+(1-Math.cos(t*Math.PI))/2
-      if(t<1)requestDraw()
-      else start=null
-    }
-    const phase=(Math.min(1,Math.max(0,scroll))+extra)*Math.PI*2
+    const phase=Math.min(1,Math.max(0,scroll))*Math.PI*2
     move("focus","translate(0 "+(4*Math.sin(phase*4))+")")
     move("mouse","translate("+(9*Math.sin(phase*2))+" 0)")
     document.getElementById("trace").style.strokeDashoffset=phase*32
@@ -63,12 +57,44 @@ if(mini){
     })
   }
   function requestDraw(){if(!frame)frame=requestAnimationFrame(draw)}
-  mini.onclick=()=>{
-    if(paused||start!=null)return
-    start=performance.now()
-    turns=extra
-    requestDraw()
+  const buttons=mini.querySelectorAll('button')
+  const play=(selector,frames,duration)=>{
+    const node=mini.querySelector(selector)
+    node.getAnimations().forEach(animation=>animation.cancel())
+    node.animate(frames,{duration,easing:'ease-in-out'})
   }
+  function interact(index){
+    if(paused)return
+    if(index===0){
+      play('#octo',{transform:['none','translateY(-8px) rotate(-6deg)','rotate(5deg)','none']},820)
+      mini.querySelectorAll('#octo path').forEach((path,i)=>{
+        path.getAnimations().forEach(a=>a.cancel())
+        path.animate({transform:['none','rotate('+(i<4?19:-19)+'deg)','none']},{duration:520,delay:i*44})
+      })
+    }else if(index===1){
+      play('#focus',{transform:['translateY(-5px)','translateY(4px)','translateY(-5px)']},950)
+      play('#light',{opacity:[0,1,.5,1,0]},1050)
+      play('#focus>circle:last-child',{fill:['#161615','#ff623e','#161615']},950)
+    }else if(index===2){
+      play('#mouse',{transform:['translateX(-7px)','translate(18px,-6px)','translateX(13px)','translate(-12px,-5px)','translateX(0)']},900)
+      play('#mouse path',{transform:['none','rotate(14deg)','rotate(-10deg)','none']},800)
+    }else{
+      play('#pipette',{transform:['translate(12px,-12px)','none','none']},920)
+      play('#cell',{fill:['#ff623e','#ffcf32','#fffbed','#ff623e']},920)
+      play('#trace',{strokeDashoffset:[165,0,-165],stroke:['#161615','#304fff','#161615']},1000)
+    }
+  }
+  buttons.forEach((button,i)=>{
+    button.onpointerenter=e=>{if(e.pointerType==='mouse')interact(i)}
+    button.onclick=()=>interact(i)
+    button.onfocus=()=>{if(button.matches(':focus-visible'))interact(i)}
+  })
+  buttons[0].onpointermove=e=>{
+    if(paused)return
+    const r=buttons[0].getBoundingClientRect()
+    move('look','translate('+((e.clientX-r.left)/r.width*14-11)+' '+((e.clientY-r.top)/r.height*14-7)+')')
+  }
+  buttons[0].onpointerleave=requestDraw
   addEventListener('scroll',requestDraw,{passive:true})
   addEventListener('resize',requestDraw)
   motion.addEventListener('click',requestDraw)
@@ -91,141 +117,12 @@ function surface(canvas){
 function ball(c,x,y,r,colour){
   c.fillStyle=colour;c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fill()
 }
-const logo=$('.logo'), run=$('#run'), jump=$('#jump'), tip=$('#tip')
-let runner, last, elapsed, items, next, takeoff, moveType, points, finished
-const moves=['Tuck','Front flip','Split leap','Back flip']
-function athlete(c,x,floor,t,p,kind){
-  const lift=Math.sin(p*Math.PI), stride=Math.sin(t*.018)
-  const air=lift>.01, spin=kind===1?1:kind===3?-1:0
-  c.save()
-  c.translate(x,floor-20-42*lift-(air?0:Math.abs(stride)*2))
-  c.rotate(air?spin*p*2*Math.PI:.12)
-  c.strokeStyle='#161615';c.lineWidth=4.4;c.lineCap='round';c.lineJoin='round'
-  function limb(...args){
-    c.beginPath();c.moveTo(args[0],args[1])
-    for(let i=2;i<args.length;i+=2)c.lineTo(args[i],args[i+1])
-    c.stroke()
-  }
-  ball(c,1,-16,5.6,'#161615')
-  limb(0,-8,0,3)
-  for(const side of [-1,1]){
-    const a=stride*side
-    if(!air){
-      limb(0,2,8*a,10-3*a,-5+12*a,18-5*Math.max(0,-a))
-      limb(0,-7,-8*a,-1,4-11*a,-3-5*Math.max(0,-a))
-    }else if(kind===2){
-      limb(0,3,side*20,5,side*23,3)
-      limb(0,-7,side*16,-14)
-    }else if(kind===0||kind===1){
-      limb(0,3,side*10,-1,side*5,10)
-      limb(0,-8,side*12,-10,side*11,-2)
-    }else{
-      limb(0,3,side*5,18)
-      limb(0,-7,side*9,-19)
-    }
-  }
-  c.restore()
-}
-// The two uprights of the H unfold into limbs and the blue C closes into a head.
-function unfold(c,x,floor,t){
-  const u=Math.min(1,t/520), f=u*u*(3-2*u)
-  const blend=(a,b)=>a+(b-a)*f
-  const y=floor/2-19
-  c.lineWidth=blend(10,4.4);c.lineCap='round';c.strokeStyle='#161615'
-  for(const side of [-1,1]){
-    const a=12.5+side*7.5
-    c.beginPath()
-    c.moveTo(blend(a,x+15*side),blend(y+4,floor-28))
-    c.lineTo(blend(a,x),blend(y+18,floor-28))
-    c.lineTo(blend(a,x),blend(y+22,floor-17))
-    c.lineTo(blend(a,x+10*side),blend(y+34,floor-2))
-    c.stroke()
-  }
-  c.beginPath();c.moveTo(blend(5,x),blend(y+19,floor-23));c.lineTo(blend(20,x),blend(y+19,floor-23));c.stroke()
-  c.strokeStyle='#304fff';c.lineWidth=blend(10,6)
-  c.beginPath();c.arc(blend(42,x+1),blend(y+19,floor-36),blend(14,3),Math.PI*(.5-f/2),Math.PI*(1.5+f/2));c.stroke()
-}
-function startRun(){
-  run.hidden=false
-  $('header').classList.add('playing')
-  jump.focus({preventScroll:true})
-  elapsed=0;points=0;items=[];next=0;takeoff=-2000;finished=false
-  tip.textContent='Tap to jump · Space'
-  last=performance.now()
-  cancelAnimationFrame(runner)
-  runner=requestAnimationFrame(race)
-}
-function closeRun(){
-  cancelAnimationFrame(runner)
-  run.hidden=true
-  $('header').classList.remove('playing')
-  logo.focus({preventScroll:true})
-}
-function race(now){
-  elapsed+=Math.min(48,now-last);last=now
-  const {w,h,c}=surface(runCanvas)
-  const x=Math.min(86,w*.17), floor=h-6, speed=Math.min(.55,Math.max(.15,(w-x)/2000))*(1+Math.min(.38,points*.025))
-  if(elapsed>=next){
-    items.push({x:w+14,kind:Math.floor(Math.random()*4)})
-    next=elapsed+1330+Math.random()*700
-  }
-  c.fillStyle='#161615';c.fillRect(0,floor,w,2)
-  const p=Math.max(0,Math.min(1,(elapsed-takeoff)/820))
-  for(const item of items){
-    item.x-=speed*Math.min(48,elapsed-(item.prev??elapsed))
-    item.prev=elapsed
-    const u=item.x
-    c.fillStyle=['#304fff','#ff562f','#1ba66a','#aa8ff1'][item.kind]
-    if(item.kind===0)ball(c,u,floor-10,10,c.fillStyle)
-    if(item.kind===1)c.fillRect(u-10,floor-20,20,20)
-    if(item.kind===2){
-      c.beginPath();c.moveTo(u-14,floor);c.lineTo(u,floor-23);c.lineTo(u+14,floor);c.fill()
-    }
-    if(item.kind===3){
-      c.beginPath();c.arc(u,floor,15,Math.PI,2*Math.PI);c.fill()
-    }
-    if(!item.done&&u<=x){
-      item.done=true
-      if(Math.sin(p*Math.PI)<.48){
-        finished=true
-        tip.textContent='Score '+points+' · Tap to retry'
-      }else{
-        points++
-        tip.textContent=moves[moveType]+' · '+points
-      }
-    }
-  }
-  items=items.filter(o=>o.x>-20)
-  if(!paused&&elapsed<520&&takeoff<0)unfold(c,x,floor,elapsed)
-  else athlete(c,x,floor,elapsed,p,moveType)
-  if(!finished)runner=requestAnimationFrame(race)
-}
-const runCanvas=jump.querySelector('canvas')
-logo.onclick=startRun
-$('.exit').onclick=closeRun
-function trick(){
-  if(finished)return startRun()
-  if(elapsed-takeoff<820)return
-  takeoff=elapsed
-  moveType=items.find(o=>!o.done)?.kind??Math.floor(Math.random()*4)
-  tip.textContent=moves[moveType]+' · '+points
-}
-jump.onclick=trick
-document.addEventListener('keydown',e=>{
-  if(run.hidden)return
-  if(e.key==='Escape')closeRun()
-  if(e.code==='Space'&&e.target===jump){e.preventDefault();if(!e.repeat)trick()}
-})
-run.addEventListener('focusout',e=>{if(e.relatedTarget&&!run.contains(e.relatedTarget)&&!run.hidden){
-  cancelAnimationFrame(runner);run.hidden=true;$('header').classList.remove('playing')
-}})
-
 // A short, one-button timing challenge with a synthesised drum hit.
 const beat=$('#beat')
 if(beat){
-  const cue=$('#cue'),mute=$('#mute'),label=beat.querySelector('strong')
+  const cue=$('#cue'),mute=$('#mute')
   const times=Array.from({length:16},(_,i)=>1600+i*600)
-  let audio,begin,hits,total,frame,active=false,flash=-Infinity
+  let audio,begin,hits,frame,active=false,flash=-Infinity
   mute.onclick=()=>{
     const off=mute.getAttribute('aria-pressed')!=='true'
     mute.setAttribute('aria-pressed',off)
@@ -240,51 +137,85 @@ if(beat){
     gain.gain.setValueAtTime(.35,t);gain.gain.exponentialRampToValueAtTime(.001,t+.24)
     o.connect(gain).connect(audio.destination);o.start();o.stop(t+.25)
   }
+  const canvas=beat.querySelector('canvas'),singer=beat.querySelector('svg')
+  const colours=['#304fff','#ff623e','#161615','#b6a2fa','#21ab6c','#ffb6d5']
+  let audience=2
+  function stage(now){
+    const {w,h,c}=surface(canvas), t=active?now-begin:0
+    const size=Math.min(1,w/780+.37)
+    const gap=28*size, right=w-13*size
+    const rowWidth=gap*6
+    const start=singer.clientWidth+20, stop=w-rowWidth-7
+    const y=h-16
+    const pulse=active&&!paused?Math.max(0,1-Math.abs(((t+1700)%600)-300)/200):0
+    $('#mouth').setAttribute('ry',active?8+pulse*11:14)
+    $('#notes').setAttribute('transform','translate(0 '+(-pulse*10)+')')
+    for(let i=audience-1;i>=0;i--){
+      const row=Math.floor(i/6),col=i%6
+      const x=right-(col+row*.18)*gap
+      const arrival=active&&!paused&&i===audience-1?Math.max(0,1-(t-flash)/340):0
+      const top=h-size*(24+row*17+4*(i%3)+pulse*(i%2?5:3))+arrival*28
+      c.save()
+      c.translate(x,top);c.scale(size,size)
+      const colour=colours[(i+row*2)%6]
+      c.fillStyle=colour
+      c.beginPath();c.arc(0,10,12,Math.PI,2*Math.PI);c.lineTo(12,90);c.lineTo(-12,90);c.fill()
+      ball(c,-1,-10,8,'#161615')
+      if(i%3===1)ball(c,5,-17,4,'#161615')
+      if(i%3===2)ball(c,-1,-12,8,colour)
+      ball(c,-5,-10,1.6,'#faf8ef')
+      if(i%2&&pulse>.3){
+        c.strokeStyle=colour;c.lineCap='round';c.lineWidth=4
+        c.beginPath();c.moveTo(-7,6);c.lineTo(-14,-9*pulse);c.stroke()
+      }
+      c.restore()
+    }
+    function note(x,y,colour){
+      ball(c,x,y,5,colour)
+      c.fillStyle=colour;c.fillRect(x+3,y-15,2,15);c.fillRect(x+4,y-15,6,3)
+    }
+    if(!active){
+      note(start+3,h-18,'#304fff')
+      note(start+25,h-30,'#ff623e')
+      return
+    }
+    if(t>11100)return end(audience+' listeners · Play again')
+    c.strokeStyle=t-flash<160?'#ff623e':'#161615';c.lineWidth=2.5
+    c.beginPath();c.arc(start,y,12,0,Math.PI*2);c.stroke()
+    times.forEach((at,i)=>{
+      const x=start+(at-t)*(stop-start)/1400
+      if(!hits.has(i)&&x>start-15&&x<stop)note(x,y,i%4?'#304fff':'#ff623e')
+    })
+    frame=requestAnimationFrame(stage)
+  }
   function end(message){
     active=false;cancelAnimationFrame(frame)
     cue.textContent=message
-    label.textContent='Play again →'
-    surface(beat.querySelector('canvas'))
-    beat.setAttribute('aria-label','Play rhythm game again')
-    $('#mouth').setAttribute('ry',14)
-    $('#notes').removeAttribute('transform')
-  }
-  function play(now){
-    const {w,h,c}=surface(beat.querySelector('canvas')),t=now-begin
-    const target=Math.max(44,w*.15), y=h/2
-    if(t>11100)return end(total+' / 16 beats on time')
-    const pulse=Math.max(0,1-Math.abs(((t+1700)%600)-300)/200)
-    if(!paused){
-      $('#mouth').setAttribute('ry',7+pulse*11)
-      $('#notes').setAttribute('transform','translate(0 '+(-pulse*10)+')')
-    }
-    c.fillStyle='#ffffff55';c.fillRect(target,y-1,w,2)
-    c.strokeStyle=t-flash<150?'#ffcf32':'white';c.lineWidth=4
-    c.beginPath();c.arc(target,y,21,0,Math.PI*2);c.stroke()
-    times.forEach((at,i)=>{
-      const x=target+(at-t)*(w-target)/1550
-      if(!hits.has(i)&&x>-20&&x<w+20)ball(c,x,y,15,i%4?'#ffb6d5':'#ffcf32')
-    })
-    frame=requestAnimationFrame(play)
+    beat.className='result'
+    beat.setAttribute('aria-label',message)
+    mute.hidden=true
+    stage(performance.now())
   }
   function tap(){
     drum()
     if(!active){
-      active=true;hits=new Set();total=0;begin=performance.now();flash=-Infinity
-      label.textContent='';beat.setAttribute('aria-label','Tap the beat')
-      cue.textContent='Tap on the ring · 0 / 16'
-      frame=requestAnimationFrame(play)
+      active=true;hits=new Set();audience=2;begin=performance.now();flash=-Infinity
+      beat.className='live';mute.hidden=false
+      beat.setAttribute('aria-label','Tap when the note reaches the ring')
+      cue.textContent='Tap on the ring'
+      frame=requestAnimationFrame(stage)
       return
     }
     const t=performance.now()-begin
     const i=times.findIndex((at,k)=>!hits.has(k)&&Math.abs(at-t)<=155)
-    if(i<0){cue.textContent='Off beat · '+total+' / 16';return}
-    hits.add(i);total++;flash=t
-    cue.textContent=(Math.abs(times[i]-t)<70?'Perfect':'Good')+' · '+total+' / 16'
+    if(i<0){cue.textContent='Tap on the ring';return}
+    hits.add(i);audience++;flash=t
+    cue.textContent=audience+' listeners'
   }
   beat.onclick=tap
   beat.onkeydown=e=>{
     if(e.code==='Space'){e.preventDefault();if(!e.repeat)tap()}
   }
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)end('Round stopped · Tap to restart')})
+  new ResizeObserver(()=>{if(!active)stage(performance.now())}).observe(beat)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)end('Tap to restart')})
 }
