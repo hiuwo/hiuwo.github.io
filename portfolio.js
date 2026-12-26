@@ -578,14 +578,13 @@ if(beat){
       circle(0,0,131,yellow)
       ctx.save()
       ctx.beginPath();ctx.arc(0,0,131,0,PI*2);ctx.clip()
-      // Blue running vest, broad shoulders and silver chain.
-      shape('M-139 147L-126 55Q-124 27 -76 12L-73 -20H-19L-20 12Q19 20 38 47L58 148Z',skin)
-      shape('M-76 10Q-62 32 -21 24L-18 -8L-74 -22Z',shade)
-      shape('M-114 146Q-89 61 -104 24L-83 14C-73 75 -16 87 -12 15L8 24Q-4 71 33 103L44 150Z',vest)
-      shape('M-76 18Q-49 54 -17 19','#fff1cf',1.5)
-      path([-48,37,-47,43],paper,2.5)
+      // A close-up inside the yellow disc, with just the collar below the chin.
+      ctx.scale(1.31,1.31)
+      ctx.translate(0,16)
+      shape('M-106 108V40Q-96 21 -66 14L-62 -10H-20V11Q15 18 31 63V108Z',skin)
+      shape('M-106 100V36L-76 17Q-37 75 -15 14L50 24V110Z',vest)
       // Three-quarter portrait. Looking towards the cat before the nudge.
-      group(-53+14*lean+2*bump,-35+7*lean+3*bump,.03+.23*lean,1,()=>{
+      group(-46+8*lean+2*bump,-23+7*lean+3*bump,.03+.23*lean,1,()=>{
         ctx.scale(.85,.96)
         oval(-42,3,10,13,skin);oval(-44,3,4,6,shade)
         shape('M-44 -13Q-43 -56 -2 -56Q42 -56 43 -22L42 9Q40 39 15 49Q6 53 -6 48Q-42 34 -42 7Z',skin)
@@ -604,8 +603,8 @@ if(beat){
         shape('M-9 20Q-4 13 7 15Q19 12 25 19Q17 17 8 19Q0 17 -9 20Z','#432d27')
         shape('M-4 23Q7 '+(28+8*smile)+' 21 22','#6e372e',2.6)
       })
-      const x=65-15*lean-3*bump,y=25-40*lean-4*bump
-      path([5,51,x+39,y+64,x+32,y+20],shade,32)
+      const x=53-4*lean-3*bump,y=4-13*lean-4*bump
+
       group(x,y,-.055-.15*lean,1,()=>{
         // Use the same arch, pointed ears, oval eyes, nose and whiskers as Home.
         group(0,0,0,.37,()=>{
@@ -623,17 +622,9 @@ if(beat){
           if(smile>.5)shape('M194 308q-16 24 -32 5M194 308q16 24 32 5',paper,5)
         })
       })
-      const hand=x+12,armY=y+66
-      shape('M-111 58Q-108 109 -60 96L'+hand+' '+armY,skin,36)
-      path([hand-2,armY,hand+14,armY-7],skin,24)
-      for(const dx of [-17,14]){
-        path([x+dx,y+40,x+dx,armY+4],ink,19)
-        path([x+dx-4,armY+4,x+dx-4,armY+9],'#514858',1.6)
-        path([x+dx+2,armY+4,x+dx+2,armY+9],'#514858',1.6)
-      }
       ctx.restore()
       const pop=clamp((t-.45)/.22)
-      if(pop>0)group(14,-87-21*ease(pop),.12,ease(pop)+.18*sin(PI*pop),()=>{
+      if(pop>0)group(14,-89-18*ease(pop),.12,ease(pop)+.18*sin(PI*pop),()=>{
         shape('M0 16C-35 -4 -15 -27 0 -12C15 -27 35 -4 0 16',red)
       })
     })
@@ -676,11 +667,11 @@ if(beat){
     const layer=overlay
     if(!layer)return
     const remove=()=>{if(overlay===layer)clear()}
-    layer.animate([{opacity:1},{opacity:0}],{duration:155,fill:'forwards'}).finished.then(remove,remove)
+    layer.animate([{opacity:1},{opacity:0}],{duration:120,fill:'forwards'}).finished.then(remove,remove)
   }
   function navigate(url,key){
     if(url.pathname===location.pathname){
-      if(url.hash!==location.hash)history.pushState(null,'',url.pathname+url.hash)
+      if(url.hash!==location.hash)history.pushState(null,'',url.pathname+url.search+url.hash)
       current()
       const dest=document.querySelector(url.hash||'main')
       dest.focus({preventScroll:true})
@@ -702,7 +693,7 @@ if(beat){
     if(!ctx){overlay=null;return false}
     overlay.className='passage';overlay.dataset.scene=key
     overlay.setAttribute('aria-hidden','true');document.body.append(overlay)
-    const start=performance.now(),duration=key==='home'||key==='work'?1280:1380
+    const start=performance.now(),duration=880
     let done=false
     function finish(){
       if(done||!overlay)return
@@ -725,11 +716,17 @@ if(beat){
   addEventListener('popstate',current)
   current()
   let arriving=false
+  const entry=new URL(location.href)
+  if(scene(entry)==='home'&&entry.searchParams.get('intro')==='home'){
+    entry.searchParams.delete('intro')
+    history.replaceState(history.state,'',entry)
+    if(!paused){arriving=true;playTransition('home')}
+  }
   try{
     const [,stamp,to]=JSON.parse(sessionStorage.getItem('hiuwo.arrival')||'[]')
     sessionStorage.removeItem('hiuwo.arrival')
     const key=scene(location)
-    if(!paused&&key&&Date.now()-stamp<6000&&to===location.pathname+location.hash){
+    if(!arriving&&!paused&&key&&Date.now()-stamp<6000&&to===location.pathname+location.hash){
       arriving=true
       overlay=document.createElement('canvas');overlay.className='passage';overlay.setAttribute('aria-hidden','true')
       overlay.dataset.scene=key
@@ -750,6 +747,13 @@ if(beat){
     if(!a||paused||e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||a.target||a.origin!==location.origin)return
     const url=new URL(a.href),key=scene(url)
     if(!key)return
+    // Home always renders its own portrait, including returns from Games.
+    if(key==='home'&&location.pathname!=='/'){
+      e.preventDefault()
+      url.searchParams.set('intro','home')
+      location.assign(url.href)
+      return
+    }
     if(playTransition(key,url))e.preventDefault()
   })
 })()
