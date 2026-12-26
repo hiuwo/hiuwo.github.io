@@ -1,7 +1,7 @@
-import {locale,T,localise} from './locale.js?v=16';
+import {locale,T,localise} from './locale.js?v=16.1';
 import {LEVELS,COATS} from './levels.js?v=11';
 import {EXTRAS,ACCESSORIES,WATCHES,ENDINGS,PHOTO_HINTS} from './extras.js?v=11';
-COATS.push({name:'Gin',label:'Grey tabby',file:'ginger',silver:true,color:'#9199a1'});
+COATS.push({name:'Gin',label:'Grey tabby',file:'ginger',silver:true,color:'#998e81'});
 LEVELS.forEach((l,i)=>{l.actors.forEach((a,j)=>a.watch=WATCHES[i][j]);EXTRAS[i].props.forEach((a,j)=>l.actors.push({...a,sprite:'prop'+(i+1)+'-'+j}));});
 localise(LEVELS,EXTRAS,ACCESSORIES,ENDINGS,PHOTO_HINTS);
 const COLLECTION_KEY='neko-kekkai-collection-v3', blankCollection=()=>({photos:[],accessories:[],spirits:[],endings:[],stories:[],photoWear:{},equipped:null});
@@ -33,20 +33,47 @@ function levelAssets(i){
  atlas('v4-npcs'+i,4,6,Array.from({length:24},(_,j)=>'npcwalk'+i+'-'+j));
  load(LEVELS[i].enemy,'assets/'+LEVELS[i].enemy+'.webp');load('floor'+i,'assets/floor'+(i+1)+'.webp');
 }
-// Share the tabby rig, shading only the fur once per frame, before accessories.
+// Pigment and markings are baked once for each articulated pose. Keep alpha
+// identical so neckwear and hats still follow the original motion landmarks.
 const silverCache=new WeakMap();
-function fur(im){
+function fur(im,key=''){
  if(!C().silver||!ready(im))return im;
  if(silverCache.has(im))return silverCache.get(im);
  const out=document.createElement('canvas'),w=out.width=im.naturalWidth,h=out.height=im.naturalHeight;
  const g=out.getContext('2d');g.drawImage(im,0,0);
  const pixels=g.getImageData(0,0,w,h),p=pixels.data;
- for(let j=0;j<p.length;j+=4){
-  if(!p[j+3])continue;
-  const r=p[j],green=p[j+1],blue=p[j+2];
-  if(green>r+4||blue>green+12)continue;
-  const v=clamp(128+1.23*(.29*r+.58*green+.13*blue-153),8,247);
-  p[j]=v*.961;p[j+1]=v;p[j+2]=v*1.046
+ const front=key.includes('front'),rear=key.includes('rear'),sat=v=>Math.min(1,Math.max(0,v));
+ const spot=(x,y)=>sat(1-x*x-y*y);
+ for(let y=0;y<h;y++){
+  const v=y/h;
+  let lo=0,hi=w-1;
+  while(lo<hi&&p[4*(y*w+lo)+3]<96)lo++;
+  while(hi>lo&&p[4*(y*w+hi)+3]<96)hi--;
+  for(let x=lo;x<=hi;x++){
+   const j=4*(y*w+x);if(!p[j+3])continue;
+   const r=p[j],a=p[j+1],b=p[j+2],u=(x-(lo+hi)/2)/Math.max(1,hi-lo),d=Math.abs(u);
+   // Separate the strongly pigmented stripes from grey underfur and pale guard hairs.
+   const pigment=sat(((r-b)/(r+30)-.31)*2.8);
+   let light=.27*r+.6*a+.13*b,base=clamp(151+1.13*(light-154)-pigment*47,15,246);
+   let warm=.46+.42*sat((base-65)/90),rose=sat((b-a+4)/35)*sat((r-a)/70)*.58,eye=0;
+   if(rear&&v>.2&&v<.535){
+    const spine=sat(1-d*8)*sat((.535-v)*14);
+    const arc=(v+.11*d+.045*d*d)*14;
+    const bars=sat((Math.cos(6.283*arc)-.44)*1.8)*sat(1-Math.abs(d-.28)*4)*sat((v-.23)*23)*sat((.54-v)*14);
+    base*=1-.35*spine-.44*bars*(.4+.6*pigment)
+   }
+   if(front&&v>.29&&v<.65){
+    eye=spot((d-.177)/.084,(v-.455)/.023)*sat((light-42)/36);
+    rose=Math.max(rose,spot(u/.072,(v-.522)/.021),.52*spot((d-.39)/.11,(v-.352)/.05));
+    warm+=spot(u/.33,(v-.49)/.09);
+    base+=25*spot(u/.26,(v-.55)/.044);
+    base*=1-.36*sat(1-Math.abs(v+.126*d*d-.604)*85);
+   }
+   const mid=sat((base-23)/92)*sat((254-base)/60);
+   p[j]=base+mid*(10*warm+rose*54-eye*17);
+   p[j+1]=base+mid*(eye*36-rose*11);
+   p[j+2]=base-mid*(12*warm+eye*42+rose*10)
+  }
  }
  g.putImageData(pixels,0,0);out.naturalWidth=w;out.naturalHeight=h;out.complete=true;
  silverCache.set(im,out);return out
@@ -197,12 +224,13 @@ function setMode(m){mode=m;inspected=null;paused=false;clearInterval(sealTimer);
 function resetProgress(){if(!confirm(T('Reset all saved journeys, photographs, accessories and endings on this device?')))return;clearSave();collection=blankCollection();saveCollection();developerMode=false;devTaps=0;results=[];index=0;menu();toast(T('Progress reset.'))}
 function enableDeveloper(){developerMode=true;collection.photos=Array.from({length:60},(_,i)=>i);collection.accessories=ACCESSORIES.map(a=>a.id);collection.spirits=LEVELS.map((_,i)=>i);collection.endings=ENDINGS.map(e=>e.id);collection.stories=LEVELS.map((_,i)=>i);saveCollection();menu();toast(T('Developer mode · All collections unlocked'))}
 function beginJourney(n=0){unlockAudio();index=n;results=[];postcards=[];wrong=turns=streak=0;runStart=Date.now();checkpoint();startLevel()}
-function menu(){setMode('menu');selectMusic(13);menuStamp=performance.now();ui.innerHTML=T('<div class="screen landing"><select id="locale" class="locale" aria-label="Language"><option value="en">English</option><option value="zh-Hant">繁體中文</option><option value="ja">日本語</option></select><span class="build-number">v16.0</span><header class="menu-head"><div class="jp">猫結界</div><h1 class="brand">Neko Kekkai</h1></header><div class="tape-mark"><span>● REC</span><span id="tape-scene">商店街</span></div><div class="panel menu-panel"><div class="stack">')+btn('play',save?T('Play / Continue'):T('Play'),'primary')+'<div class="row archive-actions">'+btn('album',collectionTitle())+btn('wardrobe',T('衣装 Closet'))+'</div>'+(developerMode?btn('test-level',T('Developer · Select level'),'danger'):'')+'<div class="row">'+btn('how',T('How to play'))+btn('reset',T('Reset progress'))+T('</div></div><div class="footer"><a href="../games/" style="color:inherit;text-decoration:none">← Games</a>')+soundButton()+T('<button id="credit" class="credit">by hiuwo</button></div></div></div>');
+function menu(){setMode('menu');selectMusic(13);menuStamp=performance.now();ui.innerHTML=T('<div class="screen landing"><select id="locale" class="locale" aria-label="Language"><option value="en">English</option><option value="zh-Hant">繁體中文</option><option value="ja">日本語</option></select><span class="build-number">v16.1</span><header class="menu-head"><div class="jp">猫結界</div><h1 class="brand">Neko Kekkai</h1></header><div class="tape-mark"><span>● REC</span><span id="tape-scene">商店街</span></div><div class="panel menu-panel"><div class="stack">')+btn('play',save?T('Play / Continue'):T('Play'),'primary')+'<div class="row archive-actions">'+btn('album',collectionTitle())+btn('wardrobe',T('衣装 Closet'))+'</div>'+(developerMode?btn('test-level',T('Developer · Select level'),'danger'):'')+'<div class="row">'+btn('how',T('How to play'))+btn('reset',T('Reset progress'))+T('</div></div><div class="footer"><a href="../games/" style="color:inherit;text-decoration:none">← Games</a>')+soundButton()+T('<button id="credit" class="credit">by hiuwo</button></div></div></div>');
  $('locale').value=locale;$('locale').onchange=e=>{localStorage.setItem('neko-language',e.target.value);location.reload()};
  bind('play',()=>{unlockAudio();chooseCat()});bind('how',help);bind('album',()=>openAlbum('menu'));bind('wardrobe',()=>openWardrobe('menu'));bind('reset',resetProgress);bind('credit',()=>{if(++devTaps>=6&&!developerMode)enableDeveloper()});bind('test-level',()=>{unlockAudio();chooseCat(true)});soundBind()
 }
 function portrait(i,closet=false){
- return '<span class="pose'+(COATS[i].silver?' silver':'')+'" style="background-position:'+(COATS[i].silver?1:i)*25+'% '+(closet?100:0)+'%"></span>'
+ if(COATS[i].silver)return '<img class="pose gin-pose" src="assets/v17/'+(closet?'loaf':'gin')+'.webp" alt="Gin">'
+ return '<span class="pose" style="background-position:'+i*25+'% '+(closet?100:0)+'%"></span>'
 }
 function chooseCat(test=false){setMode('choose');sharedAssets();ui.innerHTML=T('<div class="screen choice-screen"><header class="menu-head"><div class="jp">猫結界</div><h1 class="brand">Choose your cat</h1></header>')+(test?'':'<div class="choose-preview">'+portrait(coat)+'</div>')+'<div class="panel menu-panel"><div class="coats">'+COATS.map((c,i)=>'<button class="coat '+(coat===i?'active':'')+'" data-coat="'+i+'">'+portrait(i)+''+c.name+'</button>').join('')+'</div><div class="stack">'+(test?LEVELS.map((l,i)=>btn('test-'+i,(i+1)+' · '+l.place,'ghost')).join(''):(save?btn('resume',save.index>=6?T('View last journey'):T('Continue journey'),'primary')+btn('start',T('New journey')):btn('start',T('Begin the journey'),'primary')))+btn('title-back',T('Back'))+'</div></div></div>';
  ui.querySelectorAll('[data-coat]').forEach(e=>e.onclick=()=>{coat=+e.dataset.coat;storeSettings();sharedAssets();chooseCat(test)});bind('start',()=>{if(save?.index<6&&!confirm(T('Start a new journey? Your previous journey will be replaced.')))return;beginJourney(0)});bind('resume',()=>{unlockAudio();({index,results,wrong,turns,streak,runStart,assist}=save);postcards=[];startLevel(save.side)});LEVELS.forEach((_,i)=>bind('test-'+i,()=>beginJourney(i)));bind('title-back',menu)
@@ -586,7 +614,7 @@ function finalScreen(review=false){
  bind('day',()=>{unlockAudio();finalScreen(true)});return
  }
  selectMusic(6);
- ui.innerHTML=T('<div class="screen final-scroll" style="justify-content:center"><section class="results" id="sharecard"><div class="kicker">猫結界 · 写真帖</div><div class="result-top"><img src="assets/')+C().file+'.webp" '+(C().silver?'class="silver" ':'')+'alt="'+C().name+T(' cat"><div><div class="score">')+score+T('</div><div class="small">Journey score</div></div></div><h2 class="title">')+rank+'</h2><div class="stats"><div><strong>'+won+T('/6</strong><small>Won</small></div><div><strong>')+seals+T('/6</strong><small>Sealed</small></div><div><strong>')+quests+T('/6</strong><small>Quests</small></div><div><strong>')+perfect+T('</strong><small>Perfect dodges</small></div></div><div class="results-grid">')+LEVELS.map((l,i)=>{let r=results.find(x=>x.index===i),o=r?.outcome||'escaped',v=r?.photo??photoVariant(r||{outcome:'escaped',examined:0});if(!r)return '<div class="memory missing"><div class="locked-photo">未</div><b>'+l.place+'</b></div>';return '<div class="memory"><img src="'+(postcards[i]||makePostcard(i,coat,o,v))+'" alt="'+EXTRAS[i].photos[v][0]+'"><span>'+(r?.seal?'印':o==='won'?'✓':o==='lost'?'♡':'·')+'</span><b>'+EXTRAS[i].photos[v][0]+'</b></div>'}).join('')+'</div><div class="small">'+C().name+' · '+collection.photos.length+T('/60 photos collected · ')+wrong+T(' wrong call-outs')+(assist?T(' · Relaxed timing'):'')+'</div><div class="small">hiuwo.github.io/neko-kekkai/</div></section><div class="stack">'+btn('end-album',collectionTitle()+' · '+collection.photos.length+'/60','primary')+btn('replay',T('Return to title'))+'</div></div>';
+ ui.innerHTML=T('<div class="screen final-scroll" style="justify-content:center"><section class="results" id="sharecard"><div class="kicker">猫結界 · 写真帖</div><div class="result-top"><img src="assets/')+(C().silver?'v17/gin':C().file)+'.webp" alt="'+C().name+T(' cat"><div><div class="score">')+score+T('</div><div class="small">Journey score</div></div></div><h2 class="title">')+rank+'</h2><div class="stats"><div><strong>'+won+T('/6</strong><small>Won</small></div><div><strong>')+seals+T('/6</strong><small>Sealed</small></div><div><strong>')+quests+T('/6</strong><small>Quests</small></div><div><strong>')+perfect+T('</strong><small>Perfect dodges</small></div></div><div class="results-grid">')+LEVELS.map((l,i)=>{let r=results.find(x=>x.index===i),o=r?.outcome||'escaped',v=r?.photo??photoVariant(r||{outcome:'escaped',examined:0});if(!r)return '<div class="memory missing"><div class="locked-photo">未</div><b>'+l.place+'</b></div>';return '<div class="memory"><img src="'+(postcards[i]||makePostcard(i,coat,o,v))+'" alt="'+EXTRAS[i].photos[v][0]+'"><span>'+(r?.seal?'印':o==='won'?'✓':o==='lost'?'♡':'·')+'</span><b>'+EXTRAS[i].photos[v][0]+'</b></div>'}).join('')+'</div><div class="small">'+C().name+' · '+collection.photos.length+T('/60 photos collected · ')+wrong+T(' wrong call-outs')+(assist?T(' · Relaxed timing'):'')+'</div><div class="small">hiuwo.github.io/neko-kekkai/</div></section><div class="stack">'+btn('end-album',collectionTitle()+' · '+collection.photos.length+'/60','primary')+btn('replay',T('Return to title'))+'</div></div>';
  bind('replay',menu);bind('end-album',()=>openAlbum('final'))
 }
 const necks=new WeakMap();
@@ -659,7 +687,7 @@ Sumi|墨|Black ink used in calligraphy. Sumi’s coat looks like a fresh brushst
 Mikan|みかん|A mandarin orange. A citrus name for the ginger cat.|蜜柑。橘貓的毛色像熟透的果皮。|果物のみかん。熟した皮の色に似た茶トラの名前。
 Yuki|雪|Snow. Here the name refers to Yuki’s white fur.|雪。這裏取白雪之意，配襯一身白毛。|降り積もる雪のように真っ白な毛並みから。
 Mii|ミイ|A nickname that echoes a kitten’s tiny mew. The Japanese word for a calico cat is mike-neko (三毛猫).|暱稱來自小貓細細的叫聲。三色貓的日文是三毛猫（mike-neko）。|子猫の「ミー」という鳴き声から付けた愛称。毛色は三毛。
-Gin|銀|Silver. Gin’s cool grey stripes catch the light like brushed silver. A grey tabby is called saba-tora (サバトラ).|銀。Gin 的灰色條紋在光下泛着銀光。灰虎斑貓的日文是「サバトラ」。|銀色の縞模様から付けた名前。灰色の地に黒い縞がある猫はサバトラと呼ばれる。
+Gin|銀|Silver. Gin’s warm grey coat and charcoal stripes catch the light like brushed silver. A grey tabby is called saba-tora (サバトラ).|銀。Gin 的暖灰毛色和炭黑條紋在光下泛着銀光。灰虎斑貓的日文是「サバトラ」。|温かみのある銀灰色の毛並みと黒い縞模様から付けた名前。灰色の地に黒い縞がある猫はサバトラと呼ばれる。
 Hachi|八|Eight. The tuxedo cat’s facial markings suggest the two strokes of 八, a pattern called hachiware (ハチワレ).|八。黑白貓額頭的分色像「八」字，日文叫 hachiware（ハチワレ）。|数字の八。額の毛色が八の字に分かれる「ハチワレ」にちなんだ名前。
 #Spirits and boundaries|妖怪與結界|妖怪と結界
 Kekkai|結界|A boundary marking off a special or protected space. In this story it bends each path into a loop.|劃分特殊或受保護空間的界線。故事裏，結界令道路首尾相接。|特別な場所を区切る境界。この物語では道の先と始まりをつないでしまう。
@@ -1029,7 +1057,7 @@ let streetTime=0;function drawWalk(t){
  let catZ=g.f*g.cam/(H*.815-g.horizon),catP=projectWorld(0,catZ,0,g),catH=g.f*.80/catZ,cy=catP.y-Math.abs(Math.sin(gait*Math.PI))*walk*2.8;
  shadow(W*.5,catP.y,catH*.39,catH*.105,.72);
  let frames=C().file==='ginger'&&walkDirection===1||C().file==='ginger'&&walkDirection===-1?16:8,phase=mod(gait*frames,frames),frame=Math.floor(phase),back=imgs[C().file+(walkDirection>0?'-back':'')],pose=imgs[C().file+(walkDirection>0?'-rear':'-front')+frame];
- let cat=fur(ready(pose)?pose:back);if(ready(cat)){sprite(ctx,cat,W*.5,cy,catH,false,1,1,0);drawAccessory(ctx,W*.5,cy,catH,equipped(),walkDirection>0,0,cat)}else drawFallbackCat(ctx,W*.5,cy,catH,C().color);
+ let cat=fur(ready(pose)?pose:back,walkDirection>0?"rear":"front");if(ready(cat)){sprite(ctx,cat,W*.5,cy,catH,false,1,1,0);drawAccessory(ctx,W*.5,cy,catH,equipped(),walkDirection>0,0,cat)}else drawFallbackCat(ctx,W*.5,cy,catH,C().color);
  worldWeather(i,t)
 }
 function smooth(p){p=clamp(p,0,1);return p*p*(3-2*p)}
@@ -1157,7 +1185,7 @@ function drawBattle(t){
  if(b.flashed>0)ctx.filter='brightness(1.16) saturate(.77)';
  ctx.save();
  if(coat===0||coat===4){ctx.shadowColor='#ffdfad99';ctx.shadowBlur=Math.min(W*.018,8)}
- sprite(ctx,fur(ready(imgs[pk])?imgs[pk]:imgs[C().file]),c.x,pY,ph,false,1,pSy,pRot);ctx.restore();
+ sprite(ctx,fur(ready(imgs[pk])?imgs[pk]:imgs[C().file],pk),c.x,pY,ph,false,1,pSy,pRot);ctx.restore();
  ctx.filter='none';battleWear(ctx,c.x,pY,ph,pSy,pRot,pk,equipped(),swing);
  if(b.action>0&&b.actionKind==='slap'){
   let progress=1-b.action/b.actionDuration,alpha=pulse(progress);ctx.save();ctx.lineCap='round';ctx.strokeStyle='rgba(249,226,178,'+(.62*alpha)+')';ctx.lineWidth=4;ctx.beginPath();ctx.arc(W*.48,base-ph*.48,W*.11,-.9,1.17);ctx.stroke();ctx.lineWidth=1.5;ctx.strokeStyle='rgba(255,245,218,'+alpha+')';ctx.beginPath();ctx.arc(W*.49,base-ph*.51,W*.145,-.85,1.08);ctx.stroke();ctx.restore()
