@@ -206,38 +206,32 @@ if(beat){
   }
   const canvas=beat.querySelector('canvas'),singer=beat.querySelector('svg')
   const colours=['#304fff','#ff623e','#161615','#b6a2fa','#21ab6c','#ffb6d5']
-  let audience=2
+  let audience=2,deadline=0
+  function lose(t,reason){
+    miss=t
+    audience=Math.max(0,audience-1)
+    cue.textContent=reason+' · '+audience+(audience===1?' listener':' listeners')
+  }
+  function expire(t){
+    while(deadline<times.length&&times[deadline]+115<t){
+      if(!hits.has(deadline))lose(t,'Miss')
+      deadline++
+    }
+  }
   function stage(now){
     const {w,h,c}=surface(canvas),t=active?clock():0
-    const columns=Math.max(6,Math.ceil(Math.sqrt(audience*3)))
-    const rows=Math.ceil(audience/columns)
-    const size=Math.min(1,w/780+.37,w*.37/(columns*28+10),(h-4)/(38+17*rows))
-    const gap=28*size,right=w-14*size
-    const start=singer.clientWidth+19,stop=w-gap*columns-7
+    if(active)expire(t)
+    const start=singer.clientWidth+19,stop=w
+    // Fixed-size seats. Pack standing listeners into the gaps once rows fill.
+    const size=.82, right=w-12
+    const room=right-start-Math.max(62,(w-start)*.17)
+    const rows=3
+    const columns=Math.max(1,Math.floor(room/23)+1)
+    const capacity=columns*rows
     const y=h-16
     const pulse=active&&!paused?Math.max(0,1-Math.abs(((t-lead+2700)%600)-300)/190):0
     $('#mouth').setAttribute('ry',active?8+pulse*11:14)
     $('#notes').setAttribute('transform','translate(0 '+(-pulse*10)+')')
-    for(let i=audience-1;i>=0;i--){
-      const row=Math.floor(i/columns),col=i%columns
-      const x=right-(col+(row%2)*.35)*gap
-      const arrival=active&&!paused&&i===audience-1?Math.max(0,1-(t-flash)/340):0
-      const top=h-size*(24+row*17+4*(i%3)+pulse*(i%2?5:3))+arrival*28
-      c.save()
-      c.translate(x,top);c.scale(size,size)
-      const colour=colours[(i+row*2)%6]
-      c.fillStyle=colour
-      c.beginPath();c.arc(0,10,12,Math.PI,2*Math.PI);c.lineTo(12,90);c.lineTo(-12,90);c.fill()
-      ball(c,-1,-10,8,'#161615')
-      if(i%3===1)ball(c,5,-17,4,'#161615')
-      if(i%3===2)ball(c,-1,-12,8,colour)
-      ball(c,-5,-10,1.6,'#faf8ef')
-      if(i%2&&pulse>.3){
-        c.strokeStyle=colour;c.lineCap='round';c.lineWidth=4
-        c.beginPath();c.moveTo(-7,6);c.lineTo(-14,-9*pulse);c.stroke()
-      }
-      c.restore()
-    }
     function note(x,y,colour){
       ball(c,x,y,5,colour)
       c.fillStyle=colour;c.fillRect(x+3,y-15,2,15);c.fillRect(x+4,y-15,6,3)
@@ -245,15 +239,42 @@ if(beat){
     if(!active){
       note(start+3,h-18,'#304fff')
       note(start+25,h-30,'#ff623e')
-      return
+    }else{
+      if(t>length+200)return end(audience+(audience===1?' listener':' listeners')+' · Replay')
+      c.strokeStyle=t-miss<170?'#e23d22':t-flash<150?'#159651':'#161615';c.lineWidth=2.5
+      c.beginPath();c.arc(start,y,12,0,Math.PI*2);c.stroke()
+      times.forEach((at,i)=>{
+        const x=start+(at-t)*(stop-start)/1400
+        if(i>=deadline&&!hits.has(i)&&x>start-15&&x<stop)note(x,y,(at-lead)%1800?'#304fff':'#ff623e')
+      })
     }
-    if(t>length+200)return end(audience+(audience===1?' listener':' listeners')+' · Replay')
-    c.strokeStyle=t-miss<170?'#e23d22':t-flash<150?'#159651':'#161615';c.lineWidth=2.5
-    c.beginPath();c.arc(start,y,12,0,Math.PI*2);c.stroke()
-    times.forEach((at,i)=>{
-      const x=start+(at-t)*(stop-start)/1400
-      if(!hits.has(i)&&x>start-15&&x<stop)note(x,y,(at-lead)%1800?'#304fff':'#ff623e')
-    })
+    // Paint the audience last so incoming notes really do disappear behind it.
+    for(let row=rows-1;row>=0;row--){
+      for(let i=audience-1;i>=0;i--){
+        const seat=i%capacity
+        if(seat%rows!==row)continue
+        const layer=Math.floor(i/capacity)
+        const col=Math.floor(seat/rows)
+        const x=right-col*23-row*4-(layer*11%23)
+        const arrival=active&&!paused&&i===audience-1?Math.max(0,1-(t-flash)/340):0
+        const top=h-size*(21+row*19+3*((i+col)%3)+layer%3*3+pulse*(i%2?5:3))+arrival*28
+        c.save()
+        c.translate(x,top);c.scale(size,size)
+        const colour=colours[(i+row*2+Math.floor(col/3)+layer)%6]
+        c.fillStyle=colour
+        c.beginPath();c.arc(0,10,12,Math.PI,2*Math.PI);c.lineTo(12,90);c.lineTo(-12,90);c.fill()
+        ball(c,-1,-10,8,'#161615')
+        if((i+col)%3===1)ball(c,5,-17,4,'#161615')
+        if((i+col)%3===2)ball(c,-1,-12,8,colour)
+        ball(c,-5,-10,1.6,'#faf8ef')
+        if(i%2&&pulse>.3){
+          c.strokeStyle=colour;c.lineCap='round';c.lineWidth=4
+          c.beginPath();c.moveTo(-7,6);c.lineTo(-14,-9*pulse);c.stroke()
+        }
+        c.restore()
+      }
+    }
+    if(!active)return
     frame=requestAnimationFrame(stage)
   }
   function end(message){
@@ -269,7 +290,7 @@ if(beat){
   function tap(){
 
     if(!active){
-      active=true;hits=new Set();audience=2;startMusic();flash=miss=-Infinity
+      active=true;deadline=0;hits=new Set();audience=2;startMusic();flash=miss=-Infinity
       beat.className='live';mute.hidden=false;stopSong.hidden=false
       beat.setAttribute('aria-label','Tap when the note reaches the ring')
       cue.textContent='Tap on the ring'
@@ -277,13 +298,9 @@ if(beat){
       return
     }
     const t=clock()
-    const i=times.findIndex((at,k)=>!hits.has(k)&&Math.abs(at-t)<=115)
-    if(i<0){
-      miss=t
-      audience=Math.max(0,audience-1)
-      cue.textContent='Miss · '+audience+(audience===1?' listener':' listeners')
-      return
-    }
+    expire(t)
+    const i=times.findIndex((at,k)=>k>=deadline&&!hits.has(k)&&Math.abs(at-t)<=115)
+    if(i<0)return lose(t,'Off beat')
     hits.add(i);audience++;flash=t
     cue.textContent=audience+(audience===1?' listener':' listeners')
   }

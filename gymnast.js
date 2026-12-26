@@ -15,7 +15,7 @@ function ball(c,x,y,r,colour){
   c.fillStyle=colour;c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fill()
 }
 const logo=$('.logo'), run=$('#run'), jump=$('#jump'), tip=$('#tip')
-let runner, last, elapsed, items, next, takeoff, moveType, points, finished
+let burst,runner, last, elapsed, items, next, takeoff, moveType, points, finished
 const moves=['Tuck','Front flip','Split leap','Back flip']
 function athlete(c,x,floor,t,p,kind){
   const lift=Math.sin(p*Math.PI), stride=Math.sin(t*.018)
@@ -72,7 +72,7 @@ function startRun(){
   run.hidden=false
   $('header').classList.add('playing')
   jump.focus({preventScroll:true})
-  elapsed=0;points=0;items=[];next=0;takeoff=-2000;finished=false
+  burst=0;elapsed=0;points=0;items=[];next=0;takeoff=-2000;finished=false
   tip.textContent='Click or Space to jump'
   last=performance.now()
   cancelAnimationFrame(runner)
@@ -95,8 +95,24 @@ function race(now){
   if(elapsed>=next){
     const previous=items[items.length-1]
     const cross=Math.max(elapsed+lead,previous?previous.cross+980:0)
-    items.push({cross,travel:cross-elapsed,kind:Math.floor(Math.random()*4)})
-    const gap=1510-510*difficulty+Math.random()*(570-270*difficulty)
+    const shape=Math.floor(Math.random()*(points<3?4:8))
+    const kind=shape%4
+    const width=16+Math.random()*12+(shape>=4?12:0)
+    const height=shape===0?width:13+Math.random()*(13+7*difficulty)
+    // Alternate tight pairs and triples with irregular recovery gaps.
+    if(!burst&&points>=3&&Math.random()<.32+.38*difficulty)
+      burst=1+Number(points>=10&&Math.random()<.52)
+    let gap
+    if(burst>0){
+      burst--
+      gap=1170-190*difficulty+Math.random()*120
+      if(!burst)burst=-1
+    }else{
+      gap=1470-360*difficulty+Math.random()*680+(burst<0?420:0)
+      burst=0
+    }
+    const tolerance=310-135*difficulty-Math.max(0,height-17)*2.5-Math.max(0,width-24)
+    items.push({cross,travel:cross-elapsed,kind,shape,width,height,tolerance})
     next=elapsed+gap
   }
   c.fillStyle='#161615';c.fillRect(0,floor,w,2)
@@ -104,17 +120,25 @@ function race(now){
   for(const item of items){
     const u=item.x=x+(w+14-x)*(item.cross-elapsed)/item.travel
     c.fillStyle=['#304fff','#ff562f','#1ba66a','#aa8ff1'][item.kind]
-    if(item.kind===0)ball(c,u,floor-10,10,c.fillStyle)
-    if(item.kind===1)c.fillRect(u-10,floor-20,20,20)
-    if(item.kind===2){
-      c.beginPath();c.moveTo(u-14,floor);c.lineTo(u,floor-23);c.lineTo(u+14,floor);c.fill()
+    c.save()
+    c.translate(u,floor)
+    c.scale(item.width,item.height)
+    c.beginPath()
+    switch(item.shape){
+      case 0: c.arc(0,-.5,.5,0,Math.PI*2);break
+      case 1: c.rect(-.5,-1,1,1);break
+      case 2: c.moveTo(-.5,0);c.lineTo(.15,-1);c.lineTo(.5,0);break
+      case 3: c.ellipse(0,0,.5,1,0,Math.PI,2*Math.PI);break
+      case 4: c.rect(-.5,-.4,1,.4);c.rect(-.16,-.72,.66,.72);c.rect(.17,-1,.33,1);break
+      case 5: c.rect(-.5,-1,1,.24);c.rect(-.4,-.76,.18,.76);c.rect(.22,-.76,.18,.76);break
+      case 6: c.moveTo(-.5,0);c.lineTo(-.25,-1);c.lineTo(0,-.2);c.lineTo(.25,-.72);c.lineTo(.5,0);break
+      case 7: c.rect(-.5,-.5,1,.5);c.moveTo(.33,-.5);c.arc(0,-.5,.33,Math.PI,2*Math.PI);break
     }
-    if(item.kind===3){
-      c.beginPath();c.arc(u,floor,15,Math.PI,2*Math.PI);c.fill()
-    }
+    c.fill()
+    c.restore()
     if(!item.done&&u<=x){
       item.done=true
-      if(Math.abs(item.cross-takeoff-410)>300-140*difficulty){
+      if(Math.abs(item.cross-takeoff-410)>item.tolerance){
         finished=true
         tip.textContent='Score '+points+' · Click to retry'
       }else{
@@ -123,7 +147,7 @@ function race(now){
       }
     }
   }
-  items=items.filter(o=>o.x>-20)
+  items=items.filter(o=>o.x>-24)
   if(!document.documentElement.classList.contains('paused')&&elapsed<520&&takeoff<0)unfold(c,x,floor,elapsed)
   else athlete(c,x,floor,elapsed,p,moveType)
   if(!finished)runner=requestAnimationFrame(race)

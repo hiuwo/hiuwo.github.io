@@ -156,3 +156,4 @@ main:has(.jam)+footer{border:none;margin:0}
 #stopSong{position:absolute;left:0;top:2px;font-size:14px;font-weight:bold}
 #stopSong:hover{color:var(--blue)}
 @media(max-width:740px){#stopSong{font-size:12px}#cue{left:46%}}
+#beat{height:112px}
