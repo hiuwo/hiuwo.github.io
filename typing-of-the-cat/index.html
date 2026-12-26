@@ -20,16 +20,33 @@ footer{margin-top:22px;font-size:13px;color:#aaa3c7}footer button{color:#cdc3ec}
 dialog{width:min(92%,450px);border:1px solid #726290;border-radius:18px;background:#29253f;color:#fff4df;padding:24px;font-weight:500;line-height:1.55}dialog::backdrop{background:#100c21b8;backdrop-filter:blur(4px)}h2{margin:0;color:#ffd386}dialog button{margin-top:8px}strong{color:#ffdb97}#review{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font:16px monospace}#review span{padding:7px;background:#40385c;text-align:center;border-radius:7px}
 @media(max-width:690px){nav{align-items:stretch;flex-direction:column;margin:14px 0 10px}.tabs button{flex:1;padding:8px 2px}select{padding:7px}body{font-size:14px}.row{gap:4px;margin-bottom:10px}.key{width:9.1%;font-size:17px;border-radius:7px}.key small{font-size:15px}#bubble{left:63%;font-size:68px}.hud{font-size:14px;padding:10px}.line{font-size:12px;margin:13px 0 10px}.tools{gap:2px;white-space:nowrap}#cue{font-size:14px}footer{margin-top:15px}#stage{height:clamp(225px,33svh,315px)}}
 @media(max-height:720px){main{padding:10px 0}nav{margin:9px 0}#stage{height:216px}#bubble{font-size:62px}.key{height:49px}.line{margin:10px 0}.key small{font-size:14px}footer{margin-top:10px}}
+#picture{display:none;cursor:pointer}.illustrated #picture{display:block;width:1.15em;height:1.15em;border-left:2px dashed #dabb9c;padding-left:.1em}
+.illustrated #bubble{display:flex;align-items:center;justify-content:center;gap:.12em;padding:0 .18em;border-radius:.24em;left:60%;font-size:clamp(64px,9vh,94px)}
+#picture svg{display:block;width:100%;height:100%}.illustrated #cue{white-space:pre}
+.trace{stroke-dasharray:1;animation:trace 1.9s ease-in-out both}.drop{animation:drip 1.15s infinite}
+@keyframes trace{0%,10%{stroke-dashoffset:1}55%,100%{stroke-dashoffset:0}}
+@keyframes drip{0%{transform:translate(-14px,-8px);opacity:0}40%{opacity:1}100%{transform:translate(5px,6px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.trace,.drop{animation:none}}
+#story:not([hidden]){display:flex;align-items:center;justify-content:center;gap:12px;margin:16px auto 0;color:#ffdda3;font-size:16px;line-height:1.4;text-align:center}#story button{padding:5px 9px;white-space:nowrap;font-size:12px}
+#story:not([hidden])+.line{margin-top:7px}
+.preview{background:#fff4d8;display:flex;align-items:center;justify-content:space-evenly;color:#322148;font:bold 50px monospace;border-radius:12px}.preview svg{width:92px}
+#library{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:18px 0}#library button{padding:7px 0;font-size:14px;margin:0}
+textarea{display:block;width:100%;font:inherit;border-radius:8px;padding:8px;resize:vertical}
+dialog .line{margin:0 0 10px}
+@media(max-width:850px){.illustrated #bubble{left:65%;font-size:clamp(45px,10vw,75px)}}
+@media(max-width:690px){#story:not([hidden]){font-size:14px;gap:6px}.illustrated #bubble{left:65%;font-size:clamp(46px,14vw,69px);top:49%}.tabs button{font-size:13px}footer button{font-size:12px;padding:3px}footer{gap:2px}.line{gap:2px}}
+@media(max-width:360px){footer span{font-size:10px}#library{grid-template-columns:repeat(4,1fr)}}
+#another{color:#fff1c6;font-size:14px;margin:8px 0}#another button{margin:0 5px 0 0;padding:5px 8px}
 </style></head><body><main>
 <header><h1 aria-label="Typing of the Cat"><canvas id="logo" width="153" height="14"></canvas></h1>
 <div class="tools"><button id="sound" aria-label="Toggle sound"></button><button id="help" aria-label="How to play"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="9"/><path d="M7 7a3 3 0 1 1 5 2l-2 2v1m0 2v2"/></svg></button></div></header>
-<nav><div class="tabs"><button>Roots</button><button>Reverse</button><button>Characters</button></div><select id="deck" aria-label="Practice set"></select></nav>
+<nav><div class="tabs"><button>Stories</button><button>Roots</button><button>Reverse</button><button>Characters</button></div><select id="deck" aria-label="Practice set"></select></nav>
 <div id="stage"><canvas id="scene"></canvas>
 <div class="hud"><span><svg width="30" height="20" viewBox="0 0 15 10" shape-rendering="crispEdges"><path fill="#78e1dc" d="M0 2h1v1h1v1h2V3h1V2h2V1h5v1h2v2h1v3h-2v1H6V7H4V6H2v1H1v1H0Z"/><path fill="#348aa8" d="M6 7h7v1h-3v2H8V8H6Z"/><path fill="#25203e" d="M11 3h2v2h-2z"/></svg><label id="fish"></label></span><span><b>★</b><label id="streak"></label></span></div>
-<div id="bubble" lang="zh-HK"></div><div id="cue"></div></div>
-<div class="line"><div id="status" aria-live="polite"></div><div class="tools"><button id="labels">Hide roots</button><button id="hint">Hint</button></div></div>
+<div id="bubble" lang="zh-HK"><span id="glyph"></span><div id="picture"></div></div><div id="cue"></div></div>
+<div id="story" hidden><span id="storyText"></span><button id="edit">Edit cue</button></div><div class="line"><div id="status" aria-live="polite"></div><div class="tools"><button id="labels">Hide roots</button><button id="hint">Hint</button></div></div>
 <div id="board" lang="zh-HK"></div>
-<footer><button id="stats">Key progress ↗</button><span>倉頡 · by hiuwo</span><button id="restart">↻ Restart</button></footer>
+<footer><button id="book">Memory book</button><button id="stats">Key progress ↗</button><span>倉頡 · by hiuwo</span><button id="restart">↻ Restart</button></footer>
 <dialog id="modal"></dialog>
 </main><script>
 const $=id=>document.getElementById(id),scene=$('scene'),ctx=scene.getContext('2d'),logo=$('logo').getContext('2d')
@@ -67,9 +84,9 @@ const cat=[
 '...###############...']
 let W,H,X,Y,S,bg,joy=0,wrong=0
 function box(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.floor(x),Math.floor(y),w,h)}
-function landscape(){
+function landscape(){if(!scene.offsetWidth||!scene.offsetHeight)return
 W=scene.width=Math.round(scene.offsetWidth/2.6);H=scene.height=Math.round(scene.offsetHeight/2.6)
-X=Math.round(W*(W<240?.31:.4));Y=Math.round(H*.81);S=Math.max(1,Math.min(2,Math.floor(H/42)))
+X=Math.round(W*(W<240?.24:.34));Y=Math.round(H*.81);S=Math.max(1,Math.min(2,Math.floor(H/42)))
 let seed=23,rand=n=>Math.floor((seed=seed*16807%2147483647)/2147483647*n)
 let sky=ctx.createLinearGradient(0,0,0,Y)
 ;['#292556','#54428b','#a464af','#ef8298','#ffbf85'].forEach((c,i)=>sky.addColorStop(i/4,c));box(0,0,W,H,sky)
@@ -116,28 +133,126 @@ soundIcon();$('sound').onclick=()=>{data.sound=!data.sound;soundIcon();save();be
 for(let row of ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM']){
 let r=document.createElement('div');r.className='row';$('board').append(r)
 for(let k of row){let b=document.createElement('button');b.className='key';r.append(b);buttons[k]=b;b.disabled=!keys.includes(k);b.onclick=()=>press(k)}}
+// Original memory pictures. The lines in orange trace the key inside each drawing.
+const stories={
+A:['At dawn, the sun rises between the two slopes of A.','M12 75H88M34 58a16 16 0 1 1 32 0M50 32V25M29 39l-6-6M71 39l6-6','M19 82L50 13 81 82M30 58H70'],
+B:['B is a bent 月. Round the two stacked spaces on the right.','M21 84Q29 73 29 12H73V84H63M29 36H73M29 60H73','M29 85V12H52C86 12 86 47 52 47H29M52 47C90 47 90 85 52 85H29'],
+C:['Gold coins clink. Take a bite out of a coin to leave C.','M78 25L59 35 70 47 58 60 78 75M56 28A23 23 0 1 0 56 72','M78 25A36 36 0 1 0 78 75'],
+D:['Knock on a wooden Door. Its curved handle is a giant D.','M17 89V10H82V89ZM72 13V87M23 17V82M31 22H43M31 77H43','M32 28V71H44A22 22 0 0 0 44 28Z'],
+E:['Turn the three dots in 氵 into three jets from an E-shaped pipe.','M12 4V16M62 18q15 0 23 10M62 49q14 0 19 10M62 80q14 0 19 10','M62 18H19V80H62M19 49H62'],
+F:['Fire eats the bottom bar of E. Only F survives.','M46 88Q31 76 45 63Q43 73 55 73Q64 67 59 51Q90 73 71 88ZM19 87H37','M24 85V16H77M24 46H62'],
+G:['Dig into the Ground. The tunnel curls back into a G.','M5 19H95M14 19L9 9M17 19L25 8M42 46l-6 6M54 72l10-5M10 78l8 5','M73 40A30 30 0 1 0 77 71V57H55'],
+H:['Tie two bamboo stalks together with a crossbar. You’ve built H.','M17 29H32M17 65H32M68 29H83M68 65H83M25 35Q6 36 8 17M75 58Q97 51 92 37','M25 10V88M75 10V88M25 49H75'],
+I:['An Iron spear stands upright. Follow its shaft to see I.','M50 5L37 27H63ZM47 30H12L26 42H47M56 35L70 49','M50 28V87M38 87H62M38 28H62'],
+J:['十 is ten. Turn over the next playing card and you get a Jack.','M18 9H82V91H18ZM24 25H37M30 18V33M65 79H77M71 72V85','M39 30H66M56 30V59Q56 78 36 66'],
+K:['A King stands 大 with arms and legs spread. His right side makes K.','M32 23L21 7 34 12 41 5 49 13 59 7 52 23ZM12 48H34M34 49L12 84','M35 29V85M74 18L35 49 76 85'],
+L:['Extend the centre line of 中. Turn right at the bottom to make L.','M14 29H85V63H14Z','M49 10V85H83'],
+M:['一 is one Minus sign. Draw it under M for Minus.','M20 81H80','M17 65V18L50 52 83 18V65'],
+N:['Nock an arrow. The diagonal of N is a taut bowstring.','M22 14Q94 5 78 86M26 53L77 26M63 24L77 26 71 40','M22 86V14L78 86V14'],
+O:['A stick person 人 needs a head. Give them a round O.','M50 43V57L24 88M50 57L76 88M28 52H72','M50 10A16 16 0 1 0 50 42A16 16 0 1 0 50 10'],
+P:['Feel your heart’s Pulse. The beat spikes into a P.','M7 50H22L28 40 36 66 43 50H94M52 86Q-5 49 15 26Q32 9 50 30Q71 8 86 26Q99 49 52 86','M41 77V24H55A15 15 0 0 1 55 54H41'],
+Q:['Make a fist. Curl your fingers into O and stick out a thumb for Q.','M26 35V21Q32 8 39 21V35M39 23Q46 6 53 21V35M53 23Q61 10 66 23V35M66 28Q77 18 79 34V48','M51 25A29 29 0 1 0 51 83A29 29 0 1 0 51 25M58 60L84 86'],
+R:['Open your mouth 口 and Roar. The first sound is R.','M9 35H27V65H9ZM33 38L41 30M33 62L41 70','M51 81V18H64A16 16 0 0 1 64 50H51M62 50L85 81'],
+S:['尸 is a body. Imagine a Skeleton with an S-shaped spine.','M38 32Q18 6 50 6Q82 6 62 32ZM42 19H44M56 19H58M24 45H76M24 56H76M30 67H70','M68 39C30 25 22 54 50 59S74 93 31 84'],
+T:['廿 means Twenty. Join two Tens along the top.','M12 35H88M30 35V77H70V35','M12 20H48M30 20V77M52 20H88M70 20V77'],
+U:['山 has three peaks. Hide the middle peak to uncover U.','M50 13V78','M17 32V79H83V32'],
+V:['女 wears a dress with a deep V-neck.','M37 22A13 13 0 1 0 63 22A13 13 0 1 0 37 22M31 39L10 56M69 39L90 56M36 51L19 88H81L64 51','M31 39L50 65 69 39'],
+W:['Walk through the four plots of 田 in a zigzag W.','M10 12H90V88H10ZM50 12V88M10 50H90','M17 25L33 75 50 40 67 75 83 25'],
+Y:['Ask a fortune teller 卜 “Why?” Say it aloud. It sounds like Y.','M49 12V86M49 40L76 54M15 19Q15 8 26 8Q39 8 32 19L26 25M26 31V32','M24 19L49 54 79 19M49 54V86']
+}
+let teaching=false,lesson=[],cardKey,custom={}
+try{custom=JSON.parse(localStorage.catStories||'{}')}catch{}
+function art(k){
+let [,picture,letter]=stories[k]
+return '<svg viewBox="0 0 100 100" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="5" aria-hidden="true"><path d="'+picture+'" stroke="'+(k==='E'?'#208bb6':'#756191')+'"/><path class="trace" pathLength="1" d="'+letter+'" stroke="#d75527" stroke-width="8"/>'+(k==='E'?[29,60,90].map(y=>'<circle class="drop" fill="#208bb6" cx="85" cy="'+y+'" r="4"/>').join(''):'')+'</svg>'
+}
+function story(k){
+cardKey=k
+$('picture').innerHTML=art(k)
+$('storyText').textContent=custom[k]||stories[k][0]
+$('stage').classList.add('illustrated')
+$('story').hidden=false
+$('cue').textContent=root(k)+'  →  '+k+'   ·   Press '+k
+}
+function clearStory(){
+$('stage').classList.remove('illustrated');$('story').hidden=true;$('picture').innerHTML='';cardKey=null
+}
+function notebook(k){
+popup('<div class="line"><h2>Memory book</h2><button id="done">Done ×</button></div><div class="preview"><span>'+root(k)+'</span>'+art(k)+'<span>'+k+'</span></div><p id="original"></p><div id="another"><button id="useAlt">Try this cue</button><span id="altText"></span></div><label for="myNote">Your own cue · optional</label><textarea maxlength="100" id="myNote" placeholder="What does this remind you of?"></textarea><button class="primary" id="keep">Save cue</button> <button id="erase">Use original</button><div id="library"></div><small>These are invented memory aids. They don’t explain how the keys were originally assigned.</small>')
+$('original').textContent=stories[k][0];$('myNote').value=custom[k]||''
+$('altText').textContent=alternate[k];$('useAlt').onclick=()=>keep(alternate[k]);$('done').onclick=()=>modal.close()
+function keep(value){
+if(value)custom[k]=value;else delete custom[k]
+try{localStorage.catStories=JSON.stringify(custom)}catch{}
+if(cardKey===k)story(k)
+modal.close()}
+$('keep').onclick=()=>keep($('myNote').value.trim());$('erase').onclick=()=>keep('')
+for(let a of keys){let b=document.createElement('button');b.textContent=root(a)+' '+a;b.className=a===k?'primary':'';b.onclick=()=>notebook(a);$('library').append(b)}
+}
+$('book').onclick=()=>notebook(cardKey||right[index]||'E')
+$('edit').onclick=()=>notebook(cardKey)
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const alternate={
+A:'AM starts when the sun 日 comes up.',
+B:'B sounds like the first syllable of BB. Picture a BB sleeping on the moon 月.',
+C:'Hear the Clink of two gold coins 金.',
+D:'木 is a tree. Cut its trunk in half and the flat edge and curved bark make D.',
+E:'E sounds like 衣 (ji1). Imagine wringing a river of 水 out of one wet shirt.',
+F:'Say “Fire!” and picture the two arms of F going up in flames.',
+G:'土 is the Ground under your feet. Stamp a giant G into the mud.',
+H:'Build a bamboo Hut 竹. Its front posts and beam make H.',
+I:'I sounds like “eye”. Keep a sharp 戈 away from your eye!',
+J:'Count up to 十 in a suit of cards. Who follows ten? Jack.',
+K:'大 means big. Order a King-size bed and stretch out like 大.',
+L:'Draw a vertical Line through the centre of 中. L is for Line.',
+M:'One 一 in Roman numerals is I. Give it a thousand times the value and it becomes M.',
+N:'Imagine an archery contest. The bow 弓 is curved like a lowercase n.',
+O:'人 is a person. Picture One person alone on an island.',
+P:'A heart 心 goes pit-a-pat. Listen for the P.',
+Q:'Q sounds like “cue”. Picture your 手 holding a pool cue.',
+R:'口 is a mouth. Picture a Ring through your lip.',
+S:'A body 尸 lies Still. Whisper “shhh” to keep it that way.',
+T:'Two Tens make Twenty. All three words begin with T.',
+U:'Take the Underground through the mountain 山. The tunnel dips like a U.',
+V:'Venus is the Roman goddess behind the female symbol ♀. 女 goes with V.',
+W:'Water floods a rice field 田. Imagine a W reflected in the paddy.',
+Y:'A fortune teller 卜 offers two futures. Pick a branch of Y.'
+}
+$('picture').onclick=()=>{if(cardKey)$('picture').innerHTML=art(cardKey)}
+
 function layout(){
 for(let [k,b] of Object.entries(buttons)){
 b.className='key'+(mode===0&&show&&!pool.includes(k)?' dim':'')
-b.innerHTML=mode===1?(root(k)||'—'):(k+(show?'<small>'+(root(k)||'—')+'</small>':''))
+b.innerHTML=mode===1?(root(k)||'—'):(k+(show&&mode!==-1?'<small>'+(root(k)||'—')+'</small>':''))
 if(mode===1&&b.disabled)b.innerHTML=k
 }
-$('labels').hidden=mode===1;$('labels').textContent=show?'Hide roots':'Show roots'
+$('labels').hidden=mode===1||mode===-1;$('labels').textContent=show?'Hide roots':'Show roots'
 }
 function choose(m){
-mode=m;tabs.forEach((t,i)=>t.classList.toggle('active',i===m))
-deck.innerHTML=(m===2?levels:sets.map(([name,s])=>name+(s.length<6?'  ·  '+[...s].map(root).join(' '):''))).map(s=>'<option>'+s+'</option>').join('')
+mode=m;tabs.forEach((t,i)=>t.classList.toggle('active',i===m+1))
+deck.innerHTML=(m===2?levels:sets.map(([name,s])=>(m===-1&&s.length===24?"Random 5 of 24":name)+(s.length<6?'  ·  '+[...s].map(root).join(' '):''))).map(s=>'<option>'+s+'</option>').join('')
 reset()}
-tabs.forEach((b,i)=>b.onclick=()=>choose(i))
+tabs.forEach((b,i)=>b.onclick=()=>choose(i-1))
 function reset(){
 clearTimeout(timer);locked=false;score=chain=clean=0;bag=[];retry=[];review=new Set();item=null
 const i=deck.selectedIndex
 pool=mode===2?words.filter(w=>i===3||Math.min(w.length-3,2)===i):[...sets[i][1]]
+if(mode===-1){
+let intro=shuffle(pool.slice()).slice(0,5)
+if(first){intro.splice(intro.indexOf('E'),1);intro.unshift('E');first=false}
+let recall=shuffle(intro.slice())
+if(recall[0]===intro.at(-1))recall.push(recall.shift())
+if(intro.length===4)recall.push(...recall.slice(0,2))
+lesson=intro.concat(recall);lesson.cut=intro.length
+}
 next()}
 deck.onchange=reset;$('restart').onclick=reset
 function hud(){$('fish').textContent=score+' / 10';$('streak').textContent=chain+' streak'}
 function next(){
 locked=false;let previous=item
+clearStory();teaching=mode===-1&&score<lesson.cut
+if(mode===-1)item=lesson[score]
+else 
 if(retry.length&&retry[0].due<=score&&retry[0].v!==previous)item=retry.shift().v
 else{
 if(!bag.length)bag=pool.slice()
@@ -146,14 +261,18 @@ if(first){n=bag.indexOf("E");first=false}
 if(bag[n]===previous&&bag.length>1)n=(n+1)%bag.length
 item=bag.splice(n,1)[0]}
 index=0;assisted=false;right=mode===2?item.slice(1):item
-$('bubble').textContent=mode===0?root(item):item[0];layout();hud();cue()
+$('glyph').textContent=mode<=0?root(item):item[0];layout();hud();cue()
+if(mode===-1){
+if(teaching)story(item)
+$('status').textContent=teaching?'Follow the picture. Type its letter.':'Which letter did you picture?'
+return}
 $('status').textContent=mode===0?'Type the matching English key.':mode===1?'Tap the matching root.':'Type the roots in order.'}
-function cue(){$('cue').textContent=mode===2?[...right].map((k,i)=>i<index?root(k)+' '+k:show?root(k)+' _':'＿').join('  ·  '):mode?'Choose a root  ·  選字根':'Catch a fish  ·  倉頡'}
+function cue(){$('cue').textContent=mode===-1?(teaching?'Picture it':'From memory  ·  '+(score-lesson.cut+1)+' / '+(10-lesson.cut)):mode===2?[...right].map((k,i)=>i<index?root(k)+' '+k:show?root(k)+' _':'＿').join('  ·  '):mode?'Choose a root  ·  選字根':'Catch a fish  ·  倉頡'}
 $('labels').onclick=()=>{show=!show;layout();cue()}
 function reveal(k){
 if(locked)return
 assisted=true;chain=0;hud();review.add(item)
-let a=right[index];buttons[a].classList.add('hint')
+let a=right[index];story(a);buttons[a].classList.add('hint')
 $('status').textContent=(k?k+' '+root(k)+'  ·  ':'')+root(a)+' = '+a+(mode===1?'  ·  Tap '+root(a):'  ·  Press '+a)
 if(k){wrong=performance.now()+260;beep(147);buttons[k].classList.add('bad');setTimeout(()=>buttons[k].classList.remove('bad'),290)}
 }
@@ -162,27 +281,29 @@ function press(k){
 if(locked||modal.open||!buttons[k])return
 let a=right[index],counter=data.counts[a]??=[0,0]
 if(k!==a){counter[1]++;reveal(k);save();return}
-if(!assisted)counter[0]++
+if(!assisted&&!teaching)counter[0]++
 buttons[k].classList.remove('hint');buttons[k].classList.add('hit');beep(490+index*98+chain*20)
 $('status').textContent=root(k)+' = '+k+'  ✓'
 index++;cue();save()
+if(mode===-1)$('cue').textContent=root(k)+'  =  '+k+'  ✓'
+if(mode===2&&index<right.length)clearStory()
 if(index<right.length){setTimeout(()=>buttons[k].classList.remove('hit'),140);return}
 locked=true;score++;joy=performance.now()+420
-if(!assisted){clean++;chain++;data.best=Math.max(data.best,chain)}else if(score<10)retry.push({v:item,due:Math.min(9,score+2)})
+if(!assisted&&!teaching){clean++;chain++;data.best=Math.max(data.best,chain)}else if(mode!==-1&&score<10)retry.push({v:item,due:Math.min(9,score+2)})
 hud();save()
 timer=setTimeout(()=>{if(score===10)finish();else next()},mode===2?680:430)}
 function popup(html){modal.innerHTML=html;if(!modal.open)modal.showModal()}
 const closeBtn='<button class="primary" onclick="modal.close()">Back to game</button>'
 function finish(){
 beep(990)
-popup('<h2>10 fish caught!</h2><p>'+clean+' of 10 without hints or mistakes · Best streak '+data.best+'</p>'+(review.size?'<strong>Try these again</strong><p>'+[...review].map(v=>mode===2?v[0]+' '+v.slice(1):root(v)+' '+v).join('　')+'</p>':'<p>Perfect round! '+(show&&mode!==1?'Try hiding the roots next.':'The cat is well fed.')+'</p>')+'<button class="primary" id="again">Play again</button> '+(deck.selectedIndex+1<deck.length?'<button id="advance">Next set →</button>':''))
+popup('<h2>10 fish caught!</h2><p>'+clean+' of '+(mode===-1?(10-lesson.cut)+' from memory':'10 without hints or mistakes')+' · Best streak '+data.best+'</p>'+(review.size?'<strong>Try these again</strong><p>'+[...review].map(v=>mode===2?v[0]+' '+v.slice(1):root(v)+' '+v).join('　')+'</p>':'<p>Perfect round! '+(mode===-1?'Try Roots with the labels hidden.':show&&mode!==1?'Try hiding the roots next.':'The cat is well fed.')+'</p>')+'<button class="primary" id="again">Play again</button> '+(deck.selectedIndex+1<deck.length?'<button id="advance">Next set →</button>':''))
 $('again').onclick=()=>{modal.close();reset()}
 if($('advance'))$('advance').onclick=()=>{modal.close();deck.selectedIndex++;reset()}}
 modal.oncancel=()=>{if(score===10)reset()}
-$('help').onclick=()=>popup('<h2>Feed the rooftop cat</h2><p>Catch 10 fish per round. Each correct answer earns a fish. A mistake or hint breaks your streak and highlights the answer. Try it again to continue.</p><p><strong>Roots</strong> · See 水 and press E. Start with five keys, then hide the root labels.</p><p><strong>Reverse</strong> · See E and tap 水. On a physical keyboard you can also press the key at its position.</p><p><strong>Characters</strong> · For 明, type 日 A then 月 B. Hide roots to practise unaided.</p><p>Use English QWERTY or tap the screen. These drills cover 24 basic roots. X (難) and Z are special keys. Character codes follow Cangjie 5.</p>'+closeBtn)
+$('help').onclick=()=>popup('<h2>Feed the rooftop cat</h2><p>Catch 10 fish per round. Each correct answer earns a fish. A mistake or hint breaks your streak and highlights the answer. Try it again to continue.</p><p><strong>Stories</strong> · Trace the letter with your eyes and type it. The pictures disappear on the second pass. Only recall counts towards your streak. Edit any cue in the memory book.</p><p><strong>Roots</strong> · See 水 and press E. Start with five keys, then hide the root labels.</p><p><strong>Reverse</strong> · See E and tap 水. On a physical keyboard you can also press the key at its position.</p><p><strong>Characters</strong> · For 明, type 日 A then 月 B. Hide roots to practise unaided.</p><p>Use English QWERTY or tap the screen. These drills cover 24 basic roots. X (難) and Z are special keys. Character codes follow Cangjie 5.</p>'+closeBtn)
 $('stats').onclick=()=>popup('<h2>Key progress</h2><p>Correct before help / wrong presses across all modes. Saved on this device.</p><div id="review">'+[...keys].map(k=>'<span>'+k+' '+root(k)+'<br>'+(data.counts[k]||[0,0]).join('/')+'</span>').join('')+'</div><p>Best streak · '+data.best+'</p>'+closeBtn)
 document.addEventListener('keydown',e=>{
 if(e.ctrlKey||e.metaKey||e.altKey||modal.open||e.repeat||e.isComposing)return
 if(/^Key[A-Z]$/.test(e.code)){e.preventDefault();press(e.code[3])}})
-choose(0)
+choose(-1)
 </script></body></html>
