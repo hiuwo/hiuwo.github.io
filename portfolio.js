@@ -230,11 +230,13 @@ if(beat){
   function stage(now){
     const {w,h,c}=surface(canvas),t=active?clock():0
     if(active)expire(t)
-    // Each listener moves the crowd's leading edge left, regardless of depth.
+    // Fill one column front to back before opening the next column to its left.
     // At a perfect score its footprint runs from 20% to 100% of the stage.
     const size=.82,right=w-10,span=w*.8-20
-    const step=span/(times.length+1)
-    const rows=step>6.4?2:3
+    const capacity=times.length+2
+    const rows=span>19.5*(Math.ceil(capacity/3)-1)?2:3
+    const columns=Math.ceil(capacity/rows)
+    const step=span/(columns-1)
     const start=Math.min(singer.clientWidth+18,w*.2-18),stop=w
     const y=h-16
     const pulse=active&&!paused?grid.reduce((p,at,i)=>i%2?p:Math.max(p,1-Math.abs(t-at)/145),0):0
@@ -261,7 +263,7 @@ if(beat){
       for(let i=audience-1;i>=0;i--){
         if(i%rows!==row)continue
         const col=Math.floor(i/rows)
-        const x=right-i*step
+        const x=right-col*step
         const arrival=active&&!paused&&i===audience-1?Math.max(0,1-(t-flash)/340):0
         const top=h-size*(21+row*(rows===2?28:19)+4*((i+Math.floor(col/2))%3)+pulse*(i%2?5:3))+arrival*28
         c.save()
