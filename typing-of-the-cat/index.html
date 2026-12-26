@@ -72,10 +72,55 @@ dialog .line{margin:0 0 10px}
 @media(max-width:350px){#stage.illustrated #bubble{width:72%;left:62%}#stage #story:not([hidden]){font-size:12px}}
 @media(min-width:691px){#stage{min-height:290px}}
 @media(min-width:401px) and (max-width:690px){#stage,#stage.illustrated{min-height:280px}}
+.sample{display:inline-grid;position:relative;line-height:1.12;color:#392744;font-family:"Noto Sans CJK HK","PingFang HK","Microsoft JhengHei",sans-serif}
+#stage.parts #glyph{display:flex;align-items:center;justify-content:center}
+.sample:after{content:attr(data-char);position:absolute;inset:0;color:#c84120;clip-path:var(--area)}
+[data-place=left]{--area:inset(0 61% 0 0)}
+[data-place=right]{--area:inset(0 0 0 66%)}
+[data-place=top]{--area:inset(0 0 59% 0)}
+[data-place=bottom]{--area:inset(72% 0 0 0)}
+[data-place=tip]{--area:inset(0 0 76% 0)}
+[data-place=bar]{--area:inset(0 0 78% 0)}
+[data-place=line]{--area:inset(0 41% 0 42%)}
+[data-char=引]{--area:inset(0 0 0 64%)}
+[data-place=frame]{--area:polygon(0 0,100% 0,100% 100%,0 100%,0 0,21% 20%,21% 81%,79% 81%,79% 20%,21% 20%)}
+[data-place=hood],[data-place=gate]{--area:polygon(0 0,100% 0,100% 100%,80% 100%,80% 24%,20% 24%,20% 100%,0 100%)}
+[data-place=gate]{--area:polygon(0 0,100% 0,100% 100%,80% 100%,80% 47%,20% 47%,20% 100%,0 100%)}
+[data-place=corner]{--area:polygon(0 0,100% 0,100% 30%,27% 30%,27% 100%,0 100%)}
+[data-place=wrap]{--area:polygon(0 0,100% 0,100% 86%,77% 86%,77% 32%,24% 32%,0 54%)}
+[data-place=basin]{--area:polygon(0 0,21% 0,21% 77%,80% 77%,80% 0,100% 0,100% 100%,0 100%)}
+[data-char=兇]{--area:polygon(0 0,21% 0,21% 42%,80% 42%,80% 0,100% 0,100% 56%,0 56%)}
+[data-place=road]{--area:polygon(0 0,28% 0,28% 76%,100% 85%,100% 100%,0 100%)}
+[data-char=友],[data-char=支]{--area:inset(43% 0 0 24%)}
+[data-char=支][data-place=top]{--area:inset(0 0 58% 0)}
+[data-char=少]{--area:inset(0 0 40% 0)}
+[data-char=古]{--area:inset(0 0 53% 0)}
+[data-char=京],[data-char=市]{--area:inset(0 0 73% 0)}
+[data-char=分],[data-char=公]{--area:inset(0 0 49% 0)}
+[data-char=算],[data-char=笑],[data-char=答],[data-char=花],[data-char=苗],[data-char=采],[data-char=受],[data-char=字],[data-char=安]{--area:inset(0 0 66% 0)}
+#stage.parts #picture{display:none}
+#stage.parts.illustrated #picture{display:grid;place-items:center;cursor:default}
+.morph{font-size:.48em;color:#b23c1b;white-space:nowrap;animation:popin .55s ease-out}
+@keyframes popin{from{opacity:0;transform:translateX(-25px)}}
+#stage.parts #cue{white-space:pre}
+@media(max-width:930px){nav{flex-direction:column;align-items:stretch}.tabs button{flex:auto}}
+@media(max-width:560px){.tabs{display:grid;grid-template-columns:repeat(3,1fr)}.tabs button{font-size:13px;padding:5px 2px}.tools button{white-space:nowrap}.line{font-size:12px}.line .tools{gap:0}.line button{padding:5px 4px}}
+:is([data-char=河],[data-char=海],[data-char=休],[data-char=你],[data-char=快],[data-char=怕]){--area:inset(0 69% 0 0)}
+:is([data-char=打],[data-char=拍],[data-char=晴],[data-char=時],[data-char=唱],[data-char=味],[data-char=眼],[data-char=睛],[data-char=院],[data-char=陽]){--area:inset(0 65% 0 0)}
+:is([data-char=銀],[data-char=銅],[data-char=飯],[data-char=飽],[data-char=粉],[data-char=粒],[data-char=秋],[data-char=科],[data-char=貼],[data-char=販],[data-char=跑],[data-char=跳]){--area:inset(0 55% 0 0)}
+:is([data-char=姐],[data-char=妹],[data-char=村],[data-char=杯]){--area:inset(0 58% 0 0)}
+[data-char=中]{--area:inset(0 45% 0 45%)}
+[data-char=支][data-place=bottom]{--area:inset(41% 0 0 0)}
+[data-char=白]{--area:inset(0 32% 76% 27%)}
+[data-char=包]{--area:polygon(0 0,100% 0,100% 74%,68% 74%,68% 30%,24% 30%,0 53%)}
+#stage.parts:not(.illustrated) #bubble{min-width:1.5em}
+#stage .sample{animation:popin .32s ease-out}
+@media(max-width:560px){#stage.parts #cue{font-size:14px}.line #status{line-height:1.25}.line:has(#edit:not([hidden])) .tools button{font-size:11px}}
+@media(prefers-reduced-motion:reduce){#stage .sample,.morph{animation:none}}
 </style></head><body><main>
 <header><h1 aria-label="Typing of the Cat"><canvas id="logo" width="153" height="14"></canvas></h1>
 <div class="tools"><button id="sound" aria-label="Toggle sound"></button><button id="help" aria-label="How to play"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="9"/><path d="M7 7a3 3 0 1 1 5 2l-2 2v1m0 2v2"/></svg></button></div></header>
-<nav><div class="tabs"><button>Stories</button><button>Roots</button><button>Reverse</button><button>Characters</button><button>Fish Rush</button></div><select id="deck" aria-label="Practice set"></select></nav>
+<nav><div class="tabs"><button>Stories</button><button>Word parts</button><button>Roots</button><button>Reverse</button><button>Characters</button><button>Fish Rush</button></div><select id="deck" aria-label="Practice set"></select></nav>
 <aside id="tip"><div>Try the <button id="tour">Memory Book</button> or read each cue as you play.</div><button id="dismiss" aria-label="Dismiss tip">×</button></aside>
 <div id="stage"><div id="clock" hidden></div><div id="catch" hidden></div><canvas id="scene"></canvas>
 <div class="hud"><span><svg width="30" height="20" viewBox="0 0 15 10" shape-rendering="crispEdges"><path fill="#78e1dc" d="M0 2h1v1h1v1h2V3h1V2h2V1h5v1h2v2h1v3h-2v1H6V7H4V6H2v1H1v1H0Z"/><path fill="#348aa8" d="M6 7h7v1h-3v2H8V8H6Z"/><path fill="#25203e" d="M11 3h2v2h-2z"/></svg><label id="fish"></label></span><span><b>★</b><label id="streak"></label></span></div>
@@ -159,7 +204,7 @@ const abc="ABCDEFGHIJKLMNOPQRSTUVWXY",roots="日月金木水火土竹戈十大�
 // Character codes checked against https://github.com/rime/rime-cangjie/blob/master/cangjie5.base.dict.yaml (五倉世紀)
 const sets=[['A – E','ABCDE'],['F – J','FGHIJ'],['K – O','KLMNO'],['P – T','PQRST'],['U – Y','UVWY'],['All 24 roots',keys]],levels=['2 keys','3 keys','4 – 5 keys','All characters']
 const deck=$('deck'),modal=$('modal'),tabs=[...document.querySelectorAll('.tabs button')],buttons={}
-let first=true;let data={counts:{},best:0,sound:true},audio,mode=0,pool,bag,retry,item,index,right,score,clean,chain,assisted,show=true,review,locked=false,timer
+let first=true;let data={counts:{},best:0,sound:true},audio,mode=0,pool,bag,retry,item,index,right,score,clean,chain,assisted,peeked,show=false,review,locked=false,timer
 try{Object.assign(data,JSON.parse(localStorage.typingCat1))}catch{}
 function save(){try{localStorage.typingCat1=JSON.stringify(data)}catch{}}
 function soundIcon(){$('sound').innerHTML='<svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2" fill="none"><path d="M2 7h3l5-4v14l-5-4H2Z M13 7'+(data.sound?'q3 3 0 6M16 4q6 6 0 12':'l6 6m0-6-6 6')+'"/></svg>';$('sound').ariaPressed=data.sound}
@@ -224,10 +269,11 @@ try{localStorage.catStories=JSON.stringify(custom)}catch{}
 if(cardKey===k)story(k)
 modal.close()}
 $('keep').onclick=()=>keep($('myNote').value.trim());$('erase').onclick=()=>keep('')
+let link=document.createElement('button');link.textContent='Word parts →';link.onclick=()=>partBook(0);$('library').before(link);modal.scrollTop=0
 for(let a of keys){let b=document.createElement('button');b.textContent=root(a)+' '+a;b.className=a===k?'primary':'';b.onclick=()=>notebook(a);$('library').append(b)}
 }
-$('book').onclick=()=>{hideTip();if(mode===3&&!locked&&!assisted)reveal();if(!ended)notebook(cardKey||right[index]||'E')}
-$('edit').onclick=()=>notebook(cardKey)
+$('book').onclick=()=>{hideTip();if(mode===3&&!locked&&!assisted)reveal();if(!teaching&&!locked)peeked=true;if(!ended)openCard(cardKey||right[index]||'E')}
+$('edit').onclick=()=>openCard(cardKey)
 function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const alternate={
 A:'AM starts when the sun 日 comes up.',
@@ -255,7 +301,7 @@ V:'Venus is the Roman goddess behind the female symbol ♀. 女 goes with V.',
 W:'Water floods a rice field 田. Imagine a W reflected in the paddy.',
 Y:'A fortune teller 卜 offers two futures. Pick a branch of Y.'
 }
-$('picture').onclick=()=>{if(cardKey)$('picture').innerHTML=art(cardKey)}
+$('picture').onclick=()=>{if(cardKey&&mode!==4)$('picture').innerHTML=art(cardKey)}
 
 let points=0,started=false,ended=false,remaining=60000,lastTick=0
 function hideTip(){
@@ -291,24 +337,115 @@ remaining=Math.max(0,remaining-delta);paintTime()
 if(!remaining)endRush()
 },50)
 
+// The code belongs to this component in the two examples, not necessarily in isolation.
+// Each card supplies the component, keys, two examples, location, picture cue and a second hook.
+const groups=['Body doubles','Roofs & hats','Outside the box','Small disguises','Hidden lines','Familiar faces','Two-key creatures','Secret recipes','City life']
+const cards=[
+['氵','E','河海','left','Freeze three flying drops 氵. Thaw them and a whole river of 水 pours out.','Three leaks in the E-shaped pipe. Catch the 水 before the cat gets wet.'],
+['亻','O','休你','left','A 人 turns sideways to squeeze onto the MTR. One leg disappears behind the other.','Give 亻 a round O for a head. There’s your little 人.'],
+['扌','Q','打拍','left','A 手 grabs the edge of the character. Only three fingers stick out.','扌 grips a pool cue. Whose hand 手 takes the shot?'],
+['忄','P','快怕','left','A scared 心 stands on end. The two dots are beads of cold sweat.','Pinch a heart 心 between two books. Its pulse still beats in the middle.'],
+['灬','F','照煮','bottom','A cat sits on a campfire 火. Four hot embers shoot out underneath!','Four tiny feet running from the flames of 火.'],
+['艹','T','花苗','top','Two blades of grass grow through a fence. Join their feet to grow 廿.','A gardener plants Twenty seeds. Only two stems poke through 廿.'],
+['宀','J','安字','top','A tent roof hides a 十. The dot is the tip of its pole poking through.','Drive a 十-shaped tent peg through the roof. Now it won’t blow away.'],
+['⺮','H','笑答','top','Two bamboo stalks bow down to fit on the roof. Their leaves tickle the cat.','The two little hats are the tops of a bamboo ladder 竹.'],
+['爫','B','采受','top','Four claws steal the moon 月. The thief leaves these scratches on top.','A cat swipes at 月. Count the four claw marks.'],
+['亠','Y','京市','top','Fold the fortune teller’s 卜 into a tiny hat. The dot is its pompom.','Why wear a hat indoors? Only the fortune teller 卜 knows.'],
+['囗','W','困回','frame','The farmer takes every fence out of 田 except the outer wall.','A field 田 wraps around the whole character. Keep the crops inside.'],
+['冂','B','同周','hood','The moon 月 loses both shelves and becomes an empty cupboard.','Pull the middle bars out of 月 to make a moon gate.'],
+['勹','P','包句','wrap','A heart 心 curls up round a precious parcel. Give it a hug.','A curved arm protects what’s dear to your 心.'],
+['广','I','床店','corner','A spear 戈 props up a shop awning. Its point sticks out above the roof.','An iron 戈 leans against the shop. The dot is its shiny tip.'],
+['疒','K','病痛','corner','A very 大 sneeze! Two droplets fly out of the sickroom on the left.','The King 大 is ill. Spot his two pills outside the door.'],
+['八','C','分公','top','Crack open a gold coin 金. The two halves roll apart.','The treasure chest bursts. Two gold 金 bars tumble down opposite slopes.'],
+['又','E','友支','bottom','Two streams cross and splash. That little knot of water is 水.','The tide comes in 又 and 又. Each wave brings more 水.'],
+['小','F','尖少','top','A tiny 火 with two sparks jumping off the wick.','A small 小 fire is still 火. Don’t let the cat touch it.'],
+['士','G','吉志','top','A soldier 士 in a huge hat stands on a tiny patch of 土.','Swap the long and short bars. The soldier 士 turns into earth 土.'],
+['凵','U','凶兇','basin','An earthquake shakes the middle peak out of 山. A valley remains.','Scoop the middle out of 山 to make a U-shaped bowl.'],
+['丿','H','白千','tip','One bamboo leaf falls from 竹. It slides down to the left.','Break a sliver off the bamboo ladder 竹. Watch it lean.'],
+['丨','L','中引','line','Pull the flag off 中. Keep the long vertical flagpole.','Only the centre line survives when 中 goes through a shredder.'],
+['一','M','百石','bar','A stone skips once across the water and leaves one perfect line 一.','One minus sign. One stroke. 一.'],
+['十','J','古支','top','A church steeple pokes out above a roof. Count 十 bells.','Cross two sticks to mark treasure buried 十 steps away.'],
+['弓','N','張強','left','A spring coils up on the left. Pull it tight like a bow 弓.','A bent noodle on the left is a very floppy bow 弓.'],
+['日','A','晴時','left','A little sun 日 gets squashed against the left window.','The sun 日 clocks in on the left, even on a rainy morning.'],
+['木','D','村杯','left','A tree 木 leans away from its neighbour. Its right branch gets clipped.','A wooden door slams on the last branch of 木.'],
+['女','V','姐妹','left','女 folds one arm in to make room for her sister.','Spot the V in the crossed legs of 女.'],
+['口','R','唱味','left','A little karaoke mouth 口 sings into the rest of the character.','Little 口 takes one bite. Big 囗 swallows the whole character.'],
+['金','C','銀銅','left','A gold bar 金 gets hammered thin to fit on the left.','Listen for a clink. The metal 金 is hiding on the left.'],
+['門','AN','問閃','gate','A sun 日 and a bent bow 弓 are the two doors. Push them apart.','An archer hangs a bow 弓 beside the sun 日 at the gate.'],
+['目','BU','眼睛','left','The moon 月 falls behind a mountain 山. One giant eye watches it set.','Two eyelids trap a moon 月 above a mountain 山.'],
+['刂','LN','到剛','right','A straight pole from 中 and a bent bow 弓 become a pair of blades.','The first knife is straight 中. The other hooks back like 弓.'],
+['阝','NL','院陽','left','Hang a curly bow 弓 on the centre pole of 中. Bow first, pole second.','A bow 弓 tied to a lamppost 中 guards the left side of the street.'],
+['犭','KH','狗猛','left','A 大 dog tears through bamboo 竹. Its tail is the last thing you see.','A King-sized 大 hound bites a stick of 竹.'],
+['言','YR','話語','left','A fortune teller 卜 opens a mouth 口. Out comes a prophecy!','Ask why 卜. The mouth 口 on the left answers.'],
+['糹','VF','紅細','left','A woman 女 spins a thread so fast that sparks 火 fly off it.','A dress 女 catches fire 火. Pull the loose thread!'],
+['米','FD','粉粒','left','Light a fire 火 under a wooden pot 木. Dinner is rice.','The sparks 火 land on a tree 木 and turn into grains of rice.'],
+['禾','HD','秋科','left','A bamboo leaf 竹 lands on a tree 木. Suddenly it grows grain.','Brush the top of 木 with a bamboo 竹 brush. Leaf first, tree second.'],
+['礻','IF','神社','left','At the shrine, strike a spear 戈 against a stone to light a fire 火.','An iron spear 戈 spits sparks 火 beside the altar.'],
+['足','RM','跑跳','left','A hungry mouth 口 stands on one 一 flat shoe. Now it can run.','A mouth 口 on a skateboard 一 races down the street.'],
+['飠','OI','飯飽','left','A person 人 spears 戈 a dumpling. Now it’s lunchtime.','One hungry 人 uses a spear 戈 as a giant chopstick.'],
+['貝','BC','貼販','left','Open a shell under the moon 月 and find a gold coin 金.','Moonlight 月 makes the shell shine like gold 金.'],
+['辶','Y','近送','road','The fortune teller 卜 takes a walk. A winding road unrolls underfoot.','Why does this road bend? Follow the fortune teller 卜.'],
+['尸','S','屋居','corner','A sleepy skeleton 尸 curls around a room and becomes the roof.','The skeleton 尸 shelters the whole house under its bent back.']
+].map(([part,code,pair,where,line,alt],id)=>({part,code,pair,where,line,alt,id}))
+const rootsFor=c=>[...c].map(root).join('')
+const partLabel=c=>c.part+' → '+rootsFor(c.code)+' · '+c.code
+const guided=()=>mode===-1||mode===4
+function partImage(c,second){
+let char=c.pair[second?1:0]
+return '<span class="sample" data-place="'+c.where+'" data-char="'+char+'">'+char+'</span>'
+}
+function partCue(){
+let c=cards[item]
+let line=[...right].map((k,i)=>i<index||teaching||assisted?root(k)+' '+k:show?root(k)+' _':'＿').join('  ·  ')
+$('cue').textContent=(teaching||assisted||show||index===right.length?c.part+'  →  ':'')+line
+}
+function partStory(){
+let c=cards[item]
+cardKey='part'+item
+$('picture').innerHTML='<span class="morph">'+rootsFor(c.code)+'</span>'
+$('storyText').textContent=custom[cardKey]||c.line
+$('storyText').classList.toggle('long',$('storyText').textContent.length>72)
+$('stage').classList.add('illustrated')
+$('story').hidden=false;$('edit').hidden=false;partCue()
+}
+function partBook(id){
+let c=cards[id],key='part'+id
+popup('<div class="line"><h2>Word parts</h2><button id="done">Done ×</button></div><div class="preview">'+partImage(c,false)+' '+partImage(c,true)+'</div><h3>'+partLabel(c)+'</h3><p id="original"></p><div id="another"><button id="useAlt">Use this cue</button><span id="altText"></span></div><label for="myNote">Your own cue</label><textarea maxlength="100" id="myNote"></textarea><button class="primary" id="keep">Save cue</button> <button id="erase">Use original</button> <button id="seeRoots">Root stories</button><div id="library"></div><small>Codes apply to the part in these examples. A character on its own can have a different code.</small>')
+$('original').textContent=c.line;$('altText').textContent=c.alt;$('myNote').value=custom[key]||''
+$('done').onclick=()=>modal.close()
+$('seeRoots').onclick=()=>notebook(c.code[0])
+function keep(v){
+if(v)custom[key]=v;else delete custom[key]
+try{localStorage.catStories=JSON.stringify(custom)}catch{}
+if(mode===4&&cardKey===key)partStory()
+modal.close()}
+$('keep').onclick=()=>keep($('myNote').value.trim());$('erase').onclick=()=>keep('');$('useAlt').onclick=()=>keep(c.alt)
+cards.forEach(a=>{let b=document.createElement('button');b.textContent=a.part;b.className=a===c?'primary':'';b.onclick=()=>partBook(a.id);$('library').append(b)})
+modal.scrollTop=0
+}
+function openCard(k){
+if(mode===4)partBook(item)
+else notebook(k)
+}
+
 function layout(){
 for(let [k,b] of Object.entries(buttons)){
 b.className='key'+(mode===0&&show&&!pool.includes(k)?' dim':'')
-b.innerHTML=mode===1?(root(k)||'—'):(k+(show&&mode!==-1&&mode!==3?'<small>'+(root(k)||'—')+'</small>':''))
+b.innerHTML=mode===1?(root(k)||'—'):(k+(show?'<small>'+(root(k)||'—')+'</small>':''))
 if(mode===1&&b.disabled)b.innerHTML=k
 }
-$('labels').hidden=mode===1||mode===-1||mode===3;$('labels').textContent=show?'Hide roots':'Show roots'
+$('labels').hidden=mode===1;$('labels').ariaPressed=show;$('labels').textContent=show?'Hide roots':'Show roots'
 }
 function choose(m){
-mode=m; if(mode!==-1)hideTip();tabs.forEach((t,i)=>t.classList.toggle('active',i===m+1))
-deck.innerHTML=(m===2?levels:sets.map(([name,s])=>(m===-1&&s.length===24?"Random 5 of 24":name)+(s.length<6?'  ·  '+[...s].map(root).join(' '):''))).map(s=>'<option>'+s+'</option>').join('')
+mode=m;show=false;$('stage').classList.toggle('parts',mode===4); if(mode!==-1)hideTip();tabs.forEach((t,i)=>t.classList.toggle('active',[-1,4,0,1,2,3][i]===m))
+deck.innerHTML=(m===4?groups.map((v,i)=>(i+1)+' · '+v):m===2?levels:sets.map(([name,s])=>(m===-1&&s.length===24?"Random 5 of 24":name))).map(s=>'<option>'+s+'</option>').join('')
 reset()}
-tabs.forEach((b,i)=>b.onclick=()=>choose(i-1))
+tabs.forEach((b,i)=>b.onclick=()=>choose([-1,4,0,1,2,3][i]))
 function reset(){
 clearTimeout(timer);resetRush();locked=false;score=chain=clean=0;bag=[];retry=[];review=new Set();item=null
 const i=deck.selectedIndex
-pool=mode===2?words.filter(w=>i===3||Math.min(w.length-3,2)===i):[...sets[i][1]]
-if(mode===-1){
+pool=mode===4?cards.slice(i*5,i*5+5).map(c=>c.id):mode===2?words.filter(w=>i===3||Math.min(w.length-3,2)===i):[...sets[i][1]]
+if(guided()){
 let intro=shuffle(pool.slice()).slice(0,5)
 if(first){intro.splice(intro.indexOf('E'),1);intro.unshift('E');first=false}
 let recall=shuffle(intro.slice())
@@ -321,8 +458,8 @@ deck.onchange=reset;$('restart').onclick=reset
 function hud(){$('fish').textContent=mode===3?String(points):score+' / 10';$('streak').textContent=chain+' streak'}
 function next(){
 locked=false;let previous=item
-clearStory();teaching=mode===-1&&score<lesson.cut
-if(mode===-1)item=lesson[score]
+if(guided()&&score===lesson.cut)show=false;clearStory();teaching=guided()&&score<lesson.cut
+if(guided())item=lesson[score]
 else 
 if(retry.length&&retry[0].due<=score&&retry[0].v!==previous)item=retry.shift().v
 else{
@@ -331,18 +468,24 @@ let n=Math.floor(Math.random()*bag.length)
 if(first){n=bag.indexOf("E");first=false}
 if(bag[n]===previous&&bag.length>1)n=(n+1)%bag.length
 item=bag.splice(n,1)[0]}
-index=0;assisted=false;right=mode===2?item.slice(1):item
-$('glyph').textContent=mode<=0||mode===3?root(item):item[0];layout();hud();cue()
+index=0;assisted=false;peeked=show;right=mode===4?cards[item].code:mode===2?item.slice(1):item
+if(mode===4)$('glyph').innerHTML=partImage(cards[item],!teaching)
+else $('glyph').textContent=mode<=0||mode===3?root(item):item[0];layout();hud();cue()
 if(mode===3){
-$('status').textContent=started?'Every third catch earns a bonus fish.':'Type the key to start the 60s chase.'
+$('status').textContent=show?'Practice only · Hide roots to score.':started?'Every third catch earns a bonus fish.':'Type the key to start the 60s chase.'
+return}
+if(mode===4){
+if(teaching)partStory()
+$('status').textContent=teaching?'Type the part’s code.':'Same part, new character.'
 return}
 if(mode===-1){
 if(teaching)story(item)
-$('status').textContent=teaching?'Follow the picture. Type its letter.':'Which letter did you picture?'
+$('status').textContent=teaching?'Type the letter.':'Which letter did you picture?'
 return}
 $('status').textContent=mode===0?'Type the matching English key.':mode===1?'Tap the matching root.':'Type the roots in order.'}
-function cue(){$('cue').textContent=mode===3?(started?'Catch the next fish!':'60s · Match the root to a key'):mode===-1?(teaching?'Picture it':'From memory  ·  '+(score-lesson.cut+1)+' / '+(10-lesson.cut)):mode===2?[...right].map((k,i)=>i<index?root(k)+' '+k:show?root(k)+' _':'＿').join('  ·  '):mode?'Choose a root  ·  選字根':'Catch a fish  ·  倉頡'}
-$('labels').onclick=()=>{show=!show;layout();cue()}
+function cue(){if(mode===4)return partCue();$('cue').textContent=mode===3?(started?'Catch the next fish!':'60s · Match the root to a key'):mode===-1?(teaching?'Picture it':'From memory  ·  '+(score-lesson.cut+1)+' / '+(10-lesson.cut)):mode===2?[...right].map((k,i)=>i<index?root(k)+' '+k:show?root(k)+' _':'＿').join('  ·  '):mode?'Choose a root  ·  選字根':'Catch a fish  ·  倉頡'}
+$('labels').onclick=()=>{show=!show;if(show&&!locked)peeked=true;layout();if(mode===3)$('status').textContent=show?'Practice only · Hide roots to score.':'Scoring resumes next fish.';if(!teaching&&!assisted&&!locked)cue()
+if(assisted&&!locked)buttons[right[index]].classList.add('hint')}
 function reveal(k){
 if(locked)return
 if(mode===3&&!assisted){
@@ -350,7 +493,7 @@ started=true;remaining=Math.max(0,remaining-3000);paintTime()
 if(!remaining){endRush();return}
 }
 assisted=true;chain=0;hud();review.add(item)
-let a=right[index];story(a);buttons[a].classList.add('hint')
+let a=right[index];if(mode===4)partStory();else story(a);buttons[a].classList.add('hint')
 $('status').textContent=(k?k+' '+root(k)+'  ·  ':'')+root(a)+' = '+a+(mode===1?'  ·  Tap '+root(a):'  ·  Press '+a)
 if(mode===3)$('status').textContent='−3s · Clock paused. Press '+a
 if(k){wrong=performance.now()+260;beep(147);buttons[k].classList.add('bad');setTimeout(()=>buttons[k].classList.remove('bad'),290)}
@@ -362,7 +505,7 @@ hideTip()
 if(mode===3&&!started){started=true;lastTick=performance.now()}
 let a=right[index],counter=data.counts[a]??=[0,0]
 if(k!==a){counter[1]++;reveal(k);save();return}
-if(!assisted&&!teaching)counter[0]++
+if(!assisted&&!teaching&&!peeked)counter[0]++
 buttons[k].classList.remove('hint');buttons[k].classList.add('hit');beep(490+index*98+chain*20)
 $('status').textContent=root(k)+' = '+k+'  ✓'
 index++;cue();save()
@@ -370,24 +513,29 @@ if(mode===-1)$('cue').textContent=root(k)+'  =  '+k+'  ✓'
 if(mode===2&&index<right.length)clearStory()
 if(index<right.length){setTimeout(()=>buttons[k].classList.remove('hit'),140);return}
 locked=true;score++;joy=performance.now()+420
-if(!assisted&&!teaching){clean++;chain++;data.best=Math.max(data.best,chain)}else if(mode!==-1&&score<10)retry.push({v:item,due:Math.min(9,score+2)})
+if(!assisted&&!teaching&&!peeked){clean++;chain++;data.best=Math.max(data.best,chain)}else if(!guided()&&score<10)retry.push({v:item,due:Math.min(9,score+2)})
+if(peeked&&!teaching){chain=0;review.add(item)}
 if(mode===3){
 let bonus=chain>0&&chain%3===0
-points+=assisted?0:bonus?2:1
-$('cue').textContent=assisted?'Got it!':bonus?'+2 fish!':'+1 fish!'
-if(!assisted){let f=$('catch');f.hidden=false;f.replaceChildren(document.querySelector('.hud svg').cloneNode(true));f.getAnimations().forEach(a=>a.cancel());f.animate([{transform:'translate(0,0)'},{transform:'translate(-12vw,-32px)',offset:.55},{transform:'translate(-30vw,15px)',opacity:0}],{duration:350,fill:'forwards'})}
+points+=assisted||peeked?0:bonus?2:1
+$('cue').textContent=assisted||peeked?'Practice catch':bonus?'+2 fish!':'+1 fish!'
+if(!assisted&&!peeked){let f=$('catch');f.hidden=false;f.replaceChildren(document.querySelector('.hud svg').cloneNode(true));f.getAnimations().forEach(a=>a.cancel());f.animate([{transform:'translate(0,0)'},{transform:'translate(-12vw,-32px)',offset:.55},{transform:'translate(-30vw,15px)',opacity:0}],{duration:350,fill:'forwards'})}
 }
 hud();save()
-timer=setTimeout(()=>{if(score===10&&mode!==3)finish();else next()},mode===2?680:430)}
+timer=setTimeout(()=>{if(score===10&&mode!==3)finish();else next()},mode===2||mode===4?680:430)}
 function popup(html){modal.innerHTML=html;if(!modal.open)modal.showModal()}
 const closeBtn='<button class="primary" onclick="modal.close()">Back to game</button>'
 function finish(){
 beep(990)
-popup('<h2>10 fish caught!</h2><p>'+clean+' of '+(mode===-1?(10-lesson.cut)+' from memory':'10 without hints or mistakes')+' · Best streak '+data.best+'</p>'+(review.size?'<strong>Try these again</strong><p>'+[...review].map(v=>mode===2?v[0]+' '+v.slice(1):root(v)+' '+v).join('　')+'</p>':'<p>Perfect round! '+(mode===-1?'Try Roots with the labels hidden.':show&&mode!==1?'Try hiding the roots next.':'The cat is well fed.')+'</p>')+'<button class="primary" id="again">Play again</button> '+(deck.selectedIndex+1<deck.length?'<button id="advance">Next set →</button>':''))
+popup('<h2>10 fish caught!</h2><p>'+clean+' of '+(guided()?(10-lesson.cut)+' from memory':'10 from memory')+' · Best streak '+data.best+'</p>'+(review.size?'<strong>Try these again</strong><p>'+[...review].map(v=>mode===4?partLabel(cards[v]):mode===2?v[0]+' '+v.slice(1):root(v)+' '+v).join('　')+'</p>':'<p>Perfect round! '+(mode===-1?'Now spot the roots inside characters.':show&&mode!==1?'Try hiding the roots next.':'The cat is well fed.')+'</p>')+'<button class="primary" id="again">Play again</button> '+(deck.selectedIndex+1<deck.length?'<button id="advance">Next set →</button>':''))
+if(guided()){
+let go=document.createElement('button');go.textContent=mode===-1?'Word parts →':'Whole characters →'
+go.onclick=()=>{modal.close();choose(mode===-1?4:2)}
+modal.append(go)}
 $('again').onclick=()=>{modal.close();reset()}
 if($('advance'))$('advance').onclick=()=>{modal.close();deck.selectedIndex++;reset()}}
 modal.oncancel=()=>{if(mode===3?ended:score===10)reset()}
-$('help').onclick=()=>popup('<h2>Feed the rooftop cat</h2><p><strong>Fish Rush</strong> · Catch as many fish as you can in 60 seconds. Every third consecutive catch earns a bonus fish. A miss or hint costs three seconds. Read the cue and type the answer to resume without scoring.</p><p>In practice modes, catch 10 fish per round. Each correct answer earns a fish. A mistake or hint breaks your streak and highlights the answer. Try it again to continue.</p><p><strong>Stories</strong> · Trace the letter with your eyes and type it. The pictures disappear on the second pass. Only recall counts towards your streak. Edit any cue in the memory book.</p><p><strong>Roots</strong> · See 水 and press E. Start with five keys, then hide the root labels.</p><p><strong>Reverse</strong> · See E and tap 水. On a physical keyboard you can also press the key at its position.</p><p><strong>Characters</strong> · For 明, type 日 A then 月 B. Hide roots to practise unaided.</p><p>Use English QWERTY or tap the screen. These drills cover 24 basic roots. X (難) and Z are special keys. Character codes follow Cangjie 5.</p>'+closeBtn)
+$('help').onclick=()=>popup('<h2>Feed the rooftop cat</h2><p><strong>Fish Rush</strong> · Catch as many fish as you can in 60 seconds. Every third consecutive catch earns a bonus fish. Revealing the roots makes that catch practice only. A miss or hint costs three seconds. Read the cue and type the answer to resume without scoring.</p><p>In practice modes, catch 10 fish per round. Each correct answer earns a fish. A mistake or hint breaks your streak and highlights the answer. Try it again to continue.</p><p><strong>Stories</strong> · Trace the letter with your eyes and type it. The pictures disappear on the second pass. Only unassisted recall with root labels hidden counts towards your streak. Edit any cue in the memory book.</p><p><strong>Word parts</strong> · Learn the part below the cat, then find it in a new character. The orange area guides your eye. Type just the part’s keys in order. Some shapes have different codes elsewhere.</p><p><strong>Roots</strong> · See 水 and press E. Use Show roots for a reminder.</p><p><strong>Reverse</strong> · See E and tap 水. On a physical keyboard you can also press the key at its position.</p><p><strong>Characters</strong> · For 明, type 日 A then 月 B. Show roots reveals the sequence.</p><p>Use English QWERTY or tap the screen. These drills cover 24 basic roots. X (難) and Z are special keys. Character codes follow Cangjie 5.</p>'+closeBtn)
 $('stats').onclick=()=>popup('<h2>Key progress</h2><p>Correct before help / wrong presses across all modes. Saved on this device.</p><div id="review">'+[...keys].map(k=>'<span>'+k+' '+root(k)+'<br>'+(data.counts[k]||[0,0]).join('/')+'</span>').join('')+'</div><p>Best streak · '+data.best+'</p>'+closeBtn)
 document.addEventListener('keydown',e=>{
 if(e.ctrlKey||e.metaKey||e.altKey||modal.open||e.repeat||e.isComposing)return
