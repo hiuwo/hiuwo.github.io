@@ -84,20 +84,25 @@ function closeRun(){
   $('header').classList.remove('playing')
   logo.focus({preventScroll:true})
 }
+// Fixed crossing times keep every gap playable as speed changes.
+function level(){return Math.min(10,1+Math.floor(points/4))}
 function race(now){
   elapsed+=Math.min(48,now-last);last=now
   const {w,h,c}=surface(runCanvas)
-  const x=Math.min(86,w*.17), floor=h-6, speed=Math.min(.55,Math.max(.15,(w-x)/2000))*(1+Math.min(.38,points*.025))
+  const x=Math.min(86,w*.17), floor=h-6
+  const difficulty=(level()-1)/9
+  const lead=2250-1120*difficulty
   if(elapsed>=next){
-    items.push({x:w+14,kind:Math.floor(Math.random()*4)})
-    next=elapsed+1330+Math.random()*700
+    const previous=items[items.length-1]
+    const cross=Math.max(elapsed+lead,previous?previous.cross+980:0)
+    items.push({cross,travel:cross-elapsed,kind:Math.floor(Math.random()*4)})
+    const gap=1510-510*difficulty+Math.random()*(570-270*difficulty)
+    next=elapsed+gap
   }
   c.fillStyle='#161615';c.fillRect(0,floor,w,2)
   const p=Math.max(0,Math.min(1,(elapsed-takeoff)/820))
   for(const item of items){
-    item.x-=speed*Math.min(48,elapsed-(item.prev??elapsed))
-    item.prev=elapsed
-    const u=item.x
+    const u=item.x=x+(w+14-x)*(item.cross-elapsed)/item.travel
     c.fillStyle=['#304fff','#ff562f','#1ba66a','#aa8ff1'][item.kind]
     if(item.kind===0)ball(c,u,floor-10,10,c.fillStyle)
     if(item.kind===1)c.fillRect(u-10,floor-20,20,20)
@@ -109,12 +114,12 @@ function race(now){
     }
     if(!item.done&&u<=x){
       item.done=true
-      if(Math.sin(p*Math.PI)<.48){
+      if(Math.abs(item.cross-takeoff-410)>300-140*difficulty){
         finished=true
         tip.textContent='Score '+points+' · Click to retry'
       }else{
         points++
-        tip.textContent=moves[moveType]+' · '+points
+        tip.textContent='Lv '+level()+' · '+moves[moveType]+' · '+points
       }
     }
   }
@@ -131,7 +136,7 @@ function trick(){
   if(elapsed-takeoff<820)return
   takeoff=elapsed
   moveType=items.find(o=>!o.done)?.kind??Math.floor(Math.random()*4)
-  tip.textContent=moves[moveType]+' · '+points
+  tip.textContent='Lv '+level()+' · '+moves[moveType]+' · '+points
 }
 jump.onclick=trick
 document.addEventListener('keydown',e=>{

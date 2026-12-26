@@ -117,42 +117,110 @@ function surface(canvas){
 function ball(c,x,y,r,colour){
   c.fillStyle=colour;c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fill()
 }
-// A short, one-button timing challenge with a synthesised drum hit.
+// Christian Petzold, Menuet, BWV Anh. 114. B.W. XLIII(2), 1894, p.26.
+// https://commons.wikimedia.org/wiki/File:IMSLP532968-PMLP357193-Pezold-BWV114a.pdf
+// Two sections, no repeats. Each column lasts one quaver, '-' sustains.
 const beat=$('#beat')
 if(beat){
   const cue=$('#cue'),mute=$('#mute')
-  const times=Array.from({length:16},(_,i)=>1600+i*600)
-  let audio,begin,hits,frame,active=false,flash=-Infinity
+  const melody=[
+    'd-GABc','d-G-G-','e-cdef','g-G-G-','c-dcBA','B-cBAG','F-GABG','A-----',
+    'd-GABc','d-G-G-','e-cdef','g-G-G-','c-dcBA','B-cBAG','A-BAGF','G-----',
+    'b-gabg','a-defd','g-efgd','s-BsA-','ABsdef','g-f-e-','f-A-s-','d-----',
+    'd-GFG-','e-GFG-','d-c-B-','AGFGA-','DEFGAB','c-B-A-','BdG-F-','G-----'
+  ]
+  const lower=[
+    'G---A-','B-----','c-----','B-----','A-----','G-----','d-B-G-','d-DcBA',
+    'B---A-','G-B-G-','c-----','B-cBAG','A---F-','G---B-','c-d-D-','G-----',
+    'G-----','F-----','E-G-E-','A---A,','A-----','B-e-s-','d-F-A-','d-D-n-',
+    'B-d-B-','c-e-c-','B-A-G-','d-----','D---F-','E-G-F-','G-B,D-','G-D-G,'
+  ]
+  const pitch={D:62,E:64,F:66,G:67,A:69,B:71,c:72,n:72,s:73,d:74,e:76,f:78,g:79,a:81,b:83}
+  const quaver=300, lead=1650, length=lead+melody.length*6*quaver
+  const score=[], times=[]
+  for(const [part,voice] of [[melody,true],[lower,false]]){
+    part.forEach((bar,m)=>{
+      for(let j=0;j<6;j++){
+        if(bar[j]==='-'||bar[j]===',')continue
+        const at=lead+(m*6+j)*quaver
+        let k=j+1
+        while(k<6&&'-,'.includes(bar[k]))k++
+        const midi=pitch[bar[j]]-(voice?0:12)-(bar[j+1]===','?12:0)
+        score.push({at,midi,duration:(k-j)*quaver,voice})
+        if(voice)times.push(at)
+      }
+    })
+  }
+  score.push({at:lead,midi:59,duration:1200},{at:lead,midi:62,duration:1200})
+  score.sort((a,b)=>a.at-b.at)
+  let audio,master,voiceWave,keysWave,begin,hits,frame,active=false,flash=-Infinity,
+      miss=-Infinity,scheduled,timer,origin
+  function clock(){
+    return master?(audio.currentTime-origin)*1000:performance.now()-begin
+  }
+  function noteSound(n){
+    const at=origin+n.at/1000, dur=n.duration/1000
+    if(at<audio.currentTime-.05)return
+    const osc=audio.createOscillator(),env=audio.createGain()
+    osc.setPeriodicWave(n.voice?voiceWave:keysWave)
+    osc.frequency.value=440*2**((n.midi-69)/12)
+    const peak=n.voice ? .17:.105
+    env.gain.setValueAtTime(0,at)
+    env.gain.linearRampToValueAtTime(peak,at+(n.voice ? .033:.012))
+    env.gain.exponentialRampToValueAtTime(peak*(n.voice ? .79:.22),at+dur*.84)
+    env.gain.linearRampToValueAtTime(0,at+dur*.99)
+    if(n.voice&&dur>.4){
+      const vibrato=audio.createOscillator(),depth=audio.createGain()
+      vibrato.frequency.value=5.4
+      depth.gain.setValueAtTime(0,at)
+      depth.gain.linearRampToValueAtTime(16,at+.35)
+      vibrato.connect(depth).connect(osc.detune)
+      vibrato.start(at);vibrato.stop(at+dur)
+    }
+    osc.connect(env).connect(master)
+    osc.start(at);osc.stop(at+dur)
+  }
+  function startMusic(){
+    begin=performance.now()
+    if(!window.AudioContext)return
+    audio??=new AudioContext()
+    if(audio.state==='suspended')audio.resume()
+    const wave=terms=>audio.createPeriodicWave(new Float32Array(terms.length),new Float32Array(terms))
+    voiceWave??=wave([0,1,.46,.17,.085,.07,.04,.02])
+    keysWave??=wave([0,1,.28,.12,.08,.02])
+    master=audio.createGain()
+    master.gain.value=mute.getAttribute('aria-pressed')==='true'?0:1
+    master.connect(audio.destination)
+    origin=audio.currentTime
+    scheduled=0
+    timer=setInterval(()=>{
+      while(scheduled<score.length&&score[scheduled].at<clock()+500)noteSound(score[scheduled++])
+    },80)
+  }
   mute.onclick=()=>{
     const off=mute.getAttribute('aria-pressed')!=='true'
     mute.setAttribute('aria-pressed',off)
     mute.textContent=off?'Sound off':'Sound on'
-  }
-  function drum(){
-    if(mute.getAttribute('aria-pressed')==='true'||!window.AudioContext)return
-    audio??=new AudioContext()
-    if(audio.state==='suspended')audio.resume()
-    const o=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime
-    o.frequency.setValueAtTime(205,t);o.frequency.exponentialRampToValueAtTime(72,t+.12)
-    gain.gain.setValueAtTime(.35,t);gain.gain.exponentialRampToValueAtTime(.001,t+.24)
-    o.connect(gain).connect(audio.destination);o.start();o.stop(t+.25)
+    if(master)master.gain.setTargetAtTime(off?0:1,audio.currentTime,.012)
+    beat.focus({preventScroll:true})
   }
   const canvas=beat.querySelector('canvas'),singer=beat.querySelector('svg')
   const colours=['#304fff','#ff623e','#161615','#b6a2fa','#21ab6c','#ffb6d5']
   let audience=2
   function stage(now){
-    const {w,h,c}=surface(canvas), t=active?now-begin:0
-    const size=Math.min(1,w/780+.37)
-    const gap=28*size, right=w-13*size
-    const rowWidth=gap*6
-    const start=singer.clientWidth+20, stop=w-rowWidth-7
+    const {w,h,c}=surface(canvas),t=active?clock():0
+    const columns=Math.max(6,Math.ceil(Math.sqrt(audience*3)))
+    const rows=Math.ceil(audience/columns)
+    const size=Math.min(1,w/780+.37,w*.37/(columns*28+10),(h-4)/(38+17*rows))
+    const gap=28*size,right=w-14*size
+    const start=singer.clientWidth+19,stop=w-gap*columns-7
     const y=h-16
-    const pulse=active&&!paused?Math.max(0,1-Math.abs(((t+1700)%600)-300)/200):0
+    const pulse=active&&!paused?Math.max(0,1-Math.abs(((t-lead+2700)%600)-300)/190):0
     $('#mouth').setAttribute('ry',active?8+pulse*11:14)
     $('#notes').setAttribute('transform','translate(0 '+(-pulse*10)+')')
     for(let i=audience-1;i>=0;i--){
-      const row=Math.floor(i/6),col=i%6
-      const x=right-(col+row*.18)*gap
+      const row=Math.floor(i/columns),col=i%columns
+      const x=right-(col+(row%2)*.35)*gap
       const arrival=active&&!paused&&i===audience-1?Math.max(0,1-(t-flash)/340):0
       const top=h-size*(24+row*17+4*(i%3)+pulse*(i%2?5:3))+arrival*28
       c.save()
@@ -179,40 +247,52 @@ if(beat){
       note(start+25,h-30,'#ff623e')
       return
     }
-    if(t>11100)return end(audience+' listeners · Play again')
-    c.strokeStyle=t-flash<160?'#ff623e':'#161615';c.lineWidth=2.5
+    if(t>length+200)return end(audience+(audience===1?' listener':' listeners')+' · Replay')
+    c.strokeStyle=t-miss<170?'#e23d22':t-flash<150?'#159651':'#161615';c.lineWidth=2.5
     c.beginPath();c.arc(start,y,12,0,Math.PI*2);c.stroke()
     times.forEach((at,i)=>{
       const x=start+(at-t)*(stop-start)/1400
-      if(!hits.has(i)&&x>start-15&&x<stop)note(x,y,i%4?'#304fff':'#ff623e')
+      if(!hits.has(i)&&x>start-15&&x<stop)note(x,y,(at-lead)%1800?'#304fff':'#ff623e')
     })
     frame=requestAnimationFrame(stage)
   }
   function end(message){
     active=false;cancelAnimationFrame(frame)
+    clearInterval(timer)
+    if(master){master.disconnect();master=null}
     cue.textContent=message
     beat.className='result'
     beat.setAttribute('aria-label',message)
-    mute.hidden=true
+    mute.hidden=true;stopSong.hidden=true
     stage(performance.now())
   }
   function tap(){
-    drum()
+
     if(!active){
-      active=true;hits=new Set();audience=2;begin=performance.now();flash=-Infinity
-      beat.className='live';mute.hidden=false
+      active=true;hits=new Set();audience=2;startMusic();flash=miss=-Infinity
+      beat.className='live';mute.hidden=false;stopSong.hidden=false
       beat.setAttribute('aria-label','Tap when the note reaches the ring')
       cue.textContent='Tap on the ring'
       frame=requestAnimationFrame(stage)
       return
     }
-    const t=performance.now()-begin
-    const i=times.findIndex((at,k)=>!hits.has(k)&&Math.abs(at-t)<=155)
-    if(i<0){cue.textContent='Tap on the ring';return}
+    const t=clock()
+    const i=times.findIndex((at,k)=>!hits.has(k)&&Math.abs(at-t)<=115)
+    if(i<0){
+      miss=t
+      audience=Math.max(0,audience-1)
+      cue.textContent='Miss · '+audience+(audience===1?' listener':' listeners')
+      return
+    }
     hits.add(i);audience++;flash=t
-    cue.textContent=audience+' listeners'
+    cue.textContent=audience+(audience===1?' listener':' listeners')
   }
+  const stopSong=$('#stopSong')
+  stopSong.onclick=()=>end('Tap to restart')
   beat.onclick=tap
+  beat.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&active)end('Tap to restart')
+  })
   beat.onkeydown=e=>{
     if(e.code==='Space'){e.preventDefault();if(!e.repeat)tap()}
   }
