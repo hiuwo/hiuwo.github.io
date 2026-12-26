@@ -15,7 +15,7 @@ function ball(c,x,y,r,colour){
   c.fillStyle=colour;c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fill()
 }
 const logo=$('.logo'), run=$('#run'), jump=$('#jump'), tip=$('#tip')
-let burst,runner, last, elapsed, items, next, takeoff, moveType, points, finished
+let jumpMs,burst,runner, last, elapsed, items, next, takeoff, moveType, points, finished
 const moves=['Tuck','Front flip','Split leap','Back flip']
 function athlete(c,x,floor,t,p,kind){
   const lift=Math.sin(p*Math.PI), stride=Math.sin(t*.018)
@@ -72,7 +72,7 @@ function startRun(){
   run.hidden=false
   $('header').classList.add('playing')
   jump.focus({preventScroll:true})
-  burst=0;elapsed=0;points=0;items=[];next=0;takeoff=-2000;finished=false
+  jumpMs=780;burst=0;elapsed=0;points=0;items=[];next=0;takeoff=-2000;finished=false
   tip.textContent='Click or Space to jump'
   last=performance.now()
   cancelAnimationFrame(runner)
@@ -85,40 +85,45 @@ function closeRun(){
   logo.focus({preventScroll:true})
 }
 // Fixed crossing times keep every gap playable as speed changes.
-function level(){return Math.min(10,1+Math.floor(points/4))}
+function level(){return Math.min(12,1+Math.floor(points/2))}
 function race(now){
   elapsed+=Math.min(48,now-last);last=now
   const {w,h,c}=surface(runCanvas)
   const x=Math.min(86,w*.17), floor=h-6
-  const difficulty=(level()-1)/9
-  const lead=2250-1120*difficulty
+  const difficulty=(level()-1)/11
+  const lead=1900-1060*difficulty
   if(elapsed>=next){
     const previous=items[items.length-1]
-    const cross=Math.max(elapsed+lead,previous?previous.cross+980:0)
-    const shape=Math.floor(Math.random()*(points<3?4:8))
+    // Set crossing times first so a faster obstacle cannot catch its neighbour.
+    const jump=780-190*difficulty
+    const travel=lead*(.89+Math.random()*.22)
+    const minimum=previous?previous.cross+previous.jump+85:0
+    const cross=Math.max(elapsed+travel,minimum)
+    const shape=Math.floor(Math.random()*(points<1?4:8))
     const kind=shape%4
-    const width=16+Math.random()*12+(shape>=4?12:0)
-    const height=shape===0?width:13+Math.random()*(13+7*difficulty)
-    // Alternate tight pairs and triples with irregular recovery gaps.
-    if(!burst&&points>=3&&Math.random()<.32+.38*difficulty)
-      burst=1+Number(points>=10&&Math.random()<.52)
+    const width=15+Math.random()*15+(shape>=4?14:0)
+    const height=shape===0?width:12+Math.random()*(16+8*difficulty)
+    if(!burst&&points>=1&&Math.random()<.45+.38*difficulty)
+      burst=1+Math.floor(Math.random()*(2+Math.floor(3*difficulty)))
     let gap
     if(burst>0){
       burst--
-      gap=1170-190*difficulty+Math.random()*120
+      gap=jump+85+Math.random()*190
       if(!burst)burst=-1
     }else{
-      gap=1470-360*difficulty+Math.random()*680+(burst<0?420:0)
+      gap=1070-270*difficulty+Math.random()*610+(burst<0?Math.random()*490:0)
       burst=0
     }
-    const tolerance=310-135*difficulty-Math.max(0,height-17)*2.5-Math.max(0,width-24)
-    items.push({cross,travel:cross-elapsed,kind,shape,width,height,tolerance})
+    const tolerance=Math.max(83,262-142*difficulty-Math.max(0,height-17)*2-Math.max(0,width-24)*.8)
+    const bend=(Math.random()-.5)*(.22+.54*difficulty)
+    items.push({cross,travel:cross-elapsed,kind,shape,width,height,tolerance,jump,bend})
     next=elapsed+gap
   }
   c.fillStyle='#161615';c.fillRect(0,floor,w,2)
-  const p=Math.max(0,Math.min(1,(elapsed-takeoff)/820))
+  const p=Math.max(0,Math.min(1,(elapsed-takeoff)/jumpMs))
   for(const item of items){
-    const u=item.x=x+(w+14-x)*(item.cross-elapsed)/item.travel
+    const progress=(item.cross-elapsed)/item.travel
+    const u=item.x=x+(w+24-x)*progress*(1+item.bend*(1-progress))
     c.fillStyle=['#304fff','#ff562f','#1ba66a','#aa8ff1'][item.kind]
     c.save()
     c.translate(u,floor)
@@ -138,7 +143,7 @@ function race(now){
     c.restore()
     if(!item.done&&u<=x){
       item.done=true
-      if(Math.abs(item.cross-takeoff-410)>item.tolerance){
+      if(Math.abs(item.cross-takeoff-jumpMs/2)>item.tolerance){
         finished=true
         tip.textContent='Score '+points+' · Click to retry'
       }else{
@@ -157,9 +162,11 @@ logo.onclick=startRun
 $('.exit').onclick=closeRun
 function trick(){
   if(finished)return startRun()
-  if(elapsed-takeoff<820)return
+  if(elapsed-takeoff<jumpMs)return
   takeoff=elapsed
-  moveType=items.find(o=>!o.done)?.kind??Math.floor(Math.random()*4)
+  const target=items.find(o=>!o.done)
+  jumpMs=target?.jump??(780-190*(level()-1)/11)
+  moveType=target?.kind??Math.floor(Math.random()*4)
   tip.textContent='Lv '+level()+' · '+moves[moveType]+' · '+points
 }
 jump.onclick=trick

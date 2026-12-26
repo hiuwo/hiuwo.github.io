@@ -110,7 +110,7 @@ footer{font-size:14px;gap:16px}footer span{width:100%}
  .mini{width:min(100%,440px);max-width:none;margin:24px auto 32px}
 }
 @media(max-width:740px){.hero h1{font-size:17vw}}
-#trace{stroke-dasharray:170 30}
+#trace{stroke-linecap:round}
 header{position:relative}
 .logo svg{transition:transform .3s}
 .logo:hover svg{transform:rotate(-12deg)}
@@ -157,3 +157,12 @@ main:has(.jam)+footer{border:none;margin:0}
 #stopSong:hover{color:var(--blue)}
 @media(max-width:740px){#stopSong{font-size:12px}#cue{left:46%}}
 #beat{height:112px}
+
+.version{font:normal 12px monospace;letter-spacing:0;border:none;padding:0 0 0 6px}
+#soundCheck{width:min(90%,405px);color:var(--ink);background:var(--paper);border:none;border-radius:26px;padding:28px}
+#soundCheck::backdrop{background:#16161588}
+#soundCheck h3{margin:0;letter-spacing:-.05em}
+#soundCheck p{font-size:17px;margin:16px 0 24px}
+#soundCheck form{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#soundCheck .pill{padding:14px 18px}
+@media(max-width:500px){#beat svg{width:11vw}}

@@ -49,7 +49,7 @@ if(mini){
     const phase=Math.min(1,Math.max(0,scroll))*Math.PI*2
     move("focus","translate(0 "+(4*Math.sin(phase*4))+")")
     move("mouse","translate("+(9*Math.sin(phase*2))+" 0)")
-    document.getElementById("trace").style.strokeDashoffset=phase*32
+
     move('look','translate('+(-4+5*Math.sin(phase*2))+' 0)')
     arms.forEach(([path,parts],i)=>{
       const [x,y]=parts.slice(4).map(Number)
@@ -81,7 +81,7 @@ if(mini){
     }else{
       play('#pipette',{transform:['translate(12px,-12px)','none','none']},920)
       play('#cell',{fill:['#ff623e','#ffcf32','#fffbed','#ff623e']},920)
-      play('#trace',{strokeDashoffset:[165,0,-165],stroke:['#161615','#304fff','#161615']},1000)
+      play('#trace',{strokeDasharray:['0 200','200 200','200 200'],stroke:['#161615','#304fff','#161615']},1000)
     }
   }
   buttons.forEach((button,i)=>{
@@ -136,84 +136,93 @@ if(beat){
     'B-d-B-','c-e-c-','B-A-G-','d-----','D---F-','E-G-F-','G-B,D-','G-D-G,'
   ]
   const pitch={D:62,E:64,F:66,G:67,A:69,B:71,c:72,n:72,s:73,d:74,e:76,f:78,g:79,a:81,b:83}
-  const quaver=300, lead=1650, length=lead+melody.length*6*quaver
+  const lead=1650,grid=[lead],bars=melody.length
+  // Accelerando from 100 to 180 crotchets per minute.
+  for(let i=0;i<bars*6;i++){
+    const bpm=100+80*(i/(bars*6-1))**1.4
+    grid.push(grid[i]+30000/bpm)
+  }
+  const length=grid.at(-1)
   const score=[], times=[]
   for(const [part,voice] of [[melody,true],[lower,false]]){
     part.forEach((bar,m)=>{
       for(let j=0;j<6;j++){
         if(bar[j]==='-'||bar[j]===',')continue
-        const at=lead+(m*6+j)*quaver
+        const at=grid[m*6+j]
         let k=j+1
         while(k<6&&'-,'.includes(bar[k]))k++
         const midi=pitch[bar[j]]-(voice?0:12)-(bar[j+1]===','?12:0)
-        score.push({at,midi,duration:(k-j)*quaver,voice})
+        score.push({at,midi,duration:grid[m*6+k]-at,voice})
         if(voice)times.push(at)
       }
     })
   }
-  score.push({at:lead,midi:59,duration:1200},{at:lead,midi:62,duration:1200})
+  score.push({at:lead,midi:59,duration:grid[4]-lead},{at:lead,midi:62,duration:grid[4]-lead})
   score.sort((a,b)=>a.at-b.at)
-  let audio,master,voiceWave,keysWave,begin,hits,frame,active=false,flash=-Infinity,
-      miss=-Infinity,scheduled,timer,origin
-  function clock(){
-    return master?(audio.currentTime-origin)*1000:performance.now()-begin
-  }
-  function noteSound(n){
-    const at=origin+n.at/1000, dur=n.duration/1000
-    if(at<audio.currentTime-.05)return
-    const osc=audio.createOscillator(),env=audio.createGain()
-    osc.setPeriodicWave(n.voice?voiceWave:keysWave)
-    osc.frequency.value=440*2**((n.midi-69)/12)
-    const peak=n.voice ? .17:.105
-    env.gain.setValueAtTime(0,at)
-    env.gain.linearRampToValueAtTime(peak,at+(n.voice ? .033:.012))
-    env.gain.exponentialRampToValueAtTime(peak*(n.voice ? .79:.22),at+dur*.84)
-    env.gain.linearRampToValueAtTime(0,at+dur*.99)
-    if(n.voice&&dur>.4){
-      const vibrato=audio.createOscillator(),depth=audio.createGain()
-      vibrato.frequency.value=5.4
-      depth.gain.setValueAtTime(0,at)
-      depth.gain.linearRampToValueAtTime(16,at+.35)
-      vibrato.connect(depth).connect(osc.detune)
-      vibrato.start(at);vibrato.stop(at+dur)
+  let hits,frame,active=false,flash=-Infinity,miss=-Infinity,previousSession
+  const player=new Audio()
+  const warning=$('#soundCheck')
+  function clock(){return player.currentTime*1000}
+
+  // Render the score once on the device. A real media element handles playback,
+  // so the audio clock and the visual targets share the same timeline.
+  function renderMinuet(){
+    const rate=24000,count=Math.ceil((length+600)*rate/1000)
+    const mix=new Float32Array(count)
+    const tables=[[1,.28,.12,.08,.02],[1,.46,.17,.085,.07,.04,.02]].map(terms=>
+      Float32Array.from({length:4096},(_,i)=>terms.reduce((sum,v,k)=>sum+v*Math.sin(2*Math.PI*i*(k+1)/4096),0)))
+    for(const {at,midi,duration,voice} of score){
+      const start=Math.round(at*rate/1000),n=Math.floor(duration*rate/1000)
+      const table=tables[voice?1:0],step=4096*440*2**((midi-69)/12)/rate
+      const attack=rate*(voice ? .029:.009)
+      let phase=0
+      for(let i=0;i<n;i++){
+        const u=i/n
+        const env=Math.min(1,i/attack,(1-u)*7)*(voice ? .235*(1-.25*u):.15*(1-.84*u))
+        mix[start+i]+=env*table[Math.floor(phase)&4095]
+        phase+=step*(voice&&i>rate*.14?1+.008*Math.sin(i*34/rate):1)
+      }
     }
-    osc.connect(env).connect(master)
-    osc.start(at);osc.stop(at+dur)
+    const data=new ArrayBuffer(44+count*2),v=new DataView(data)
+    function tag(pos,s){for(let i=0;i<s.length;i++)v.setUint8(pos+i,s.charCodeAt(i))}
+    tag(0,'RIFF');v.setUint32(4,data.byteLength-8,true);tag(8,'WAVEfmt ')
+    v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true)
+    v.setUint32(24,rate,true);v.setUint32(28,rate*2,true)
+    v.setUint16(32,2,true);v.setUint16(34,16,true);tag(36,'data');v.setUint32(40,count*2,true)
+    for(let i=0;i<count;i++)v.setInt16(44+i*2,32767*Math.max(-1,Math.min(1,mix[i])),true)
+    player.src=URL.createObjectURL(new Blob([data],{type:'audio/wav'}))
   }
   function startMusic(){
-    begin=performance.now()
-    if(!window.AudioContext)return
-    audio??=new AudioContext()
-    if(audio.state==='suspended')audio.resume()
-    const wave=terms=>audio.createPeriodicWave(new Float32Array(terms.length),new Float32Array(terms))
-    voiceWave??=wave([0,1,.46,.17,.085,.07,.04,.02])
-    keysWave??=wave([0,1,.28,.12,.08,.02])
-    master=audio.createGain()
-    master.gain.value=mute.getAttribute('aria-pressed')==='true'?0:1
-    master.connect(audio.destination)
-    origin=audio.currentTime
-    scheduled=0
-    timer=setInterval(()=>{
-      while(scheduled<score.length&&score[scheduled].at<clock()+500)noteSound(score[scheduled++])
-    },80)
+    try{
+      if(navigator.audioSession){
+        previousSession=navigator.audioSession.type
+        navigator.audioSession.type='playback'
+      }
+    }catch{}
+    player.currentTime=0
+    player.muted=false
+    mute.setAttribute('aria-pressed','false')
+    mute.textContent='Sound on'
+    player.play().catch(()=>{if(active&&player.paused)end('Playback blocked · Retry')})
   }
+  player.onended=()=>{if(active)end(audience+' listeners · Replay')}
   mute.onclick=()=>{
-    const off=mute.getAttribute('aria-pressed')!=='true'
-    mute.setAttribute('aria-pressed',off)
-    mute.textContent=off?'Sound off':'Sound on'
-    if(master)master.gain.setTargetAtTime(off?0:1,audio.currentTime,.012)
+    player.muted=!player.muted
+    mute.setAttribute('aria-pressed',String(player.muted))
+    mute.textContent=player.muted?'Sound off':'Sound on'
     beat.focus({preventScroll:true})
   }
   const canvas=beat.querySelector('canvas'),singer=beat.querySelector('svg')
   const colours=['#304fff','#ff623e','#161615','#b6a2fa','#21ab6c','#ffb6d5']
   let audience=2,deadline=0
+  const windowMs=times.map((t,i)=>Math.min(115,.47*Math.min(t-(times[i-1]??0),(times[i+1]??Infinity)-t)))
   function lose(t,reason){
     miss=t
     audience=Math.max(0,audience-1)
     cue.textContent=reason+' · '+audience+(audience===1?' listener':' listeners')
   }
   function expire(t){
-    while(deadline<times.length&&times[deadline]+115<t){
+    while(deadline<times.length&&times[deadline]+windowMs[deadline]<t){
       if(!hits.has(deadline))lose(t,'Miss')
       deadline++
     }
@@ -221,15 +230,13 @@ if(beat){
   function stage(now){
     const {w,h,c}=surface(canvas),t=active?clock():0
     if(active)expire(t)
-    const start=singer.clientWidth+19,stop=w
-    // Fixed-size seats. Pack standing listeners into the gaps once rows fill.
-    const size=.82, right=w-12
-    const room=right-start-Math.max(62,(w-start)*.17)
-    const rows=3
-    const columns=Math.max(1,Math.floor(room/23)+1)
-    const capacity=columns*rows
+    const start=Math.min(singer.clientWidth+18,w*.25-22),stop=w
+    // Fill each row from the right edge to the quarter mark before stacking.
+    const size=.82,right=w-10,span=w*.75-20
+    const rows=3,columns=Math.max(2,Math.ceil(span/19.5)+1)
+    const gap=span/(columns-1),capacity=columns*rows
     const y=h-16
-    const pulse=active&&!paused?Math.max(0,1-Math.abs(((t-lead+2700)%600)-300)/190):0
+    const pulse=active&&!paused?grid.reduce((p,at,i)=>i%2?p:Math.max(p,1-Math.abs(t-at)/145),0):0
     $('#mouth').setAttribute('ry',active?8+pulse*11:14)
     $('#notes').setAttribute('transform','translate(0 '+(-pulse*10)+')')
     function note(x,y,colour){
@@ -245,17 +252,17 @@ if(beat){
       c.beginPath();c.arc(start,y,12,0,Math.PI*2);c.stroke()
       times.forEach((at,i)=>{
         const x=start+(at-t)*(stop-start)/1400
-        if(i>=deadline&&!hits.has(i)&&x>start-15&&x<stop)note(x,y,(at-lead)%1800?'#304fff':'#ff623e')
+        if(i>=deadline&&!hits.has(i)&&x>start-15&&x<stop)note(x,y,grid.indexOf(at)%6?'#304fff':'#ff623e')
       })
     }
     // Paint the audience last so incoming notes really do disappear behind it.
     for(let row=rows-1;row>=0;row--){
       for(let i=audience-1;i>=0;i--){
         const seat=i%capacity
-        if(seat%rows!==row)continue
+        if(Math.floor(seat/columns)!==row)continue
         const layer=Math.floor(i/capacity)
-        const col=Math.floor(seat/rows)
-        const x=right-col*23-row*4-(layer*11%23)
+        const col=seat%columns
+        const x=right-col*gap+(col>0&&col<columns-1?((row%2)*.3+layer*.48)%1*gap:0)
         const arrival=active&&!paused&&i===audience-1?Math.max(0,1-(t-flash)/340):0
         const top=h-size*(21+row*19+3*((i+col)%3)+layer%3*3+pulse*(i%2?5:3))+arrival*28
         c.save()
@@ -279,27 +286,35 @@ if(beat){
   }
   function end(message){
     active=false;cancelAnimationFrame(frame)
-    clearInterval(timer)
-    if(master){master.disconnect();master=null}
+    player.pause()
+    try{if(previousSession!=null)navigator.audioSession.type=previousSession}catch{}
+    previousSession=null
     cue.textContent=message
     beat.className='result'
     beat.setAttribute('aria-label',message)
     mute.hidden=true;stopSong.hidden=true
     stage(performance.now())
   }
+  $('#playSong').onclick=e=>{
+    e.preventDefault()
+    warning.close()
+    active=true;deadline=0;hits=new Set();audience=2;flash=miss=-Infinity
+    beat.className='live';mute.hidden=false;stopSong.hidden=false
+    beat.setAttribute('aria-label','Tap when the note reaches the ring')
+    cue.textContent='Tap on the ring'
+    beat.focus({preventScroll:true})
+    startMusic()
+    frame=requestAnimationFrame(stage)
+  }
   function tap(){
-
     if(!active){
-      active=true;deadline=0;hits=new Set();audience=2;startMusic();flash=miss=-Infinity
-      beat.className='live';mute.hidden=false;stopSong.hidden=false
-      beat.setAttribute('aria-label','Tap when the note reaches the ring')
-      cue.textContent='Tap on the ring'
-      frame=requestAnimationFrame(stage)
+      if(!player.src)renderMinuet()
+      warning.showModal()
       return
     }
     const t=clock()
     expire(t)
-    const i=times.findIndex((at,k)=>k>=deadline&&!hits.has(k)&&Math.abs(at-t)<=115)
+    const i=times.findIndex((at,k)=>k>=deadline&&!hits.has(k)&&Math.abs(at-t)<=windowMs[k])
     if(i<0)return lose(t,'Off beat')
     hits.add(i);audience++;flash=t
     cue.textContent=audience+(audience===1?' listener':' listeners')
