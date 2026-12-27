@@ -25,7 +25,7 @@ const localise = (() => {
     "Make the mice scurry": ["讓小鼠跑起來", "让小鼠跑起来"],
     "Record an excitatory postsynaptic potential (EPSP)": ["記錄興奮性突觸後電位（EPSP）", "记录兴奋性突触后电位（EPSP）"],
     "I manage neuroscience labs and build tools for researchers. My work has taken me from studying how mice see depth to working with stroke patients and setting up a facility for octopus research.": ["我管理神經科學實驗室，也為研究人員開發工具。我研究過小鼠如何感知遠近，在中風診所跟進病人，現在還參與籌建研究章魚的設施。", "我管理神经科学实验室，也为研究人员开发工具。我研究过小鼠如何感知远近，在中风诊所跟进患者的康复情况，现在还参与筹建研究章鱼的设施。"],
-    "One of my smallest projects was a 3D model of a nasopharyngeal swab for cancer testing. The project won a gold medal at the 49th International Exhibition of Inventions Geneva.": ["我做過的項目中，有一件作品特別小巧，是為癌症檢測而設計的鼻咽拭子。我負責建立三維模型，項目在第49屆日內瓦國際發明展獲得金獎。", "我做过的项目中，有一件作品特别小巧，是为癌症检测而设计的鼻咽拭子。我负责建立三维模型，项目在第49届日内瓦国际发明展获得金奖。"],
+    "One of my side projects was a 3D model of a nasopharyngeal swab for cancer testing. The project won a gold medal at the 49th International Exhibition of Inventions Geneva.": ["我參與過的一個副項目，是為癌症檢測用的鼻咽拭子建立三維模型。這個項目在第49屆日內瓦國際發明展獲得金獎。", "我参与过的一个副项目，是为癌症检测用的鼻咽拭子建立三维模型。这个项目在第49届日内瓦国际发明展获得金奖。"],
     "My research on ORCID": ["在 ORCID 查看我的研究", "在 ORCID 查看我的研究"],
     "Experience": ["工作經驗", "工作经验"],
     "2025 – present": ["2025 至今", "2025 至今"],
