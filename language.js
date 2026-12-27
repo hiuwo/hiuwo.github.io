@@ -95,7 +95,7 @@ const localise = (() => {
     "Magical action RPG": ["魔法動作角色扮演", "魔法动作角色扮演"],
     "Chapter I · v0.1.0": ["第一章 · v0.1.0", "第一章 · v0.1.0"],
     "Become a feline guardian of sleeping Hong Kong. Draw single-stroke runes, combine spells, recruit other cats and uncover what lurks beyond the Veil.": ["化身守護貓，守護沉睡中的香港。一筆畫出符文、組合法術、招募貓咪同伴，揭開帷幕另一端的秘密。", "化身守护猫，守护沉睡中的香港。一笔画出符文、组合法术、招募猫咪同伴，揭开帷幕另一端的秘密。"],
-    "Work in progress": ["開發中", "开发中"],
+    "Drafts": ["草稿", "草稿"],
     "DEAD SHIFT (original)": ["DEAD SHIFT（原版）", "DEAD SHIFT（原版）"],
     "Apps — Howard HW Chan": ["應用程式 — Howard HW Chan", "应用程序 — Howard HW Chan"],
     "Open Vox Atlas": ["開啟 Vox Atlas", "开启 Vox Atlas"],
