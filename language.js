@@ -120,7 +120,8 @@ const localise = (() => {
     "Click or Space to jump": ["點按或按空白鍵跳躍", "点击或按空格键跳跃"],
     "Lv ": ["關卡 ", "关卡 "],
     "Score ": ["得分 ", "得分 "],
-    " · Click to retry": [" · 點按重試", " · 点击重试"],
+    "Restart": ["重新開始", "重新开始"],
+    "Start a new run?": ["重新開始遊戲？", "重新开始游戏？"],
     "SHH!": ["噓！", "嘘！"],
     "BOO!": ["倒米！", "下台！"]}
   const picker=document.querySelector('#language')

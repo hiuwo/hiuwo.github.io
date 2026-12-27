@@ -241,3 +241,16 @@ html:lang(zh) .tiles span{white-space:nowrap}
 }
 .header-tools .contact{transition:color .25s,background-color .25s;white-space:nowrap}
 @media(max-width:360px){.header-tools .contact{font-size:11px;padding:7px 6px}}
+#jump:disabled{cursor:default;opacity:1;color:var(--ink);-webkit-text-fill-color:currentColor}
+#jump:disabled #tip{top:10px;left:50%;padding:6px 9px;background:var(--paper);border-radius:18px}
+#run-restart,#run-confirm button{padding:0 16px;min-height:40px;border-radius:30px;background:var(--blue);color:#fff;font-size:14px;font-weight:bold}
+#run-restart{position:absolute;left:calc(50% + 72px);top:6px}
+#run-confirm{background:var(--paper);color:var(--ink);border:0;border-radius:18px;padding:24px;box-shadow:0 10px 45px #0002}
+#run-confirm::backdrop{background:#16161566}
+#run-confirm form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#run-confirm strong{grid-column:1/-1;font-size:20px;margin-bottom:10px}
+#run-confirm button[value=cancel]{background:var(--ink)}
+@media(max-width:600px){
+ #jump:disabled #tip{left:0;transform:none;top:10px}
+ #run-restart{left:auto;right:48px}
+}

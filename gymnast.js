@@ -90,6 +90,7 @@ function unfold(c,x,floor,t){
   c.beginPath();c.arc(blend(42,x+1),blend(y+19,floor-36),blend(14,3),Math.PI*(.5-f/2),Math.PI*(1.5+f/2));c.stroke()
 }
 function startRun(){
+  restart.hidden=true; jump.disabled=false; transformed=Infinity
   run.hidden=false
   $('header').classList.add('playing')
   jump.focus({preventScroll:true})
@@ -132,64 +133,98 @@ const course=[
     [blue,'M1 11H39V28H1Z'],[paper,'M12 19a9 10 0 1 0 18 0a9 10 0 1 0 -18 0M4 13h5v4H4Z'],[ink,'M15 19a6 7 0 1 0 12 0a6 7 0 1 0 -12 0'],[gold,'M21 15h4v4h-4Z']),
   icon('Lab mouse',0,38,21,'#8564d9','M8 21C-1 22 6 6 0 9Q9 0 6 17L9 17Q11 4 24 10C23 -4 37 -2 34 12L40 22L34 26H30L33 31H25L23 28H17L15 31H8L11 26Z',
     ['#ffb7b9','M27 7a2.5 4 0 1 0 5 0a2.5 4 0 1 0 -5 0'],[ink,'M30 16h3v5h-3ZM37 20h3v4h-3Z']),
-  icon('Marina Bay Sands',3,39,26,blue,'M0 3L40 0Q39 7 34 8L38 32H30L28 9H23L25 32H17L16 9H11L9 32H1L5 8Z',
-    [green,'M0 3L40 0L38 5L3 7Z'],[paper,'M7 13h2v14H6ZM18 13h2l1 14h-2ZM30 13h2l2 14h-2Z']),
   icon('Open mic',1,24,30,ink,'M11 7C11 -2 29 -2 29 7V13C29 22 11 22 11 13ZM4 12H8Q8 22 20 22Q32 22 32 12H36Q36 23 23 25V29H32V32H8V29H17V25Q4 23 4 12',
     [red,'M11 6H18V9H11ZM22 6H29V9H22ZM11 11H18V14H11ZM22 11H29V14H22Z']),
   icon('Brain',2,34,25,'#ed6382','M8 26Q-4 24 3 13Q1 7 11 6Q15 -3 23 2Q33 0 34 8Q43 13 37 21Q36 27 27 26L30 32H24L19 25Q12 30 8 26',
     [paper,'M10 7Q17 8 15 16L12 15Q14 10 9 10ZM22 2L25 3Q20 11 28 14L26 17Q16 13 22 2ZM6 19Q16 14 20 24L17 25Q15 18 7 22ZM32 9L34 11Q30 14 34 20L31 21Q26 14 32 9Z']),
-  icon('Sydney Opera House',0,42,24,green,'M0 28H40V32H0ZM6 27Q5 15 0 12Q11 12 15 21L10 1Q28 6 28 22Q31 13 40 13L35 27Z',
-    [blue,'M0 28H40V32H0Z'],[paper,'M11 4L15 4L21 27H18ZM28 18L31 16L27 27H24Z'])
 ]
-let sequence,companions
+let sequence,companions,transformed
 function nextIcon(){
-  // Mix one hobby, one research object and one landmark per trio.
   if(!sequence.length){
-    const groups=[0,1,2].map(i=>course.filter((_,n)=>n%3===i))
-    for(let i=0;i<4;i++)for(const group of groups)
-      sequence.push(group.splice(Math.floor(Math.random()*group.length),1)[0])
+    const bag=course.slice()
+    while(bag.length)sequence.push(bag.splice(Math.floor(Math.random()*bag.length),1)[0])
   }
   return sequence.shift()
 }
-const coats=[['#202025',paper],['#eb822d','#873c13'],['#787c88','#30313a']]
-function cat(c,x,y,t,i,scale,lift){
-  const [fur,mark]=coats[i],s=Math.sin(t*.023-i*1.8),air=lift>.08
-  c.save();c.translate(x,y);c.scale(scale,scale)
-  c.lineCap='round';c.lineJoin='round'
-  function line(color,width,...v){
-    c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(v[0],v[1])
-    for(let k=2;k<v.length;k+=2)c.lineTo(v[k],v[k+1])
-    c.stroke()
+const coats=['#565366','#ed872b','#848992']
+const arrivals=[15,30,45],mounts=[50,55,60]
+function kitten(c,x,y,t,i,air,grip){
+  const fur=coats[i],s=Math.sin(t*.023+i)
+  c.save();c.translate(x,y)
+  c.fillStyle=fur;c.strokeStyle=fur;c.lineWidth=2;c.lineCap='round'
+  c.beginPath();c.moveTo(-3,-5);c.quadraticCurveTo(-8,-5,-8,-10+s);c.stroke()
+  c.beginPath();c.ellipse(0,-5,5,3.5,0,0,7);c.fill()
+  c.beginPath();c.moveTo(1,-6);c.lineTo(1,-12);c.lineTo(4,-10);c.lineTo(8,-12);c.lineTo(8,-6);c.fill()
+  if(!i)ball(c,2,-4,1.8,paper)
+  ball(c,4.5,-7,3.6,fur);ball(c,6,-7,1,i?ink:gold)
+  for(const side of [-1,1]){
+    const paw=side*(3+(grip?0:air?2:2*s))
+    c.beginPath();c.moveTo(side*3,-4);c.lineTo(paw,grip?1:air?-3:-1);c.stroke()
+    if(grip)ball(c,paw,1,1.25,paper)
   }
-  const bob=air?0:Math.abs(s)*1.5
-  for(const leg of [-1,1])for(const side of [-1,1]){
-    const reach=air?leg*5:side*s*4
-    line(side<0?mark:fur,2.4,leg*5,-6,leg*5+reach,air?-4:-1-Math.max(0,side*s)*3)
-  }
-  c.translate(0,-bob)
-  c.strokeStyle=fur;c.lineWidth=3;c.beginPath();c.moveTo(-5,-8)
-  c.bezierCurveTo(-14,-6,-10,-19+s*3,-16,-15+s*3);c.stroke()
-  c.fillStyle=fur;c.beginPath();c.ellipse(0,-8,8.5,4.8,0,0,Math.PI*2);c.fill()
-  c.beginPath();c.moveTo(3,-12);c.lineTo(2,-19);c.lineTo(8,-15);c.lineTo(13,-19);c.lineTo(13,-10);c.fill()
-  ball(c,8,-11,5.8,fur)
-  if(i){for(const u of [-4,0])line(mark,1.5,u,-12,u+1,-9)}
-  else ball(c,6,-7,2,paper)
-  ball(c,11,-12,1.6,i?ink:gold);ball(c,14,-10,1,ink)
   c.restore()
 }
-function followers(c,x,floor,t){
-  const scale=Math.min(1,(x-21)/103)
-  companions.forEach((joined,i)=>{
-    const age=t-joined
-    const goal=x-18-(17+i*34)*scale
-    const cx=goal-(goal+18)*(1-Math.min(1,age/470))**2
-    // Follow actual obstacle positions, even when the pace or viewport changes.
-    let lift=0
-    for(const o of items){
-      const gap=Math.max(0,Math.abs(o.x-cx)-o.width/2-9*scale)
-      lift=Math.max(lift,(o.height+8)*Math.cos(Math.min(1,gap/Math.max(48,Math.min(220,o.speed*160)))*Math.PI/2))
+function catPose(x,floor,t,p,kind){
+  const lift=Math.sin(Math.PI*p)**.72
+  return {x,y:floor-14-48*lift,angle:(kind===1?1:kind===3?-1:0)*p*2*Math.PI,
+    stride:lift>.01?(kind===2?1:0):Math.sin(t*.018),air:lift>.01}
+}
+// Body and head take contact. Ears, tail and clinging kittens are cosmetic.
+function playerCat(c,x,floor,t,p,kind,test){
+  const a=catPose(x,floor,t,p,kind)
+  if(test){
+    const cos=Math.cos(a.angle),sin=Math.sin(a.angle)
+    for(const [u,v,rx,ry] of [[-3,3,14,8],[11,-3,8,8],[-11-5*a.stride,11,2,2],[7+5*a.stride,11,2,2]]){
+      for(let j=0;j<16;j++){
+        const dx=u+rx*Math.cos(j*Math.PI/8),dy=v+ry*Math.sin(j*Math.PI/8)
+        if(test(x+dx*cos-dy*sin,a.y+dx*sin+dy*cos))return true
+      }
     }
-    cat(c,cx,floor-lift,t,i,scale,lift/35)
+    return false
+  }
+  c.save();c.translate(x,a.y);c.rotate(a.angle)
+  c.fillStyle=c.strokeStyle=ink;c.lineCap='round';c.lineWidth=4
+  c.beginPath();c.moveTo(-14,3);c.bezierCurveTo(-26,4,-18,-12,-26,-9+3*a.stride);c.stroke()
+  for(const d of [-1,1]){
+    c.beginPath();c.moveTo(-2+d*8,6);c.lineTo(-2+d*(9+5*a.stride),12);c.stroke()
+  }
+  c.beginPath();c.ellipse(-3,3,15,9,0,0,7);c.fill()
+  c.beginPath();c.moveTo(2,-4);c.lineTo(2,-16);c.lineTo(10,-10);c.lineTo(18,-16);c.lineTo(19,-3);c.fill()
+  ball(c,11,-3,9,ink)
+  for(const u of [10,16]){ball(c,u,-4,2.2,gold);ball(c,u+.6,-4,1,ink)}
+  ball(c,14,0,1,paper)
+  c.strokeStyle=blue;c.lineWidth=3;c.beginPath();c.moveTo(4,2);c.lineTo(10,6);c.stroke()
+  ball(c,10,7,2,gold)
+  c.restore()
+  const age=t-transformed
+  if(age<480){
+    c.save();c.globalAlpha=1-age/480
+    for(let i=0;i<8;i++){
+      const r=18+age*.05,angle=i*Math.PI/4
+      ball(c,x+r*Math.cos(angle),a.y+r*Math.sin(angle),2,i%2?gold:blue)
+    }
+    c.restore()
+  }
+}
+function followers(c,x,floor,t,p){
+  const a=catPose(x,floor,t,p,moveType)
+  companions.forEach(({joined,grab},i)=>{
+    const progress=Math.min(1,Math.max(0,(t-grab)/420))
+    const goal=x-35-i*21
+    const cx=goal-(goal+12)*(1-Math.min(1,(t-joined)/470))**2
+    let lift=0
+    if(progress<1)for(const o of items){
+      const gap=Math.max(0,Math.abs(o.x-cx)-o.width/2-6)
+      lift=Math.max(lift,(o.height+6)*Math.cos(Math.min(1,gap/Math.max(48,Math.min(220,o.speed*160)))*Math.PI/2))
+    }
+    const u=-2-i*9,v=-5-i*4
+    const tx=x+u*Math.cos(a.angle)-v*Math.sin(a.angle)
+    const ty=a.y+u*Math.sin(a.angle)+v*Math.cos(a.angle)
+    c.save()
+    c.translate(cx+(tx-cx)*progress,(floor-lift)*(1-progress)+ty*progress-19*Math.sin(progress*Math.PI))
+    c.rotate((a.angle>Math.PI?a.angle-2*Math.PI:a.angle< -Math.PI?a.angle+2*Math.PI:a.angle)*progress)
+    kitten(c,0,0,t,i,lift>2||progress>0,progress===1)
+    c.restore()
   })
 }
 function race(now){
@@ -239,7 +274,9 @@ function race(now){
       if(at+item.width/2<x-26){
         item.done=true
         points++
-        if([1,4,8].includes(points))companions.push(t)
+        if(arrivals.includes(points))companions.push({joined:t,grab:Infinity})
+        if(points===50)transformed=t
+        if(mounts.includes(points))companions[mounts.indexOf(points)].grab=t
         tip.textContent=localise('Lv ')+level()+' · '+moves[moveType]+' · '+points
         break
       }
@@ -248,9 +285,11 @@ function race(now){
         const dx=(u-at)/item.width,dy=(v-floor)/item.height
         return Math.abs(dx)<.5&&dy<0&&dy>-1&&hitTest.isPointInPath(shape,dx*40+20,dy*32+32)
       }
-      if(athlete(null,x,floor,t,phase(t),moveType,inside)){
+      if((points>=50?playerCat:athlete)(null,x,floor,t,phase(t),moveType,inside)){
         elapsed=t;finished=true
-        tip.textContent=localise('Score ')+points+localise(' · Click to retry')
+        tip.textContent=localise('Lv ')+level()+' · '+localise('Score ')+points
+        jump.disabled=true
+        restart.hidden=false
         break
       }
     }
@@ -270,17 +309,38 @@ function race(now){
     }
     c.restore()
   }
-  followers(c,x,floor,elapsed)
   items=items.filter(o=>o.x > -260)
   if(!document.documentElement.classList.contains('paused')&&elapsed<520&&takeoff<0)unfold(c,x,floor,elapsed)
+  else if(points>=50)playerCat(c,x,floor,elapsed,p,moveType)
   else athlete(c,x,floor,elapsed,p,moveType)
+  followers(c,x,floor,elapsed,p)
   if(!finished)runner=requestAnimationFrame(race)
 }
 const runCanvas=jump.querySelector('canvas')
+const restart=document.createElement('button'),confirmRun=document.createElement('dialog')
+restart.id='run-restart'
+restart.hidden=true
+restart.textContent=localise('Restart')
+confirmRun.id='run-confirm'
+confirmRun.setAttribute('aria-labelledby','run-question')
+confirmRun.innerHTML='<form method="dialog"><strong id="run-question"></strong><button value="cancel" autofocus></button><button value="again"></button></form>'
+run.append(restart,confirmRun)
+$('#run-question').textContent=localise('Start a new run?')
+confirmRun.querySelector('[value=cancel]').textContent=localise('Cancel')
+confirmRun.querySelector('[value=again]').textContent=localise('Restart')
+restart.onclick=()=>{
+  if(!finished||confirmRun.open)return
+  confirmRun.returnValue=''
+  confirmRun.showModal()
+}
+confirmRun.onclose=()=>{
+  if(confirmRun.returnValue==='again'&&finished&&!run.hidden)startRun()
+  else if(!run.hidden)restart.focus({preventScroll:true})
+}
 logo.onclick=startRun
 $('.exit').onclick=closeRun
 function trick(){
-  if(finished)return startRun()
+  if(finished)return
   if(elapsed-takeoff<jumpMs)return
   takeoff=elapsed
   const target=items.find(o=>!o.done&&o.cross>elapsed)
@@ -290,7 +350,7 @@ function trick(){
 }
 jump.onclick=trick
 document.addEventListener('keydown',e=>{
-  if(run.hidden)return
+  if(run.hidden||confirmRun.open||e.target===restart&&e.key!=='Escape')return
   if(e.key==='Escape')closeRun()
   if((e.code==='Space'||e.key===' ')&&!e.target.closest('.exit,select')){
     e.preventDefault()
@@ -298,7 +358,7 @@ document.addEventListener('keydown',e=>{
   }
 })
 document.addEventListener('click',e=>{
-  if(run.hidden||run.contains(e.target)||logo.contains(e.target))return
+  if(confirmRun.open||run.hidden||run.contains(e.target)||logo.contains(e.target))return
   if(e.target.closest('button,a,input,select,textarea')||scrollY>run.clientHeight){
     cancelAnimationFrame(runner)
     run.hidden=true
@@ -306,7 +366,7 @@ document.addEventListener('click',e=>{
   }else trick()
 })
 document.addEventListener('focusin',e=>{
-  if(!run.hidden&&!run.contains(e.target)&&!logo.contains(e.target)){
+  if(!confirmRun.open&&!run.hidden&&!run.contains(e.target)&&!logo.contains(e.target)){
     cancelAnimationFrame(runner)
     run.hidden=true
     $('header').classList.remove('playing')
