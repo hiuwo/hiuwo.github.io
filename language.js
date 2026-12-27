@@ -11,7 +11,7 @@ const localise = (() => {
     "Perform a move": ["做出體操動作", "做出体操动作"],
     "Close gymnastics game": ["關閉體操遊戲", "关闭体操游戏"],
     "Hong Kong": ["香港", "香港"],
-    "I manage a neuroscience lab at the University of Hong Kong. Outside the lab, I practise gymnastics, make music and build games and apps.": ["我在香港大學管理一所神經科學實驗室。工作以外，我練體操、創作音樂，也開發遊戲和應用程式。", "我在香港大学管理一所神经科学实验室。工作以外，我练体操、创作音乐，也开发游戏和应用程序。"],
+    "I manage a neuroscience lab at the University of Hong Kong. Outside the lab, I practise gymnastics, create music and turn ideas into games and apps.": ["我在香港大學管理一所神經科學實驗室。工作以外，我練體操、創作音樂，也把想法變成遊戲和應用程式。", "我在香港大学管理一所神经科学实验室。工作以外，我练体操、创作音乐，也把想法变成游戏和应用程序。"],
     "Explore my work": ["了解我的工作", "了解我的工作"],
     "Play with the cat and shapes": ["跟黑貓和幾何圖形互動", "跟黑猫和几何图形互动"],
     "Projects": ["作品", "作品"],
