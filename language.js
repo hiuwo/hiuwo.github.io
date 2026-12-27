@@ -1,6 +1,6 @@
 // English originals map to Traditional and Simplified Chinese.
 const localise = (() => {
-  const strings = {"Howard HW Chan — Neuroscience, games & apps": ["Howard HW Chan — 神經科學、遊戲與應用程式", "Howard HW Chan — 神经科学、游戏与应用程序"],
+  const strings = {"Howard HW Chan | Neuroscience & Research Management": ["Howard HW Chan | 神經科學與科研管理", "Howard HW Chan | 神经科学与科研管理"],
     "hiuwo – play the gymnastics game": ["hiuwo – 玩體操小遊戲", "hiuwo – 玩体操小游戏"],
     "Click to play!": ["按一下開始玩！", "点击开始玩！"],
     "Home": ["首頁", "首页"],
