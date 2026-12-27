@@ -207,3 +207,37 @@ body:has(#about) header{position:sticky;top:0;background:var(--paper);z-index:5}
  .career dt{padding:20px 0 6px;font-size:14px}
  .career dd{border:0;padding:0 0 18px}
 }
+
+.header-tools{display:flex;align-items:center;gap:clamp(8px,1.4vw,24px)}
+#language{font:600 14px Arial,sans-serif;color:var(--ink);height:42px;cursor:pointer;border:0;background:transparent;padding:0 2px}
+#language:hover{color:var(--blue)}
+html:lang(zh) :is(p,summary,dd,li,.tiles>*,h2,.pill,.contact,nav,.hint,.play){letter-spacing:normal}
+html:lang(zh) :is(p,#about .career p,li){line-height:1.7}
+html:lang(zh) main:not(:has(.hero)) h1{font-size:min(13vw,128px);line-height:1.15;letter-spacing:0}
+html:lang(zh) .tiles>*{font-size:clamp(19px,2.65vw,40px)}
+html:lang(zh) .tiles span{white-space:nowrap}
+@media(max-width:980px){
+ #language{font-size:13px;padding:0}
+ .header-tools{gap:6px}
+ .header-tools .contact{padding:9px 12px}
+ nav{gap:14px}
+}
+@media(max-width:740px){
+ html:lang(zh) .tiles>*{font-size:5.3vw}
+ html:lang(zh) .tiles small{font-size:12px}
+ nav{gap:6px}
+}
+@media(max-width:430px){
+ .header-tools .contact{font-size:12px;padding:8px 9px}
+ .header-tools .contact .arrow{display:none}
+ #language{font-size:12px}
+}
+@media(max-width:360px){
+ .logo{font-size:21px;gap:3px}
+ .logo svg{width:28px}
+ .header-tools{gap:3px}
+ .header-tools .contact{padding:7px}
+ html:lang(zh) .tiles>*{padding:12px}
+}
+.header-tools .contact{transition:color .25s,background-color .25s;white-space:nowrap}
+@media(max-width:360px){.header-tools .contact{font-size:11px;padding:7px 6px}}

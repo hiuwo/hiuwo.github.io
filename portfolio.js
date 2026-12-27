@@ -5,7 +5,7 @@ function setMotion(off){
   paused=off
   root.classList.toggle('paused',off)
   root.classList.toggle('enabled',!off)
-  motion.textContent=off?'Enable motion':'Pause motion'
+  motion.textContent=off?localise('Enable motion'):localise('Pause motion')
   document.getAnimations().filter(a=>!a.animationName).forEach(a=>a.cancel())
 }
 function motionPreference(){
@@ -211,14 +211,14 @@ if(beat){
     player.currentTime=0
     player.muted=false
     mute.setAttribute('aria-pressed','false')
-    mute.textContent='Sound on'
-    player.play().catch(()=>{if(active&&player.paused)end('Playback blocked · Retry')})
+    mute.textContent=localise('Sound on')
+    player.play().catch(()=>{if(active&&player.paused)end(localise('Playback blocked · Retry'))})
   }
-  player.onended=()=>{if(active)end(crowdText()+' · Replay')}
+  player.onended=()=>{if(active)end(crowdText()+localise(' · Replay'))}
   mute.onclick=()=>{
     player.muted=!player.muted
     mute.setAttribute('aria-pressed',String(player.muted))
-    mute.textContent=player.muted?'Sound off':'Sound on'
+    mute.textContent=player.muted?localise('Sound off'):localise('Sound on')
     beat.focus({preventScroll:true})
   }
   const canvas=beat.querySelector('canvas'),singer=beat.querySelector('svg')
@@ -227,8 +227,8 @@ if(beat){
   const windowMs=times.map((t,i)=>Math.min(115,.47*Math.min(t-(times[i-1]??0),(times[i+1]??Infinity)-t)))
   let throws=[],nextThrow=0,prop=0
   function crowdText(){
-    if(audience<0)return -audience+(audience===-1?' protester':' protesters')
-    return audience+(audience===1?' listener':' listeners')
+    if(audience<0)return -audience+(audience===-1?localise(' protester'):localise(' protesters'))
+    return audience+(audience===1?localise(' listener'):localise(' listeners'))
   }
   function protest(c,w,h,t,headX,headY,source){
     const angry=-audience
@@ -244,7 +244,7 @@ if(beat){
       c.rotate(-.1)
       c.fillStyle='#161615';c.fillRect(-2,6,4,29);c.fillRect(-24,-12,48,24)
       c.fillStyle='#ffcf32';c.font='bold 13px Arial';c.textAlign='center'
-      c.fillText(angry>=10?'SHH!':'BOO!',0,5)
+      c.fillText(angry>=10?localise('SHH!'):localise('BOO!'),0,5)
       c.restore()
     }
     if(!active||paused)return
@@ -287,7 +287,7 @@ if(beat){
   }
   function expire(t){
     while(deadline<times.length&&times[deadline]+windowMs[deadline]<t){
-      if(!hits.has(deadline))lose(t,'Miss')
+      if(!hits.has(deadline))lose(t,localise('Miss'))
       deadline++
     }
   }
@@ -314,7 +314,7 @@ if(beat){
       note(start+3,h-18,'#304fff')
       note(start+25,h-30,'#ff623e')
     }else{
-      if(t>length+200)return end(crowdText()+' · Replay')
+      if(t>length+200)return end(crowdText()+localise(' · Replay'))
       c.strokeStyle=t-miss<170?'#e23d22':t-flash<150?'#159651':'#161615';c.lineWidth=2.5
       c.beginPath();c.arc(start,y,12,0,Math.PI*2);c.stroke()
       times.forEach((at,i)=>{
@@ -381,8 +381,8 @@ if(beat){
     warning.close()
     active=true;deadline=0;hits=new Set();audience=2;throws=[];prop=0;nextThrow=0;flash=miss=-Infinity
     beat.className='live';mute.hidden=false;stopSong.hidden=false
-    beat.setAttribute('aria-label','Tap when the note reaches the ring')
-    cue.textContent='Tap on the ring'
+    beat.setAttribute('aria-label',localise('Tap when the note reaches the ring'))
+    cue.textContent=localise('Tap on the ring')
     beat.focus({preventScroll:true})
     startMusic()
     frame=requestAnimationFrame(stage)
@@ -396,21 +396,21 @@ if(beat){
     const t=clock()
     expire(t)
     const i=times.findIndex((at,k)=>k>=deadline&&!hits.has(k)&&Math.abs(at-t)<=windowMs[k])
-    if(i<0)return lose(t,'Off beat')
+    if(i<0)return lose(t,localise('Off beat'))
     hits.add(i);audience++;flash=t
     cue.textContent=crowdText()
   }
   const stopSong=$('#stopSong')
-  stopSong.onclick=()=>end('Tap to restart')
+  stopSong.onclick=()=>end(localise('Tap to restart'))
   beat.onclick=tap
   beat.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&active)end('Tap to restart')
+    if(e.key==='Escape'&&active)end(localise('Tap to restart'))
   })
   beat.onkeydown=e=>{
     if(e.code==='Space'){e.preventDefault();if(!e.repeat)tap()}
   }
   new ResizeObserver(()=>{if(!active)stage(performance.now())}).observe(beat)
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)end('Tap to restart')})
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)end(localise('Tap to restart'))})
 }
 
 // Draw only during navigation. All links retain their native destinations.

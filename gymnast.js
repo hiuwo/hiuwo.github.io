@@ -16,7 +16,7 @@ function ball(c,x,y,r,colour){
 }
 const logo=$('.logo'), run=$('#run'), jump=$('#jump'), tip=$('#tip')
 let jumpMs,burst,runner, last, elapsed, items, next, takeoff, moveType, points, finished
-const moves=['Tuck','Front flip','Split leap','Back flip']
+const moves=[localise('Tuck'),localise('Front flip'),localise('Split leap'),localise('Back flip')]
 // The renderer and collision check use the same joint positions and rotation.
 function athlete(c,x,floor,t,p,kind,test){
   const lift=Math.sin(p*Math.PI)**.72,stride=Math.sin(t*.018)
@@ -94,7 +94,7 @@ function startRun(){
   $('header').classList.add('playing')
   jump.focus({preventScroll:true})
   jumpMs=780;burst=0;elapsed=0;points=0;items=[];next=0;takeoff=-2000;finished=false
-  tip.textContent='Click or Space to jump'
+  tip.textContent=localise('Click or Space to jump')
   last=performance.now()
   cancelAnimationFrame(runner)
   runner=requestAnimationFrame(race)
@@ -171,7 +171,7 @@ function race(now){
       if(at+item.width/2<x-26){
         item.done=true
         points++
-        tip.textContent='Lv '+level()+' · '+moves[moveType]+' · '+points
+        tip.textContent=localise('Lv ')+level()+' · '+moves[moveType]+' · '+points
         break
       }
       if(Math.abs(at-x)>item.width/2+26)continue
@@ -181,7 +181,7 @@ function race(now){
       }
       if(athlete(null,x,floor,t,phase(t),moveType,inside)){
         elapsed=t;finished=true
-        tip.textContent='Score '+points+' · Click to retry'
+        tip.textContent=localise('Score ')+points+localise(' · Click to retry')
         break
       }
     }
@@ -213,13 +213,13 @@ function trick(){
   const target=items.find(o=>!o.done&&o.cross>elapsed)
   jumpMs=target?.jump??(780-190*(level()-1)/11)
   moveType=target?.kind??Math.floor(Math.random()*4)
-  tip.textContent='Lv '+level()+' · '+moves[moveType]+' · '+points
+  tip.textContent=localise('Lv ')+level()+' · '+moves[moveType]+' · '+points
 }
 jump.onclick=trick
 document.addEventListener('keydown',e=>{
   if(run.hidden)return
   if(e.key==='Escape')closeRun()
-  if((e.code==='Space'||e.key===' ')&&!e.target.closest('.exit')){
+  if((e.code==='Space'||e.key===' ')&&!e.target.closest('.exit,select')){
     e.preventDefault()
     if(!e.repeat)trick()
   }
