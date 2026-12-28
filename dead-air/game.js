@@ -1,5 +1,5 @@
 const cv=document.querySelector('canvas'),c=cv.getContext('2d'),PI=Math.PI,{sin,cos,abs,hypot,random}=Math,keys={},imgs={},paper='#efe5cd',red='#ff6854',green='#8ed6c2'
-for(let id in views){let im=imgs[id]=new Image;im.src=id+'.jpg?v=1.5'}
+for(let id in views){let im=imgs[id]=new Image;im.src=id+'.jpg?v=1.7'}
 let time=0,g,p,rev=0,mode='title',panel=null,choice=0,fade=0,cool=0,hurt=0,step=0,checkpoint,ac,sound=true
 function rect(x,y,w,h,k){c.fillStyle=k;c.fillRect(x,y,w,h)}
 function word(t,x,y,size=18,k=paper,align='left',font='monospace'){c.fillStyle=k;c.textAlign=align;c.font=size+'px '+font;c.fillText(t,x,y)}
@@ -62,7 +62,7 @@ function start(){
 }
 function finishIntro(){
  reset();Object.assign(p,{y:2.42,sit:0,a:PI});delete p.lean;rev=0;mode='play';save()
- say('437   /   Meeting room','Everyone’s gone. My coat is soaking wet. The last thing I remember is putting on the headset.\n\nThe intercom keeps playing my own voice. “Mei? Bo? Are you still up there?” Then two knocks.\n\nI need to find the *pier gate*.',()=>say('Field kit','W / S to walk. A / D to turn. Double-tap Down to turn around. Hold ACT to run. Face an item or door and tap ACT.\n\nHold AIM and tap ACT to fire a pipette tip. Tap the tool name to switch.\n\nTap the mini-map for the floor plan. Blue marks optional calls.'))
+ say('437   /   Meeting room','Everyone’s gone. My coat is soaking wet. The last thing I remember is putting on the headset.\n\nThe intercom keeps playing my own voice. “Mei? Bo? Are you still up there?” Then two knocks.\n\nI need to find the *pier gate*.',()=>say('Field kit','W / S to walk. A / D to turn. Back + ACT turns you around. Hold ACT to run. Face an item or door and tap ACT.\n\nHold AIM and tap ACT to fire a pipette tip. Tap the tool name to switch.\n\nTap the mini-map for the floor plan. Blue marks optional calls.'))
 }
 function intro(dt){
  let t=elapsed+=dt
@@ -213,7 +213,7 @@ function consolePanel(){
  let str='',y=403
  for(let a of note.split(' ')){if((str+a).length>56){word(str,41,y,16);str='';y+=21}str+=a+' '}word(str,41,y,16)
 }
-function help(){menu('Controls','W / S    Forward / back     A / D   Turn\nHold ACT / K to run. Shift + S    Quick turn\nJ hold   Aim   K   Inspect / use / OK\nR        Switch tool     I  Options     M  Map\n\nHold AIM and tap ACT. Tap the tool name or press R to cycle. OPTIONS → Inventory explains each tool.\n\nDouble-tap Down for a quick turn. Counter lunges with the pipette. Freeze with the strobe, then use slot three.',[['Sound   '+(sound?'ON':'OFF'),()=>{sound=!sound;sound?ac?.resume():ac?.suspend();help()}],['Return',fileDesk]],fileDesk)}
+function help(){menu('Controls','W / S    Forward / back     A / D   Turn\nHold ACT / K to run. S + K    Quick turn\nJ hold   Aim   K   Inspect / use / OK\nR        Switch tool     I  Options     M  Map\n\nHold AIM and tap ACT. Tap the tool name or press R to cycle. OPTIONS → Inventory explains each tool.\n\nBack + ACT for a quick turn. Counter lunges with the pipette. Freeze with the strobe, then use slot three.',[['Sound   '+(sound?'ON':'OFF'),()=>{sound=!sound;sound?ac?.resume():ac?.suspend();help()}],['Return',fileDesk]],fileDesk)}
 function leave(){
  menu('Return to main menu?', 'Save here and return to the title screen? Choose Continue to pick up where you left off.',[['Keep playing',bag],['Save and return',()=>{save();title();choice=1}]],bag)
 }
@@ -227,12 +227,30 @@ function points(r=g.room){
 const dist=o=>hypot(o.x-p.x,o.y-p.y)
 function facing(o){return (o.x-p.x)*sin(p.a)+(o.y-p.y)*cos(p.a)>.34*dist(o)}
 function near(){
- const score=o=>dist(o)-.61*((o.x-p.x)*sin(p.a)+(o.y-p.y)*cos(p.a))/Math.max(.01,dist(o))
- return points().sort((a,b)=>score(a)-score(b)).find(o=>{
- if(dist(o)>=1.93||!facing(o))return false
- let k=o.id?Math.max(0,1-.62/dist(o)):1
- return clearPath(p,{x:p.x+(o.x-p.x)*k,y:p.y+(o.y-p.y)*k},0)
-})}
+ const fx=sin(p.a),fy=cos(p.a)
+ let best,score=Infinity
+ for(let o of points()){
+  const door=o.dest!=null
+  let dx=o.x-p.x,dy=o.y-p.y
+  if(door){
+   // Aim at the closest part of the opening rather than a single dot.
+   let edge=v=>Math.sign(v)*Math.max(0,abs(v)-.76)
+   if(o.j<2)dx=edge(dx);else dy=edge(dy)
+   let out=[fy,-fy,-fx,fx][o.j]
+   if(out<-.08)continue
+  }
+  let d=hypot(dx,dy)
+  if(d>=1.93)continue
+  let offset=door?.46:.115
+  let angle=((dx*fx+dy*fy)+offset)/Math.max(.001,hypot(dx+offset*fx,dy+offset*fy))
+  if(angle<.34)continue
+  let k=door?1:Math.max(0,1-.62/Math.max(.01,d))
+  if(!clearPath(p,{x:p.x+dx*k,y:p.y+dy*k},0))continue
+  let rank=d-.61*angle
+  if(rank<score){best=o;score=rank}
+ }
+ return best
+}
 function enter(o){
  let r=o.dest
  if(r===8)return g.escape?ending():say('Pier gate','Clear the last missing staff record at *G04 security*.')
@@ -500,7 +518,7 @@ function update(dt){
  g.sec+=dt;if(g.escape&&(g.escape-=dt)<=0)return die()
  cool=Math.max(0,cool-dt);hurt=Math.max(0,hurt-dt);captionTime-=dt
  if(wave&&(wave.age+=dt)>.56)wave=null
- let e=closest(),turn=(keys.d?1:0)-(keys.a?1:0),walk=(keys.w?1:0)-(keys.s?1:0)
+ let e=closest(),turn=(keys.d?1:0)-(keys.a?1:0),walk=(keys.w?1:0)-(keys.s&&!waitBack?1:0)
  if(p.pivot){
   let b=p.pivot;b.t+=dt;let u=Math.min(1,b.t/.44)
   p.a=b.from+PI*u*u*(3-2*u)
@@ -541,10 +559,10 @@ function update(dt){
  orient()
 }
 function title(){taps=choice=0;mode='title';reset()}
-let lastBack=-Infinity
+let waitBack=false
 function quickTurn(){
- lastBack=-Infinity
- if(p.pivot)return
+ if(p.pivot||waitBack)return
+ waitBack=true
  p.pivot={t:0,from:p.a};p.turning=p.moving=false;pending.clear();fx(230,80,.24,.12,true)
 }
 function press(k){
@@ -572,7 +590,7 @@ function press(k){
  if(k=='r')equip((g.tool+1)%3)
  if(p.pivot)return
  if((k==='s'||k==='shift')&&keys.s&&keys.shift)return quickTurn()
- if(k==='s'){if(time-lastBack<.33)return quickTurn();lastBack=time}
+ if(k==='s'&&pending.size)return quickTurn()
  if(k=='k')aiming()?attack():interact()
 }
 const keyname=e=>({arrowleft:'a',arrowright:'d',arrowup:'w',arrowdown:'s',' ':'k',enter:'k',e:'k',tab:'i',z:'j',x:'k'})[e.key.toLowerCase()]||e.key.toLowerCase()
@@ -581,6 +599,7 @@ const pending=new Map(),holdMs=195
 function running(){return keys.shift||[...pending.values()].some(t=>performance.now()-t>=holdMs)}
 function beginAct(id){
  if(mode!=='play'||panel||aiming()){press('k');return}
+ if(fade<=0&&keys.s)return quickTurn()
  if(fade<=0&&!pending.size&&!p.pivot)pending.set(id,performance.now())
 }
 function endAct(id,valid){
@@ -602,11 +621,12 @@ function syncKeys(){
  for(let k in keys)keys[k]=false
  for(let k of keyboard.values())keys[k]=true
  for(let b of fingers.values())if(b)keys[b.id]=true
+ if(!keys.s)waitBack=false
  for(let b of controls)b.className=keys[b.id]?'on':''
 }
 function clearInput(){
  pending.clear();keyboard.clear();fingers.clear();syncKeys()
- lastBack=-Infinity;if(p)p.turning=p.moving=false
+ waitBack=false;if(p)p.turning=p.moving=false
 }
 function release(e){
  if(fingers.delete(e.pointerId)){syncKeys();endAct(e.pointerId,e.type==='pointerup')}
@@ -687,7 +707,7 @@ function titleScreen(){
  let list=starts().map(a=>a[0])
  list.forEach((s,i)=>{let y=346+i*34,k=i==choice||list.length==1?paper:'#9b9693';word(s,320,y,24,k,'center','Georgia,serif');if(k==paper){line(187,y-7,242,y-7,red);line(398,y-7,453,y-7,red)}})
  if(cheat||notice>time)word(cheat?'CHEAT MODE   /   HP ∞   POWER ∞':'CHEAT MODE OFF',320,310,15,green,'center')
- word('v1.6.0',621,455,13,'#9e9994','right');word('A  G A M E  B Y  H I U W O',320,455,13,'#9e9994','center')
+ word('v1.7.0',621,455,13,'#9e9994','right');word('A  G A M E  B Y  H I U W O',320,455,13,'#9e9994','center')
 }
 function drawPanel(){
  if(panel.feed)return renderFeed();if(panel.map)return atlas()
@@ -718,8 +738,9 @@ function scene(){
  for(let b of points()){
  if(b.id&&!unfinished(b))continue
  let [x,y,d]=project(b.x,b.y,b.id?1.11:1.58)
- if(d<1.5)continue
- if(b.j===1){if(rev){let [X,Y]=project(b.x,b.y,.08);word('▼ '+(roomTags[b.dest]),X,Math.min(Y,427),16,locked(b.dest)?red:green,'center')}continue}
+ if(d<1.5||x<0||x>640||y<0||y>441)continue
+ if(b.j===1&&!southView()||b.j===0&&southView())continue
+ if(b.id&&!visibleSpot(g.room,rev,Number(b.key.split('-')[1])))continue
  if(b.id){
  let X=b.x,Y=b.y
  function q(dx,dy,z){return project(X+dx,Y+dy,z)}
