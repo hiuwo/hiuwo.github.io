@@ -10,9 +10,10 @@ button.on{background:#87382e;color:white;border-color:#d6765e}
  nav{display:flex;justify-content:space-between;align-items:center;width:min(96vw,570px);padding-bottom:env(safe-area-inset-bottom)}
  canvas{width:min(100vw,calc((96dvh - var(--size) - env(safe-area-inset-bottom))*1.333))}
  section{width:var(--size);height:var(--size);position:relative}
- .pad button:not(#j){position:absolute;width:32%;height:43%;left:34%;top:0;clip-path:polygon(0 0,100% 0,100% 65%,50% 100%,0 65%);transform-origin:50% 116.28%;font-size:20px;padding-bottom:8%;background:linear-gradient(#51585b,#181c20 68%);border:0}
- .pad button.on:not(#j){background:linear-gradient(#b36752,#672d22)}
- #a{transform:rotate(-90deg)}#d{transform:rotate(90deg)}#s{transform:rotate(180deg)}
+ #stick{position:absolute;bottom:0;left:1%;width:87%;height:87%;border-radius:50%;pointer-events:auto;background:radial-gradient(circle,#101519 46%,#22292c 65%,#080b0d 68%,#384044 69%,#121415 72%);box-shadow:inset 0 3px 8px #000,0 2px 2px #ffffff27}
+ #stick::before{content:"";position:absolute;inset:5%;border-radius:50%;background:repeating-conic-gradient(from -2deg,#899696 0deg 4deg,transparent 4deg 90deg);mask:radial-gradient(circle,transparent 60%,black 61%)}
+ #nub{position:absolute;inset:26%;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse at 48% 37%,#242c31 25%,#495357 48%,#596468 54%,#343c41 57%,#13181c 68%);box-shadow:0 6px 10px #000,0 -1px 1px #8d9899;transition:transform .1s ease-out}
+ #stick.active #nub{transition:none;box-shadow:0 7px 14px #000,0 0 0 1px #9dbebc}
  #j{position:absolute;right:-2%;top:0;width:34%;height:21%;border-radius:6px;font-size:clamp(10px,2.7vw,13px);color:#b4dbca}#j.on{background:#8a3426;color:white}
  .actions{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8%;padding:1%}
  .actions button{border-radius:100px;box-shadow:inset 0 2px 3px #ffffff29,inset 0 -5px 7px #0006,0 3px 0 #080a0a;letter-spacing:.06em}
@@ -28,6 +29,6 @@ button.on{background:#87382e;color:white;border-color:#d6765e}
 </style>
 <canvas width=640 height=480></canvas>
 <footer><span><b>WASD</b> Move / turn</span><span><b>S + K</b> Quick turn</span><span><b>J</b> Aim</span><span><b>K</b> Act · hold to run</span><span><b>R</b> Switch tool</span><span><b>I</b> Options</span><span><b>M</b> Map</span></footer>
-<nav><section class="pad"><button id=w aria-label="Forward">▲</button><button id=a aria-label="Turn left">▲</button><button id=s aria-label="Back">▲</button><button id=d aria-label="Turn right">▲</button><button id=j aria-label="Hold to aim">AIM</button></section>
+<nav><section class="pad"><div id="stick" role="group" aria-label="Movement joystick"><div id="nub"></div></div><button id=j aria-label="Hold to aim">AIM</button></section>
 <section class="actions"><button id=i>OPTIONS</button><button id=k>ACT<small>HOLD TO RUN</small></button></section></nav>
-<script src="views.js?v=1.7"></script><script src="model.js?v=1.7"></script><script src="plan.js?v=1.7"></script><script src="game.js?v=1.7"></script></html>
+<script src="views.js?v=1.8"></script><script src="model.js?v=1.8"></script><script src="plan.js?v=1.8"></script><script src="game.js?v=1.8"></script></html>

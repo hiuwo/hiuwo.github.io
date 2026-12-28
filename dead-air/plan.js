@@ -154,17 +154,12 @@ function objective(){
  return label+'  /  '+names[r].split('/   ').pop()
 }
 function guidance(){
- let [r,id,label]=goals()[0],next=journey(g.room,r)[1]
- let target=next!=null?points().find(b=>b.dest===next):g.boss&&!g.down?g.en[7][0]:points().find(b=>(b.id??b.dest)===id)
- if(!target)return
- let a=Math.round(Math.atan2(target.x-p.x,target.y-p.y)*4/PI)*PI/4
- let text=next!=null?'To '+(target.name.startsWith('Lift to')?target.name:roomTags[next]):label
- let w=52+text.length*9.3
- rect(8,44,w,36,'#040e15db')
- c.save();c.translate(28,62);c.rotate(a+(southView()?PI:0));poly([[0,-13],[10,9],[0,4],[-10,9]],'#f7d487');c.restore()
- word(text,46,67,15,'#f7d487')
- let side=g.room===10&&!g.mei?(g.reserve?'Mei · Intercom':'Mei · Rotor'):g.room===13&&!g.bo?'Bo · Intercom':g.room===9?(!g.mei?(southView()?'→  Mei · Lab':'←  Mei · Lab'):null):g.room===12&&!g.bo?'→  Bo · WC':null
- if(side&&!g.escape){rect(8,82,135,23,'#040e15cc');word(side,16,98,13,'#86cee6')}
+ let [r,id,label]=goals()[0]
+ let text=(g.room===r?'':roomTags[r]+'  ·  ')+label
+ rect(8,44,20+text.length*9.25,31,'#040e15db')
+ word(text,18,65,15,'#f7d487')
+ let side=g.room===10&&!g.mei?(g.reserve?'Mei · Intercom':'Mei · Rotor'):g.room===13&&!g.bo?'Bo · Intercom':g.room===9&&!g.mei?'Mei · Centrifuges':g.room===12&&!g.bo?'Bo · Washroom':null
+ if(side&&!g.escape){rect(8,77,21+side.length*8,24,'#040e15cc');word(side,18,94,13,'#86cee6')}
 }
 const centres=[[0,790],[-166,790],[166,790],[0,210],[-166,250],[166,190],[0,18],[166,351],[0,896],[0,446],[-166,446],[166,505],[0,613],[166,613]]
 let chartView={x:0,y:0,k:1,room:6},dragMap=null
@@ -229,10 +224,15 @@ function atlas(){
   let [x,y]=mapXY(i),s=mapScale(i),[w,h]=layouts[i],done=!need.has(i)
   if(i===8){word('EXIT',x,y,13,g.escape?green:red,'center');continue}
   footprint(i,x,y,s,done?'#353b3f':i===g.room?'#295c62':g.vis.includes(i)?'#25424d':'#162e3a',i===r?'#f7d487':done?'#585d60':'#77a39f')
+  if(i===r){
+   let pulse=.065+.036*sin(time*2.4)
+   rect(x-w*s,y-h*s,2*w*s,2*h*s,'rgba(255,235,183,'+pulse+')')
+  }
   if(k>.65){
    for(let b of points(i)){
     let u=x+b.x*s,t=y-b.y*s
     if(b.id){
+     if(i!==r)continue
      let num=objects[i].indexOf(b.id)+1,col=['mei','bo','link','rotor'].includes(b.id)&&unfinished(b)?'#85d3ff':i===dest&&target===b.id?'#ffcd70':unfinished(b)?paper:'#829090'
      dot(u,t,8,'#0a1419');word(num,u,t+5,13,col,'center')
     }else rect(u-3,t-3,6,6,locked(b.dest,i)?red:green)

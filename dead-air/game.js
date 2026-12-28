@@ -62,21 +62,30 @@ function start(){
 }
 function finishIntro(){
  reset();Object.assign(p,{y:2.42,sit:0,a:PI});delete p.lean;rev=0;mode='play';save()
- say('437   /   Meeting room','Everyone’s gone. My coat is soaking wet. The last thing I remember is putting on the headset.\n\nThe intercom keeps playing my own voice. “Mei? Bo? Are you still up there?” Then two knocks.\n\nI need to find the *pier gate*.',()=>say('Field kit','W / S to walk. A / D to turn. Back + ACT turns you around. Hold ACT to run. Face an item or door and tap ACT.\n\nHold AIM and tap ACT to fire a pipette tip. Tap the tool name to switch.\n\nTap the mini-map for the floor plan. Blue marks optional calls.'))
+ say('437   /   Meeting room','Everyone’s gone. My coat is soaking wet. The last thing I remember is putting on the headset.\n\nThe intercom keeps playing my own voice. “Mei? Bo? Are you still up there?” Then two knocks.\n\nI need to find the *pier gate*.',()=>say('Field kit','Slide the stick or use WASD. Back + ACT turns you around. Hold ACT to run. Face an item or door and tap ACT.\n\nHold AIM and tap ACT to fire a pipette tip. Tap the tool name to switch.\n\nTap the mini-map for the floor plan. Blue marks optional calls.'))
 }
 function intro(dt){
- let t=elapsed+=dt
+ let raw=elapsed+=dt,t=raw-5
  if(t>=17)return finishIntro()
  rect(0,0,640,480,'#030708')
  let sub='',label='NORTH PIER   /   22.10.48'
- if(t<5){
-  for(let i=0;i<8;i++)for(let x=0;x<640;x+=2){
-   let a=x+t*150-i*29,b=a%170-85
-   rect(x,123+i*31+sin(a*.7)*(2+Math.exp(-b*b/62)*(14+t*t)),2,2,i===7?red:green)
+ if(raw<10){
+  let alarm=raw>=6.6
+  for(let j=0;j<2;j++){
+   let x=18+307*j,im=j&&!alarm?imgs.r70:imgs.r30
+   rect(x,84,297,255,'#11222a')
+   if(im.naturalWidth)c.drawImage(im,x+2,119,293,218)
+   word(j?'DR KIT LAU   /   HEADSET':'EIGHT   /   OCTOPUS',x+12,108,16,green)
+   rect(x+2,305,293,33,'#020b10da')
+   word(j&&!alarm?'Tank camera':'Kit’s walk to the pier',x+12,327,15,j&&alarm?red:paper)
+   for(let u=0;u<293;u+=2){
+    let a=u+raw*129-(alarm?0:j*51),b=a%96-48
+    rect(x+2+u,370+sin(a*.36)*(2+Math.exp(-b*b/88)*16),2,2,alarm?red:green)
+   }
   }
-  word('SUBJECT 08    /    LINK '+Math.min(100,t*26|0)+'%',40,386,16,green)
-  sub=t<2.6?'“Eight, tonight you get to walk in my shoes.”':'“Kit, disconnect. She’s feeding it back.”'
-  if(t>=4.2&&t-dt<4.2)fx(1450,23,1.5,.42,true)
+  label=alarm?'FEEDBACK   /   IDENTICAL SIGNALS':'VISION EXCHANGE   /   TRIAL 07'
+  sub=raw<3.3?'“Eight can see my walk through the lab.”':!alarm?'“And I can see her tank through my headset.”':'“Kit, you’re both seeing the corridor. Disconnect!”'
+  if(raw>=6.6&&raw-dt<6.6)fx(1450,23,1.5,.42,true)
  }else if(t<9){
   if(imgs.r30.naturalWidth)c.drawImage(imgs.r30,0,0,640,480)
   rect(0,0,640,480,'rgba(0,0,0,'+Math.min(1,(t-5)*.34+.35*sin(t*32)**8)+')')
@@ -92,7 +101,7 @@ function intro(dt){
   if(t<12&&Math.floor((t-9)*2.7)>Math.floor((t-dt-9)*2.7))fx(175,48,.18,.14)
  }
  rect(0,0,640,62,'black');rect(0,412,640,68,'black')
- word(label,26,39,15,green);word('ACT  /  SKIP',610,39,14,paper,'right');word(sub,320,451,18,paper,'center')
+ word(label,26,39,15,green);word('K   SKIP…',610,39,14,paper,'right');word(sub,320,451,18,paper,'center')
 }
 function reset(){clearInput();wave=null;captionTime=cool=hurt=fade=0;panel=null}
 function snapshot(){return JSON.stringify([g,rev,cool,hurt])}
@@ -213,7 +222,22 @@ function consolePanel(){
  let str='',y=403
  for(let a of note.split(' ')){if((str+a).length>56){word(str,41,y,16);str='';y+=21}str+=a+' '}word(str,41,y,16)
 }
-function help(){menu('Controls','W / S    Forward / back     A / D   Turn\nHold ACT / K to run. S + K    Quick turn\nJ hold   Aim   K   Inspect / use / OK\nR        Switch tool     I  Options     M  Map\n\nHold AIM and tap ACT. Tap the tool name or press R to cycle. OPTIONS → Inventory explains each tool.\n\nBack + ACT for a quick turn. Counter lunges with the pipette. Freeze with the strobe, then use slot three.',[['Sound   '+(sound?'ON':'OFF'),()=>{sound=!sound;sound?ac?.resume():ac?.suspend();help()}],['Return',fileDesk]],fileDesk)}
+function help(){
+ menu('Controls','',[['Sound   '+(sound?'On':'Off'),()=>{sound=!sound;sound?ac?.resume():ac?.suspend();help()}],['Back',fileDesk]],fileDesk)
+ panel.guide=true
+}
+function drawGuide(){
+ rect(10,9,620,462,'#09151bfa')
+ word('Controls',32,47,25,paper,'left','Georgia')
+ let rows=[['Action','Touch','Keyboard'],['Move','Slide up / down','W / S'],['Turn','Slide left / right','A / D'],['Quick turn','Back + ACT','S + K'],['Run','Forward + hold ACT','W + hold K'],['Interact','Tap ACT','K'],['Attack','Hold AIM + tap ACT','Hold J + K'],['Switch tool','Tap tool name','R'],['Map','Tap mini-map','M'],['Menu / back','Options / Cancel','I / Esc']]
+ rows.forEach((row,i)=>{
+  let y=56+i*32
+  rect(26,y,588,31,i===0?'#2d444a':i%2?'#14272f':'#101e24')
+  row.forEach((t,j)=>word(t,[39,207,451][j],y+22,16,i&&!j?'#d5c098':i?paper:green))
+ })
+ panel.top=381
+ panel.opts.forEach(([t],i)=>{rect(26,381+i*41,588,39,choice===i?'#385451':'#19282e');word((choice===i?'›  ':'   ')+t,41,406+i*41,16,paper)})
+}
 function leave(){
  menu('Return to main menu?', 'Save here and return to the title screen? Choose Continue to pick up where you left off.',[['Keep playing',bag],['Save and return',()=>{save();title();choice=1}]],bag)
 }
@@ -270,7 +294,7 @@ function transmission(who,script,after){
  function show(){
   let [speaker,body]=script[lineNo]
   menu(speaker,body,[['Continue',()=>{if(++lineNo<script.length)show();else{panel=null;after?.()}}]])
-  panel.feed={who,start:time,index:lineNo}
+  panel.feed={who,start:time,index:lineNo,skip:()=>{panel=null;after?.()}}
   fx(860,260,.08,.06,true)
  }
  show()
@@ -290,7 +314,7 @@ function renderFeed(){
  }
  rect(0,0,640,56,'#010405');rect(0,345,640,135,'#010405')
  dot(28,28,4,other?green:red);word(other?'LOCAL':who==='dispatch'?'TANK 08   /   RETURN FEED':'INTERCOM   /   LIVE',44,34,15,green)
- word('CONFIRM   ›',607,34,15,paper,'right')
+ word('I   SKIP…',607,34,15,paper,'right')
  word(panel.title,30,374,20,'#f0c782')
  let y=403,s=''
  for(let a of panel.body.split(' ')){if((s+a).length>53){word(s,30,y,18);s='';y+=25}s+=a+' '}
@@ -518,7 +542,7 @@ function update(dt){
  g.sec+=dt;if(g.escape&&(g.escape-=dt)<=0)return die()
  cool=Math.max(0,cool-dt);hurt=Math.max(0,hurt-dt);captionTime-=dt
  if(wave&&(wave.age+=dt)>.56)wave=null
- let e=closest(),turn=(keys.d?1:0)-(keys.a?1:0),walk=(keys.w?1:0)-(keys.s&&!waitBack?1:0)
+ let e=closest(),turn=stick.id!=null?stick.x:(keys.d?1:0)-(keys.a?1:0),walk=stick.id!=null?(waitBack&&stick.y<0?0:stick.y):(keys.w?1:0)-(keys.s&&!waitBack?1:0)
  if(p.pivot){
   let b=p.pivot;b.t+=dt;let u=Math.min(1,b.t/.44)
   p.a=b.from+PI*u*u*(3-2*u)
@@ -528,7 +552,7 @@ function update(dt){
  if(aiming()&&e&&!turn)p.a=Math.atan2(e.x-p.x,e.y-p.y)
  else p.a+=dt*turn*2.62
  if(p.moving){
- let speed=walk<0?-1.32:running()?3.7:1.85
+ let speed=walk*(walk<0?1.32:running()?3.7:1.85)
  let X=p.x,Y=p.y,before=p.walk
  p.x+=dt*speed*sin(p.a);p.y+=dt*speed*cos(p.a);clamp(p)
  let advance=(p.x-X)*sin(p.a)+(p.y-Y)*cos(p.a)
@@ -565,9 +589,19 @@ function quickTurn(){
  waitBack=true
  p.pivot={t:0,from:p.a};p.turning=p.moving=false;pending.clear();fx(230,80,.24,.12,true)
 }
+function confirmSkip(){
+ let previous=panel
+ let resume=()=>{panel=previous;choice=0;if(panel?.feed)panel.feed.start=time-.85}
+ menu('Skip scene?','',[['Keep watching',resume],['Skip scene',previous?.feed?.skip||finishIntro]],resume)
+ panel.skipPrompt=true
+}
 function press(k){
  audio()
- if(mode=='intro'){if(k=='k'||k=='i')finishIntro();return}
+ if(mode==='intro'&&!panel){if(k==='k'||k==='i')confirmSkip();return}
+ if(panel?.feed){
+  if(['i','escape'].includes(k))return confirmSkip()
+  if(k==='k'&&time-panel.feed.start<.85)return
+ }
  if(mode=='title'){
  let list=starts()
  if(k=='w'||k=='s'){choice=(choice+list.length+(k=='w'?-1:1))%list.length;fx(330,230)}
@@ -599,7 +633,7 @@ const pending=new Map(),holdMs=195
 function running(){return keys.shift||[...pending.values()].some(t=>performance.now()-t>=holdMs)}
 function beginAct(id){
  if(mode!=='play'||panel||aiming()){press('k');return}
- if(fade<=0&&keys.s)return quickTurn()
+ if(fade<=0&&(keys.s||stick.y<-.35))return quickTurn()
  if(fade<=0&&!pending.size&&!p.pivot)pending.set(id,performance.now())
 }
 function endAct(id,valid){
@@ -608,27 +642,58 @@ function endAct(id,valid){
 }
 let lastLayout=''
 function labels(){
- let state=panel?'menu':mode==='intro'?'intro':mode==='title'?'title':aiming()?'aim':running()?'run':'play'
+ let state=panel?.feed?'feed':panel?'menu':mode==='intro'?'intro':mode==='title'?'title':aiming()?'aim':running()?'run':'play'
  if(state===lastLayout)return
  lastLayout=state
  for(let b of controls){
-  if(b.id==='k')b.innerHTML=({menu:'CONFIRM',title:'CONFIRM',intro:'SKIP',aim:'USE',run:'RUN',play:'ACT<small>HOLD TO RUN</small>'})[state]
-  if(b.id==='i'){b.textContent=panel?'CANCEL':'OPTIONS';b.disabled=mode==='title'||mode==='intro'}
+  if(b.id==='k')b.innerHTML=({feed:'NEXT',menu:'CONFIRM',title:'CONFIRM',intro:'SKIP',aim:'USE',run:'RUN',play:'ACT<small>HOLD TO RUN</small>'})[state]
+  if(b.id==='i'){b.textContent=panel?.feed?'SKIP…':panel?'CANCEL':'OPTIONS';b.disabled=mode==='title'||mode==='intro'&&!panel}
   if(b.id==='j')b.disabled=state!=='aim'&&state!=='play'&&state!=='run'
  }
 }
+const pad=document.getElementById('stick'),nub=document.getElementById('nub')
+const stick={id:null,x:0,y:0,dir:'',repeat:0}
+function resetStick(){
+ Object.assign(stick,{id:null,x:0,y:0,dir:''})
+ pad.className='';nub.style.transform=''
+}
+function slide(e){
+ if(e.pointerId!==stick.id)return
+ let b=pad.getBoundingClientRect(),r=b.width/2
+ let x=(e.clientX-b.left-r)/r,y=(r+b.top-e.clientY)/r,d=hypot(x,y)
+ let shift=Math.min(1,d/.72)/Math.max(.0001,d)
+ nub.style.transform='translate('+(x*shift*52)+'%,'+(-y*shift*52)+'%)'
+ let axis=a=>Math.sign(a)*Math.min(1,Math.max(0,(abs(a*shift)-.16)/.84))
+ let back=stick.y<-.35
+ stick.x=axis(x);stick.y=axis(y)
+ if(stick.y>=-.08&&!keys.s)waitBack=false
+ if(mode==='play'&&!panel){
+  if(!back&&stick.y<-.35&&pending.size&&fade<=0)quickTurn()
+  return
+ }
+ let dir=d<.29?'':abs(x)>abs(y)?x>0?'d':'a':y>0?'w':'s'
+ if(dir!==stick.dir){stick.dir=dir;stick.repeat=time+.4;if(dir)press(dir)}
+}
+pad.onpointerdown=e=>{
+ if(stick.id!=null)return
+ e.preventDefault();audio();stick.id=e.pointerId;pad.className='active'
+ try{pad.setPointerCapture(e.pointerId)}catch{}
+ slide(e)
+}
+pad.onpointermove=slide
 function syncKeys(){
  for(let k in keys)keys[k]=false
  for(let k of keyboard.values())keys[k]=true
  for(let b of fingers.values())if(b)keys[b.id]=true
- if(!keys.s)waitBack=false
+ if(!keys.s&&stick.y>=-.08)waitBack=false
  for(let b of controls)b.className=keys[b.id]?'on':''
 }
 function clearInput(){
- pending.clear();keyboard.clear();fingers.clear();syncKeys()
+ resetStick();pending.clear();keyboard.clear();fingers.clear();syncKeys()
  waitBack=false;if(p)p.turning=p.moving=false
 }
 function release(e){
+ if(e.pointerId===stick.id){resetStick();syncKeys()}
  if(fingers.delete(e.pointerId)){syncKeys();endAct(e.pointerId,e.type==='pointerup')}
 }
 onkeydown=e=>{
@@ -644,19 +709,8 @@ onblur=()=>{clearInput();if(mode=='play'&&!panel&&fade<=0)bag()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)onblur()})
 for(let ev of ['resize','pagehide','orientationchange'])window.addEventListener(ev,clearInput)
 for(let ev of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(ev,release,true)
-window.addEventListener('pointermove',e=>{
- if(!fingers.has(e.pointerId))return
- if(!e.buttons&&e.pointerType==="mouse")return release(e)
- let b=fingers.get(e.pointerId)
- if(b&&!['a','w','s','d'].includes(b.id))return
- let hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('.pad button')
- if(!hit||!['w','s','a','d'].includes(hit.id))hit=null
- if(hit===b)return
- fingers.set(e.pointerId,hit);syncKeys()
- if(hit)press(hit.id)
-},true)
 for(let ev of ['touchend','touchcancel'])document.addEventListener(ev,e=>{
- if(!e.touches.length){for(let id of fingers.keys())pending.delete(id);fingers.clear();syncKeys()}
+ if(!e.touches.length){resetStick();for(let id of fingers.keys())pending.delete(id);fingers.clear();syncKeys()}
 },{capture:true,passive:true})
 for(let ev of ['contextmenu','gesturestart','gesturechange','gestureend','selectstart','dblclick','dragstart','touchstart','touchmove','touchend'])document.addEventListener(ev,e=>{if(e.cancelable)e.preventDefault()},{passive:false})
 for(let b of controls){
@@ -673,6 +727,7 @@ cv.onpointercancel=()=>dragMap=null
 cv.onwheel=e=>{if(panel?.map){e.preventDefault();chartView.k*=Math.exp(-e.deltaY*.001);boundMap()}}
 cv.onpointerdown=e=>{let r=cv.getBoundingClientRect(),y=(e.clientY-r.top)*480/r.height
  let x=(e.clientX-r.left)*640/r.width
+ if(panel?.feed&&x>=470&&y<62){confirmSkip();return}
  if(panel?.map){panStart(e,x,y);return}
  if(panel?.screen){
   if(x>=514&&y<=62){panel.back();return}
@@ -689,7 +744,7 @@ cv.onpointerdown=e=>{let r=cv.getBoundingClientRect(),y=(e.clientY-r.top)*480/r.
   else fx(340+taps*60,320,.09)
   return
  }
- if(panel){if(panel.top==null)return;let i=Math.floor((y-panel.top)/32);if(i>=0&&i<panel.opts.length)choice=i;else if(panel.opts.length>1)return}
+ if(panel){if(panel.top==null)return;let i=Math.floor((y-panel.top)/(panel.guide?41:32));if(i>=0&&i<panel.opts.length)choice=i;else if(panel.opts.length>1)return}
  else if(mode=='title'){choice=Math.floor((y-322)/34);if(choice<0||choice>=starts().length){choice=0;return}}
  press('k')
 }
@@ -707,10 +762,10 @@ function titleScreen(){
  let list=starts().map(a=>a[0])
  list.forEach((s,i)=>{let y=346+i*34,k=i==choice||list.length==1?paper:'#9b9693';word(s,320,y,24,k,'center','Georgia,serif');if(k==paper){line(187,y-7,242,y-7,red);line(398,y-7,453,y-7,red)}})
  if(cheat||notice>time)word(cheat?'CHEAT MODE   /   HP ∞   POWER ∞':'CHEAT MODE OFF',320,310,15,green,'center')
- word('v1.7.0',621,455,13,'#9e9994','right');word('A  G A M E  B Y  H I U W O',320,455,13,'#9e9994','center')
+ word('v1.8.0',621,455,13,'#9e9994','right');word('A  G A M E  B Y  H I U W O',320,455,13,'#9e9994','center')
 }
 function drawPanel(){
- if(panel.feed)return renderFeed();if(panel.map)return atlas()
+ if(panel.guide)return drawGuide();if(panel.feed)return renderFeed();if(panel.map)return atlas()
  if(panel.screen)return consolePanel()
  let {title,body,opts,map}=panel
  rect(0,0,640,480,'#0008')
@@ -795,8 +850,10 @@ function scene(){
 }
 let last=performance.now()
 function frame(now){
- let dt=Math.min(.05,(now-last)/1000);time+=dt;last=now;labels();update(dt);c.imageSmoothingEnabled=false
- if(mode=='title')titleScreen();else if(mode=='intro')intro(dt);else if(!panel?.feed)scene()
+ let dt=Math.min(.05,(now-last)/1000);time+=dt;last=now
+ if(stick.dir&&!panel?.skipPrompt&&time>=stick.repeat&&(panel||mode==='title')){stick.repeat=time+.19;press(stick.dir)}
+ labels();update(dt);c.imageSmoothingEnabled=false
+ if(mode=='title')titleScreen();else if(mode=='intro')intro(panel?0:dt);else if(!panel?.feed)scene()
  if(panel)drawPanel()
  for(let y=0;y<480;y+=3)rect(0,y,640,1,'#00000021')
  requestAnimationFrame(frame)
