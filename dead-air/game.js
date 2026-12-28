@@ -1,6 +1,6 @@
 const cv=document.querySelector('canvas'),c=cv.getContext('2d'),PI=Math.PI,{sin,cos,abs,hypot,random}=Math,keys={},imgs={},paper='#efe5cd',red='#ff6854',green='#8ed6c2'
 for(let id in views){let im=imgs[id]=new Image;im.src=id+'.jpg'}
-let time=0,g,p,rev=0,mode='title',panel=null,choice=0,fade=0,shot=0,hurt=0,reload=0,step=0,firing=0,target,checkpoint,ac,sound=true
+let time=0,g,p,rev=0,mode='title',panel=null,choice=0,fade=0,cool=0,hurt=0,step=0,checkpoint,ac,sound=true
 function rect(x,y,w,h,k){c.fillStyle=k;c.fillRect(x,y,w,h)}
 function word(t,x,y,size=18,k=paper,align='left',font='monospace'){c.fillStyle=k;c.textAlign=align;c.font=size+'px '+font;c.fillText(t,x,y)}
 function poly(q,k){c.fillStyle=k;c.beginPath();for(let [x,y] of q)c.lineTo(x,y);c.closePath();c.fill()}
@@ -20,19 +20,19 @@ function project(x,y,z){
 }
 let cheat=false,taps=0,notice=0
 function aiming(){return !!keys.j}
-function boost(){if(cheat){p.hp=100;g.mag=7}}
+function boost(){if(cheat){p.hp=100}}
 const names=['G   /  Lift lobby','LGS3   /  Seminar room','LGS4   /  Night office','4F   /  West corridor','L438   /  Acoustics','L436   /  Cold store','L437   /  Recording suite','B   /  Relay room']
 const links=[[3,8,1,2],[-1,-1,-1,0],[-1,-1,0,-1],[6,0,4,5],[-1,-1,-1,3],[-1,-1,3,-1],[7,3,-1,-1],[-1,6,-1,-1]]
 const objects=[
- ['phone','ammo','directory',''],
- ['roll','med','ammo','cassette'],
- ['safe','report','med','ammo'],
- ['blood','ammo','call','med'],
- ['wiring','spool','ammo','letter'],
- ['lock','ammo','coat','med'],
- ['deck','engineer','ammo','med'],
- ['relay','ammo','line','med']]
-const objNames={phone:'Intercom',ammo:'9 mm box',med:'Dressing',directory:'Directory',roll:'Attendance sheet',cassette:'Lecture tape',safe:'Key safe',report:'Duty report',blood:'Bloody print',call:'Call light',wiring:'Service diagram',spool:'Empty reel',letter:'Letter',lock:'Freezer latch',coat:'Lab coat',deck:'Tape deck',engineer:'Sound log',relay:'Main relay',line:'Extension 21'}
+ ['phone','cell','directory',''],
+ ['roll','med','cell','cassette'],
+ ['safe','report','med','cell'],
+ ['blood','cell','call','med'],
+ ['wiring','spool','cell','letter'],
+ ['lock','cell','coat','med'],
+ ['deck','engineer','cell','med'],
+ ['relay','cell','line','med']]
+const objNames={phone:'Intercom',cell:'Equipment battery',med:'Dressing',directory:'Directory',roll:'Attendance sheet',cassette:'Lecture tape',safe:'Key safe',report:'Duty report',blood:'Bloody print',call:'Call light',wiring:'Service diagram',spool:'Empty reel',letter:'Letter',lock:'Freezer latch',coat:'Lab coat',deck:'Tape deck',engineer:'Sound log',relay:'Main relay',line:'Extension 21'}
 const files={
  phone:'“Kit? It’s Yan. I’m in the recording booth, L437. Someone outside keeps asking me to let them in.”\n\nA pause. “Kit, they’re using my voice.”',
  directory:'G   LGS3 seminar room · LGS4 night office\n4F  L438 acoustics · L437 recording suite · L436 cold store\n\nAfter hours, collect the lift key in LGS4.',
@@ -51,13 +51,13 @@ function objective(){
 function enemy(x,y,type=0){return{x,y,a:PI,hp:[3,2,14][type],type,wind:0,stun:0,walk:0}}
 function start(){taps=0;
  p={x:0,y:-3.6,a:0,hp:100,walk:0}
- g={p,room:0,mag:7,ammo:8,med:1,files:[],taken:{},vis:[0],kills:0,sec:0,used:0,en:[[],[],[enemy(0,3)], [enemy(-1,2),enemy(2,3.4)], [enemy(-1,2.7),enemy(-1,-3.6)], [enemy(2,-2,1),enemy(2,3)], [enemy(-1,2),enemy(1,3,1)], []]}
+ g={p,room:0,tool:0,cells:5,med:1,files:[],taken:{},vis:[0],kills:0,sec:0,used:0,en:[[],[],[enemy(0,3)], [enemy(-1,2),enemy(2,3.4)], [enemy(-1,2.7),enemy(-1,-3.6)], [enemy(2,-2,1),enemy(2,3)], [enemy(-1,2),enemy(1,3,1)], []]}
  rev=0;mode='play';checkpoint=null;reset();boost();save()
- say('23.41    /    Pok Fu Lam','21 Sassoon Road · HKUMed Laboratory Block\n\nYour sister Yan just rang from L437. She’s locked in the sound booth. You signed her out two hours ago.\n\nFind the lift key. Start with the attendance sheet in LGS3.',()=>say('Night duty','Turn with A / D. W walks forward, S backs up. Hold Shift to run. Back + Run turns you around.\n\nK inspects nearby glints and doors. Hold J or AIM, then tap K / ACT to fire. R reloads. I opens your case and notes. Tap the minimap or press M for the full plan.'))
+ say('23.41    /    Pok Fu Lam','21 Sassoon Road · HKUMed Laboratory Block\n\nYour sister Yan just rang from L437. She’s locked in the sound booth. You signed her out two hours ago.\n\nFind the lift key. Start with the attendance sheet in LGS3.',()=>say('Night duty','W / S to walk. A / D to turn. Hold RUN or Shift to sprint. ACT or K inspects.\n\nYan left her lab kit. Hold READY or J and tap ACT or K to ring the fork. Strike when the echo lunges for a counter.\n\nTap the tool name or press R to switch. Freeze with the strobe, then use the mixer up close.'))
 }
-function reset(){clearInput();shot=hurt=reload=firing=fade=0;panel=null;for(let k in keys)keys[k]=false}
+function reset(){clearInput();wave=null;captionTime=cool=hurt=fade=0;panel=null;for(let k in keys)keys[k]=false}
 function save(){checkpoint=JSON.stringify([g,rev]);try{localStorage.deadAir21=checkpoint}catch{}}
-function restore(){taps=0;[g,rev]=JSON.parse(checkpoint);p=g.p;settle();if(g.escape&&mode=="end")g.escape=Math.max(g.escape,45);reset();boost();mode='play'}
+function restore(){taps=0;[g,rev]=JSON.parse(checkpoint);p=g.p;if(g.tool==null){g.tool=0;g.cells=5;g.used=0}settle();if(g.escape&&mode=="end")g.escape=Math.max(g.escape,45);reset();boost();mode='play'}
 try{checkpoint=localStorage.deadAir21}catch{}
 function menu(title,body,opts,back){clearInput();choice=0;panel={title,body,opts,back};fx(650,320,.11,.04)}
 function say(title,body,next){menu(title,body,[['Continue',()=>{panel=null;next?.()}]])}
@@ -71,9 +71,9 @@ function closePanel(){clearInput();panel=null}
 const back=['Leave',closePanel]
 function bag(){
  let items=[g.key&&'Lift key',g.spool&&'Spool',g.tape&&'Tape',g.open&&'Master reel',g.rescue&&"Booth open"].filter(Boolean)
- menu('Field case    /    '+(p.hp>65?'Fine':p.hp>30?'Caution':'Danger')+' '+p.hp,(cheat?'Unlimited health and ammunition':'9 mm     '+g.mag+' / 7      Reserve   '+g.ammo)+'\n'+(items.join('  ·  ')||'No key items')+'\n\n'+objective(),[['Use dressing    × '+g.med,()=>{if(g.med&&p.hp<100){p.hp=Math.min(100,p.hp+55);g.med--;fx(260,510,.5);bag()}else fx(100,50)}],['Read documents',()=>journal()],['Map',map],['Reload',()=>{closePanel();loadGun()}],['Controls & sound',help],['Main menu',leave],['Return',closePanel]],closePanel)
+ menu('Field case    /    '+(p.hp>65?'Fine':p.hp>30?'Caution':'Danger')+' '+p.hp,kit[g.tool].name+'   ·   '+(cheat?'∞':g.cells)+' charges'+'\n'+(items.join('  ·  ')||'No key items')+'\n\n'+objective(),[['Use dressing    × '+g.med,()=>{if(g.med&&p.hp<100){p.hp=Math.min(100,p.hp+55);g.med--;fx(260,510,.5);bag()}else fx(100,50)}],['Read documents',()=>journal()],['Map',map],['Lab kit · Change tool',toolsMenu],['Controls & sound',help],['Main menu',leave],['Return',closePanel]],closePanel)
 }
-function help(){menu('Controls','W / S    Forward / back     A / D   Turn\nShift    Run    Shift + S    Quick turn\nJ hold   Aim    K   Inspect / fire / OK\nR        Reload     I  Case     M  Map\n\nHold AIM and tap ACT to fire. Hold RUN to sprint. CANCEL goes back. CASE has the map and reload.',[['Sound   '+(sound?'ON':'OFF'),()=>{sound=!sound;sound?ac?.resume():ac?.suspend();help()}],['Return',closePanel]],closePanel)}
+function help(){menu('Controls','W / S    Forward / back     A / D   Turn\nShift    Run    Shift + S    Quick turn\nJ hold   Ready   K   Inspect / use / OK\nR        Switch tool     I  Case     M  Map\n\nHold READY and tap ACT. Tap the tool name or READY + CASE to cycle. CASE → Lab kit explains each tool.\n\nThe fork counters lunges. Freeze a group with the strobe, then shatter with the mixer.',[['Sound   '+(sound?'ON':'OFF'),()=>{sound=!sound;sound?ac?.resume():ac?.suspend();help()}],['Return',closePanel]],closePanel)}
 function leave(){
  menu('Return to main menu?', 'Save here and return to the title screen? Choose Continue to pick up where you left off.',[['Keep playing',closePanel],['Save and return',()=>{save();title();choice=1}]],closePanel)
 }
@@ -94,7 +94,7 @@ function enter(o){
  if(g.boss&&!g.down&&g.room==7)return say('Sealed','The broadcast has taken over the door. Stop the thing in this room.')
  let j=links[r].indexOf(g.room),[x,y]=layouts[r][4][j]
  clearInput();p.x=x+(j===2?.83:j===3?-.83:0);p.y=y+(j===0?-.88:j===1?.88:0);p.a=[PI,0,PI/2,-PI/2][j];p.moving=false
- g.room=r;rev=j==0?1:0;settle();fade=1.12;shot=reload=0;fx(210,39,.9,.34,true);fx(88,45,1,.17)
+ g.room=r;rev=j==0?1:0;settle();fade=1.12;wave=null;captionTime=cool=0;fx(210,39,.9,.34,true);fx(88,45,1,.17)
  if(!g.vis.includes(r))g.vis.push(r)
  save()
 }
@@ -120,9 +120,9 @@ function interact(){
  if(o.dest!=null)return enter(o)
  let {id,key}=o
  if(files[id])return read(id)
- if(id=='ammo'||id=='med'||id=='spool'){
-  g.taken[key]=1;if(id=='ammo')g.ammo+=6;else if(id=='med')g.med++;else g.spool=true
-  fx(590,1020,.14);return say(objNames[id],id=='ammo'?'Six rounds.':id=='med'?'A sealed pressure dressing. Use it from your case.':'An empty take-up reel. It fits the deck in L437.')
+ if(id=='cell'||id=='med'||id=='spool'){
+  g.taken[key]=1;if(id=='cell')g.cells+=2;else if(id=='med')g.med++;else g.spool=true
+  fx(590,1020,.14);return say(objNames[id],id=='cell'?'Two charges for the strobe and vortex mixer. Tap the tool name at bottom right to switch.':id=='med'?'A sealed pressure dressing. Use it from your case.':'An empty take-up reel. It fits the deck in L437.')
  }
  if(id=='safe')return g.key?say('Safe','Empty.'):code()
  if(id=='lock')return g.tape||g.open?say('Latch','The freezer is empty.'):latch()
@@ -140,32 +140,123 @@ function interact(){
 function stamp(n){return Math.floor(n/60)+':'+String(Math.floor(n)%60).padStart(2,0)}
 function ending(){
  mode='end';checkpoint=null;try{localStorage.removeItem('deadAir21')}catch{}
- menu(g.rescue?'Ending A   /   Two fares':'Ending B   /   Last service',(g.rescue?'Yan is waiting at the stop. When the minibus arrives, she takes your hand. Neither of you says a word until you’re halfway down Pok Fu Lam Road.':'You make the last minibus alone. The driver hands you a phone. “Your sister,” he says. From every seat behind you, Yan asks why you didn’t wait.')+'\n\n'+stamp(g.sec)+'   ·   '+g.kills+' silenced   ·   '+g.used+' shots\n\nDEAD AIR    /    A game by hiuwo',[['Title screen',title]])
+ menu(g.rescue?'Ending A   /   Two fares':'Ending B   /   Last service',(g.rescue?'Yan is waiting at the stop. When the minibus arrives, she takes your hand. Neither of you says a word until you’re halfway down Pok Fu Lam Road.':'You make the last minibus alone. The driver hands you a phone. “Your sister,” he says. From every seat behind you, Yan asks why you didn’t wait.')+'\n\n'+stamp(g.sec)+'   ·   '+g.kills+' silenced   ·   '+g.used+' tool uses\n\nDEAD AIR    /    A game by hiuwo',[['Title screen',title]])
 }
 function die(){
  mode='end';fx(170,26,1.4,.3)
  menu('Signal lost',p.hp<=0?'It speaks with your voice now.':'The gate has sealed. The broadcast resumes.',[['Retry from doorway',restore],['Title screen',title]])
 }
-function loadGun(){if(cheat||reload||shot>0||!g.ammo||g.mag==7)return;reload=.85;fx(3400,230,.48,.19,true)}
-function closest(){return g.en[g.room].filter(e=>e.hp>0&&clearPath(e,p,0,1.2)).sort((x,y)=>dist(x)-dist(y))[0]}
-function fire(){
- if(reload||shot>0)return
- let e=closest(),knife=!g.mag&&!g.ammo
- if(!g.mag&&!knife)return loadGun()
- if(!knife){if(!cheat)g.mag--;g.used++;shot=.36;fx(4900,90,.52,.65,true);fx(144,32,.32,.35)}
- else{shot=.51;fx(620,230,.22,.3,true)}
- if(!e||knife&&dist(e)>1.95)return
- p.a=Math.atan2(e.x-p.x,e.y-p.y)
- e.hp--;e.stun=e.type==2?.11:.36;if(e.type!=2)e.wind=0;e.x+=sin(p.a)*.19;e.y+=cos(p.a)*.19;clamp(e)
- if(e.type==2&&e.hp==7){fx(135,29,1,.32);say("Feedback surge","It tears itself free of the last cable. It’s much faster now. Run to the far end if you need room to reload.")}
- if(e.hp<=0){g.kills++;fx(110,24,.89,.24);if(e.type==2)g.down=true}
+const kit=[
+ {name:'Tuning fork',short:'FORK',cost:0,radius:2.18,delay:.62,color:'#ffda89',action:'Ring',note:'Strike one echo at close range. Wait for the red COUNTER signal to reflect its attack for triple damage. No battery needed.'},
+ {name:'Lab strobe',short:'STROBE',cost:1,radius:5,delay:.36,color:'#84e4ff',action:'Freeze',note:'Freeze all nearby echoes in sight for four seconds. The relay creature breaks free sooner. Switch to the mixer while they glow blue.'},
+ {name:'Vortex mixer',short:'VORTEX',cost:2,radius:3.12,delay:1.06,color:'#ef9984',action:'Pulse',note:'Send out a pulse that knocks echoes back. Frozen echoes shatter for extra damage. Get close before using it.'}
+]
+let wave=null,caption='',captionTime=0
+function hint(s){caption=s;captionTime=1.05}
+function equip(n){
+ g.tool=n;hint(kit[n].name);fx(320+n*115,170,.16,.13,true)
+}
+function toolsMenu(){
+ let a=kit[g.tool]
+ menu('Lab kit    /    '+(cheat?'∞':g.cells)+' charges',a.name+'   ·   '+a.note,[
+ ...kit.map((u,n)=>[(n==g.tool?'✓ ':'  ')+u.name+'    /    '+(u.cost?u.cost+' charge'+(u.cost>1?'s':''):'Free'),()=>{equip(n);toolsMenu();choice=n}]),
+ ['Return to game',closePanel]],bag);panel.kit=true
+}
+function reachable(e,n=g.tool){return e.hp>0&&clearPath(e,p,0,n===0?.86:1.19)}
+function closest(){return g.en[g.room].filter(e=>reachable(e)).sort((a,b)=>dist(a)-dist(b))[0]}
+function attack(){
+ if(cool>0)return
+ let n=g.tool,u=kit[n],targets=g.en[g.room].filter(e=>reachable(e)&&dist(e)<=u.radius).sort((a,b)=>dist(a)-dist(b))
+ if(!cheat&&g.cells<u.cost){equip(0);hint('Low power · Fork ready');return}
+ if(!targets.length){hint('Move closer');fx(160,90,.17,.05);return}
+ let e=targets[0];p.a=Math.atan2(e.x-p.x,e.y-p.y)
+ if(!cheat)g.cells-=u.cost
+ g.used++;cool=u.delay
+ wave={x:p.x,y:p.y,a:p.a,n,age:0,hits:[]}
+ if(n===0){targets.length=1;fx(512,512,.76,.15);fx(1024,1020,.43,.06);fx(3500,180,.09,.29,true)}
+ if(n===1){fx(2100,430,.26,.15,true);fx(1820,2340,.24,.05)}
+ if(n===2){fx(90,310,.39,.23);fx(165,42,.73,.26);fx(570,56,.7,.32,true)}
+ let surge=false,combo=false,counter=false
+ for(let v of targets){
+  let boss=v.type==2,old=v.hp
+  if(n===1){
+   v.ice=boss?2.25:4;v.wind=v.stun=0
+  }else{
+   let reflect=n===0&&v.wind>0,shatter=n===2&&v.ice>0
+   combo||=shatter;counter||=reflect
+   v.hp-=shatter?5:reflect?3:n===2?2:1
+   if(shatter)v.ice=0
+   v.stun=boss?(reflect||n===2?.52:.08):n===2?.8:.32
+   if(!boss||reflect||n===2)v.wind=0
+   let force=n===2?1.28:reflect?.75:.16,a=Math.atan2(v.x-p.x,v.y-p.y)
+   for(let i=0;i<8;i++){v.x+=sin(a)*force/8;v.y+=cos(a)*force/8;clamp(v)}
+   if(boss&&old>7&&v.hp<=7&&v.hp>0)surge=true
+   if(v.hp<=0){v.ice=0;g.kills++;fx(110,24,.89,.24);if(boss)g.down=true}
+  }
+  wave.hits.push([v.x,v.y])
+ }
+ if(combo){hint('SHATTER');fx(4300,240,.56,.34,true)}
+ else if(counter){hint('COUNTER × 3');fx(768,750,.68,.11)}
+ else if(n===1)hint('Frozen · Switch tools')
+ else if(n===2)hint('Pulse × '+targets.length)
+ else captionTime=0
+ if(surge){fx(135,29,1,.32);say('Feedback surge','It tears itself free of the last cable. Wait for its lunge and strike the fork, or freeze it with the strobe and follow with the mixer.')}
+}
+function effects(){
+ if(wave){
+  let {x,y,a,n,age,hits}=wave,u=kit[n],t=Math.min(1,age/.54)
+  c.save();c.globalAlpha=(1-t)*.88
+  for(let j=0;j<3;j++){
+   let rad=(t-j*.13)*u.radius*1.4
+   if(rad<0)continue
+   let last
+   for(let i=0;i<=52;i++){
+    let b=a+(i/52-.5)*(n===0?1.3:PI*2)
+    let q=project(x+sin(b)*rad,y+cos(b)*rad,n===2?.14:1.16)
+    if(last&&last[2]>.75&&q[2]>.75)line(last[0],last[1],q[0],q[1],u.color,1.8)
+    last=q
+   }
+  }
+  for(let [X,Y] of hits){
+   let [i,j,z]=project(X,Y,1.2)
+   if(z>1)for(let l=0;l<14;l++){let d=190*t*(1+.4*sin(l*54))/z;rect(i+cos(l*2.4)*d,j+sin(l*2.4)*d+t*t*34,3,4,u.color)}
+  }
+  c.restore()
+ }
+ for(let e of g.en[g.room])if(e.hp>0&&(e.ice>0||e.wind>0)){
+  let [x,y,d]=project(e.x,e.y,e.type===2?2.48:1.94)
+  if(d>1)word(e.ice>0?'❄ '+e.ice.toFixed(1):'!',x,y,18,e.ice>0?kit[1].color:red,'center')
+ }
+}
+function instrumentIcon(n,x,y){
+ c.save();c.translate(x,y)
+ let k=kit[n].color
+ if(!n){
+  line(-5,-10,-5,2,paper,2);line(5,-10,5,2,paper,2);line(-6,2,6,2,paper,2);line(0,2,0,11,k,3)
+ }else if(n===1){
+  rect(-12,-8,24,16,'#70929a');rect(-9,-5,18,10,k)
+  for(let i=-1;i<=1;i++)line(i*6,-10,i*8,-14,k)
+ }else{
+  rect(-11,-4,22,14,'#72868c');rect(-11,-4,22,3,paper);rect(-6,-10,12,6,k);dot(5,4,3,'#241e19');rect(-8,3,6,2,green)
+ }
+ c.restore()
+}
+function toolHUD(o){
+ let u=kit[g.tool],e=closest(),can=e&&dist(e)<=u.radius
+ rect(463,442,177,38,'#19252b')
+ rect(464,441,175*(1-Math.min(1,cool/(wave?kit[wave.n].delay:1.08))),2,u.color)
+ instrumentIcon(g.tool,482,462)
+ word(u.short+'  '+(cheat?'∞':g.cells)+'  ↻',563,467,16,u.color,'center')
+ let counter=e&&e.wind>0&&g.tool===0&&can
+ let text=counter?'COUNTER!':captionTime>0?caption:aiming()?(!e?'No echo':!can?'Move closer':cool>0?'Recovering':u.action):o?'◇ '+o.name:''
+ if(text)word(text,305,467,Math.min(16,475/text.length),counter?red:paper,'center')
 }
 function update(dt){
  if(mode!='play'||panel)return
  if(fade>0){if((fade-=dt)<=0)fx(400,55,.34,.35,true);return}
  g.sec+=dt;if(g.escape&&(g.escape-=dt)<=0)return die()
- shot=Math.max(0,shot-dt);hurt=Math.max(0,hurt-dt)
- if(reload>0&&(reload-=dt)<=0){let n=Math.min(g.ammo,7-g.mag);g.mag+=n;g.ammo-=n;reload=0;fx(1400,130,.16,.26,true)}
+ cool=Math.max(0,cool-dt);hurt=Math.max(0,hurt-dt);captionTime-=dt
+ if(wave&&(wave.age+=dt)>.56)wave=null
  let e=closest(),turn=(keys.d?1:0)-(keys.a?1:0),walk=(keys.w?1:0)-(keys.s?1:0)
  p.moving=!!walk&&!aiming()
  if(aiming()&&e)p.a=Math.atan2(e.x-p.x,e.y-p.y)
@@ -180,6 +271,7 @@ function update(dt){
  if(a.hp<=0)continue
  let d=dist(a),boss=a.type==2,reach=boss?1.6:1.03
  let path=pursue(a);a.a=Math.atan2(path.x-a.x,path.y-a.y);a.moving=false
+ if(a.ice>0){a.ice-=dt;continue}
  if((a.stun-=dt)>0)continue
  if(a.wind>0){
  a.wind-=dt
@@ -208,11 +300,12 @@ function press(k){
  return
  }
  if(fade>0)return
+ if(k=='i'&&aiming())return equip((g.tool+1)%3)
  if(k=='i')bag()
  if(k=='m')map()
- if(k=='r')loadGun()
+ if(k=='r')equip((g.tool+1)%3)
  if((k=='s'||k=='shift')&&keys.s&&keys.shift)p.a+=PI
- if(k=='k')aiming()?fire():interact()
+ if(k=='k')aiming()?attack():interact()
 }
 const keyname=e=>({arrowleft:'a',arrowright:'d',arrowup:'w',arrowdown:'s',' ':'k',enter:'k',e:'k',tab:'i',z:'j',x:'k'})[e.key.toLowerCase()]||e.key.toLowerCase()
 const keyboard=new Map(),fingers=new Map(),controls=[...document.querySelectorAll('nav button')]
@@ -269,6 +362,7 @@ cv.onpointerdown=e=>{let r=cv.getBoundingClientRect(),y=(e.clientY-r.top)*480/r.
  let x=(e.clientX-r.left)*640/r.width
  if(panel?.map){closePanel();return}
  if(mode=='play'&&!panel&&fade<=0){
+  if(x>=461&&y>=435){equip((g.tool+1)%3);return}
   if(x>=515&&y<132){map();return}
   if(x>=399&&x<515&&y<49){leave();return}
  }
@@ -294,7 +388,7 @@ function titleScreen(){
  word('2 1    S A S S O O N    R O A D',320,282,17,'#ffc1a7','center')
  let list=checkpoint?['New game','Continue']:['Start game']
  list.forEach((s,i)=>{let y=367+i*34,k=i==choice||list.length==1?paper:'#9b9693';word(s,320,y,24,k,'center','Georgia,serif');if(k==paper){line(187,y-7,242,y-7,red);line(398,y-7,453,y-7,red)}})
- if(cheat||notice>time)word(cheat?'CHEAT MODE   /   HP ∞   AMMO ∞':'CHEAT MODE OFF',320,325,15,green,'center')
+ if(cheat||notice>time)word(cheat?'CHEAT MODE   /   HP ∞   POWER ∞':'CHEAT MODE OFF',320,325,15,green,'center')
  word('A  G A M E  B Y  H I U W O',320,455,13,'#9e9994','center')
 }
 function drawPanel(){
@@ -308,7 +402,7 @@ function drawPanel(){
  word(title,68,y+36,23,green,'left','Georgia,serif')
  y+=70;for(let t of lines){word(t,68,y,17);y+=22}
  panel.top=y-5
- opts.forEach(([s],i)=>{if(i==choice)rect(60,y-5,520,30,'#304045');word((choice==i?'›  ':'   ')+s,70,y+16,17,i==choice?paper:'#a9b6b5');y+=32})
+ opts.forEach(([s],i)=>{if(i==choice)rect(60,y-5,520,30,'#304045');if(panel.kit&&i<3)instrumentIcon(i,553,y+10);word((choice==i?'›  ':'   ')+s,70,y+16,17,i==choice?paper:'#a9b6b5');y+=32})
 }
 function scene(){
  let im=imgs['r'+g.room+rev]
@@ -327,7 +421,7 @@ function scene(){
  for(let i=0;i<4;i++){let j=(i+1)%4;poly([f[i],f[j],t[j],t[i]],k)}
  poly(t,top)
  }
- if(b.id=='ammo')cube(.095,.1,'#6d241c','#bc8c64')
+ if(b.id=='cell'){cube(.09,.19,'#1e4c59','#e5be62');let [u,v]=q(0,0,1.21);word('+',u,v,13,'#ffdf72','center')}
  else if(b.id=='med'){cube(.145,.125,'#979789','#ded6bb');poly([q(-.106,-.026,1.13),q(.106,-.026,1.13),q(.106,.026,1.13),q(-.106,.026,1.13)],'#b53325');poly([q(-.028,-.102,1.13),q(.028,-.102,1.13),q(.028,.102,1.13),q(-.028,.102,1.13)],'#b53325')}
  else if(files[b.id])cube(.105,.008,'#b5ad90','#d9d2b4')
  else if(b.id!='lock'&&b.id!='relay'){cube(.152,.18,'#222326','#636050');let [u,v]=q(0,0,1.19);rect(u-2,v-1,4,2,red)}
@@ -338,8 +432,8 @@ function scene(){
  }
  let all=[...g.en[g.room],p].sort((a,b)=>(rev?-1:1)*(b.y-a.y))
  drawCast(all)
- if(shot>.28)rect(0,0,640,480,'#ffc88d48')
- if(closest()&&aiming()){let e=closest(),[u,v,d]=project(e.x,e.y,e.type==2?2.55:1.9);if(d>1)word('⌄',u,v,21,red,'center')}
+ effects()
+ if(aiming()&&closest()&&!(closest().ice>0||closest().wind>0)){let e=closest(),[u,v,d]=project(e.x,e.y,e.type==2?2.55:1.9);if(d>1)word('⌄',u,v,21,red,'center')}
  if(g.escape&&sin(time*6)>.2)rect(0,0,640,480,'#ff1e001f')
  if(random()<.02)rect(0,0,640,480,'#0003')
  let v=c.createRadialGradient(320,236,132,320,236,395);v.addColorStop(0,'#0000');v.addColorStop(1,hurt>.6?'#a60909df':'#000c');rect(0,0,640,480,v)
@@ -351,8 +445,7 @@ function scene(){
  let col=p.hp>65?green:p.hp>30?'#f2b651':red
  for(let j=0;j<60;j++){let x=(j+time*48)%60;rect(14+j,462+sin(x*.4)*1.4+(x<10?sin(x*.72)*9:0),2,2,col)}
  word(cheat?'HP ∞':p.hp>65?'Fine':p.hp>30?'Caution':'Danger',83,467,16,col)
- word(cheat?'9mm  ∞':reload?'Loading':g.ammo+g.mag?'9mm  '+g.mag+' / '+g.ammo:'Melee',627,467,16,paper,'right')
- if(aiming()||o)word(aiming()?(closest()?'Fire':'No target'):'◇   '+o.name,320,467,16,'#fff0ac','center')
+ toolHUD(o)
  if(fade>0){
  rect(0,0,640,480,'#020202')
  let a=Math.min(1,Math.max(0,(1.05-fade)*1.5)),x=228+184*cos(a*1.55),d=40*sin(a*1.55)

@@ -25,12 +25,13 @@ function drawCast(all){
  ink.putImageData(pixels,0,0);c.drawImage(cast,0,0)
 }
 function actor(o){
- const hero=o===p,big=o.type===2,fast=o.type===1,dead=o.hp<=0,aim=hero&&aiming(),run=hero&&o.moving&&keys.shift,phase=o.walk||0
+ const hero=o===p,big=o.type===2,fast=o.type===1,dead=o.hp<=0,aim=hero&&(aiming()||wave&&wave.age<.32),run=hero&&o.moving&&keys.shift,phase=o.walk||0
  const scale=hero?1:big?1.36:fast?.9:1.01,A=cos(o.a),B=sin(o.a)
  const lean=dead?1.51:o.stun>0?-.22:hero?(run?.18:aim?.09:.035):fast?.63:.23+.08*sin(time*3)
  const stride=o.moving?sin(phase)*(run?.365:.285):0,hip=.927-Math.abs(stride)*.146+(dead?0:.004*sin(time*2.6))
  const tint=[[.94,1,1],[1.13,.97,.8],[.94,1,1.09],[.87,1,1.11],[.9,1.04,.91],[.75,.94,1.26],[1.22,.87,.8],[1,.96,.87]][g.room].slice()
- if(shot>.23){tint[0]+=.45;tint[1]+=.27}
+ if(o.ice>0){tint[0]*=.54;tint[1]*=1.48;tint[2]*=2.35}
+ if(wave&&wave.n===1&&wave.age<.18){tint[1]+=.28;tint[2]+=.52}
  if(o.stun>.22){tint[0]+=.44;tint[1]*=.74}
  const coat=hero?0x647581:big?0x6e3930:fast?0x825044:0xb4ada0,cloth=hero?0x39404a:0x433f41,boot=0x242225,vest=0x303a40,metal=0x87857b,skin=hero?0xba8062:0x897562,hair=hero?0x211c1c:0x403833,wound=0x661611
  let l=cos(lean),m=sin(lean),az=o.a+.83
@@ -124,7 +125,13 @@ function actor(o){
  oval(0,Y+.093,h+.046,.031,.007,hero?.005:.031,hero?0x642f24:wound)
  for(let s of [-1,1]){
   let arm=-stride*s,shoulder=[s*.209,0,H+.404],elbow=[s*.25,arm*.54-.035,H+.119],hand=[s*.25,arm+.041,H-.132+abs(arm)*.49]
-  if(aim){elbow=[s*.192,.244,H+.332];hand=[s*.034,.51,H+.45+shot*.21-reload*.29]}
+  let strike=hero&&wave&&wave.n===g.tool?sin(PI*Math.min(1,wave.age/.4)):0
+  if(aim){
+   elbow=[s*.203,.198,H+.29]
+   hand=g.tool===0?[s*.124-.11*strike,.388+.139*strike,H+.392-.135*strike]:[s*.135,.362+.033*strike,H+.282+.074*strike]
+  }else if(hero&&g.tool!==0){
+   elbow=[s*.23,.024,H+.134];hand=[s*.135,.276,H+.096]
+  }
   else if(run){elbow=[s*.246,arm*.57-.06,H+.161];hand=[s*.213,arm*.5+.175,H+.236+arm*.43]}
   if(!hero){elbow=[s*.291,.203,H+.21];hand=[s*.28,.46,H+.27+.16*sin(time*3+s)+(o.wind>0?.34:0)]}
   loft(shoulder,elbow,[[-.22,.042,.041,coat],[-.1,.079,.082,coat],[.12,.085,.092,coat],[.31,.074,.077,coat],[.47,.072,.079,coat],[.52,.078,.083,0x4f5960],[.64,.074,.079,coat],[.66,.057,.06,skin],[.89,.048,.05,skin],[1.11,.049,.048,skin]])
@@ -133,11 +140,30 @@ function actor(o){
   oval(x,y+.014,z-.026,.044,.037,.057,k)
   for(let i=0;i<4;i++)box(x+s*.006,y+.045,z+.001-i*.017,.061,.023,.014,hero?0x453e39:skin)
   if(hero&&s==1){
-   let high=aim||run
-   box(x,y+.031,z,.032,.049,.135,0x1c1d20)
-   box(x,y+(high?.079:.04),z+(high?.057:-.062),.045,high?.214:.074,high?.061:.224,0x17191a)
-   box(x,y+(high?.079:.081),z+(high?.084:-.062),.043,high?.209:.016,high?.023:.21,0x5c5c59)
-   if(aim&&shot>.22){let [u,v]=point(x,y+.224,z+.053);poly(Array.from({length:18},(_,j)=>[u+cos(j*.698)*(j%2?5:24*random()),v+sin(j*.698)*(j%2?6:24*random())]),'#fff4b0')}
+   if(g.tool===0){
+    let a=aim?.23+strike*1.46:-.53
+    const rod=(u,j,t,r,color)=>loft([x+u,y+sin(a)*j,z+cos(a)*j],[x+u,y+sin(a)*t,z+cos(a)*t],[[0,r,r,color],[1,r,r,color]],7)
+    rod(0,-.115,.167,.022,0xbb9a60)
+    rod(0,.063,.089,.026,0x2e4648)
+    box(x,y+sin(a)*.16,z+cos(a)*.16,.144,.038,.039,0xcac5b0)
+    for(let sign of [-1,1]){
+     rod(sign*.06,.154,.51,.016,0xd4dbd6)
+     rod(sign*.06,.463,.515,.025,strike?0xffdf95:0xe6b463)
+    }
+   }else if(g.tool===1){
+    box(0,y,z,.232,.129,.174,0x3d565c)
+    box(0,y+.065,z,.205,.026,.128,0xd1e3e5)
+    box(0,y+.083,z,.171,.013,.08,0x73c9e4)
+    for(let j=-1;j<=1;j++)box(0,y-.068,z+.029*j,.142,.008,.013,0x152931)
+    box(.08,y,z+.092,.038,.041,.024,0xef943f)
+   }else{
+    let u=.018*strike*sin(time*87)
+    box(0,y,z,.237,.22,.18,0x436271)
+    box(0,y,z+.072,.241,.221,.034,0xbdbbab)
+    oval(u,y,z+.124,.083,.083,.051,0x1e1e23,10)
+    box(.05,y-.117,z,.044,.022,.044,0xff9346)
+    box(-.042,y-.115,z,.077,.016,.028,0x80dbac)
+   }
   }
  }
 }
