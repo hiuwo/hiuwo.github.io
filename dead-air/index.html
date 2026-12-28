@@ -14,7 +14,10 @@ button.on{background:#87382e;color:white;border-color:#d6765e}
  .pad button.on:not(#j){background:linear-gradient(#b36752,#672d22)}
  #a{transform:rotate(-90deg)}#d{transform:rotate(90deg)}#s{transform:rotate(180deg)}
  #j{position:absolute;right:-2%;top:0;width:34%;height:21%;border-radius:6px;font-size:clamp(10px,2.7vw,13px);color:#b4dbca}#j.on{background:#8a3426;color:white}
- .actions{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:5%;padding:2%}
+ .actions{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8%;padding:1%}
+ .actions button{border-radius:100px;box-shadow:inset 0 2px 3px #ffffff29,inset 0 -5px 7px #0006,0 3px 0 #080a0a;letter-spacing:.06em}
+ #i{width:65%;height:28%;margin-left:19%;color:#b4d4d2;border-color:#576f78}
+ #k{width:74%;height:52%;margin-right:12%;font-size:clamp(13px,3.75vw,19px)}
  small{display:block;font:10px monospace;color:#babbb6;margin-top:4px}
  #k{border-color:#b46c55;color:#ffcfb3}
 }
@@ -24,7 +27,7 @@ button.on{background:#87382e;color:white;border-color:#d6765e}
 }
 </style>
 <canvas width=640 height=480></canvas>
-<footer><span><b>WASD</b> Move / turn</span><span><b>Shift</b> Run</span><span><b>J</b> Aim</span><span><b>K</b> Use / inspect</span><span><b>R</b> Switch tool</span><span><b>I</b> Options</span><span><b>M</b> Map</span></footer>
+<footer><span><b>WASD</b> Move / turn</span><span><b>Shift</b> Run</span><span><b>J</b> Aim</span><span><b>K</b> Act · hold to run</span><span><b>R</b> Switch tool</span><span><b>I</b> Options</span><span><b>M</b> Map</span></footer>
 <nav><section class="pad"><button id=w aria-label="Forward">▲</button><button id=a aria-label="Turn left">▲</button><button id=s aria-label="Back">▲</button><button id=d aria-label="Turn right">▲</button><button id=j aria-label="Hold to aim">AIM</button></section>
-<section class="actions"><button id=shift>RUN<small>HOLD</small></button><button id=i>OPTIONS</button><button id=k>ACT<small>USE</small></button><button id=escape>CANCEL</button></section></nav>
-<script src="views.js?v=1.4"></script><script src="model.js?v=1.4"></script><script src="plan.js?v=1.4"></script><script src="game.js?v=1.4"></script></html>
+<section class="actions"><button id=i>OPTIONS</button><button id=k>ACT<small>HOLD TO RUN</small></button></section></nav>
+<script src="views.js?v=1.5"></script><script src="model.js?v=1.5"></script><script src="plan.js?v=1.5"></script><script src="game.js?v=1.5"></script></html>

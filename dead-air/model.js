@@ -12,20 +12,24 @@ function tri(a,b,d,col,shade,tint){
   let X=x+.5-a[0],Y=y+.5-a[1],j=(X*h-Y*w)/area,k=(Y*u-X*v)/area
   if(j<0||k<0||j+k>1)continue
   let n=y*640+x,z=a[2]+j*(b[2]-a[2])+k*(d[2]-a[2])
-  if(z>=depth[n])continue
+  if(z>=depth[n]){
+   if(outline&&col!==null&&!data[n*4+3]){data[n*4]=127;data[n*4+1]=211;data[n*4+2]=222;data[n*4+3]=93}
+   continue
+  }
   depth[n]=z;if(col===null)continue
   let f=((x*5347^y*7937^x*y*313)&31)-15
   f*=.23+Math.min(1,G/125)*.39
   data[n*4]=R+f;data[n*4+1]=G+f;data[n*4+2]=B+f;data[n*4+3]=255
  }
 }
+let outline=false
 function drawCast(all){
  depth.fill(1e5);pixels.data.fill(0)
- if(mode!=="intro")occlude();for(let o of all)if(project(o.x,o.y,1)[2]>1.45)actor(o)
+ if(mode!=="intro")occlude();for(let o of all)if(project(o.x,o.y,1)[2]>1.45){outline=o===p;actor(o);outline=false}
  ink.putImageData(pixels,0,0);c.drawImage(cast,0,0)
 }
 function actor(o){
- const hero=o===p,big=o.type===2,fast=o.type===1,dead=o.hp<=0,aim=hero&&(aiming()||wave&&wave.age<.32),run=hero&&o.moving&&keys.shift,phase=o.walk||0
+ const hero=o===p,big=o.type===2,fast=o.type===1,dead=o.hp<=0,aim=hero&&(aiming()||wave&&wave.age<.32),run=hero&&o.moving&&running(),phase=o.walk||0
  const scale=hero?1:big?1.36:fast?.9:1.01,A=cos(o.a),B=sin(o.a)
  const lean=o.lean??(dead?1.51:o.stun>0?-.22:hero?(run?.18:aim?.09:.035):fast?.63:.23+.08*sin(time*3))
  const sit=o.sit||0,L=run?.91:hero?.67:PI/6
@@ -34,7 +38,7 @@ function actor(o){
   return o.moving?[t<.5?L*(.5-2*t):-L*.5*cos((t-.5)*2*PI),t<.5?0:-sin(2*PI*t)]:[0,0]
  }
  const stride=leg(1)[0],hip=.927-.365*sit-abs(stride)*.23+(dead?0:.004*sin(time*2.6))
- const tint=[[.94,1,1],[1.13,.97,.8],[.94,1,1.09],[.87,1,1.11],[.9,1.04,.91],[.75,.94,1.26],[1.22,.87,.8],[1,.96,.87]][g.room].slice()
+ const tint=[[.94,1,1],[1.13,.97,.8],[.94,1,1.09],[.87,1,1.11],[.9,1.04,.91],[.75,.94,1.26],[.85,.98,1.1],[.71,.96,1.12],[1,1,1],[.94,1,1],[1,.94,.83],[.83,.96,1],[.88,.96,1],[1,.97,.93]][g.room].slice()
  if(o.ice>0){tint[0]*=.54;tint[1]*=1.48;tint[2]*=2.35}
  if(wave&&wave.n===1&&wave.age<.18){tint[1]+=.28;tint[2]+=.52}
  if(o.stun>.22){tint[0]+=.44;tint[1]*=.74}
