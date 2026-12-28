@@ -26,9 +26,12 @@ button.on{background:#87382e;color:white;border-color:#d6765e}
  body{--size:min(24vw,45dvh,205px)}canvas{width:min(100vw,133.33dvh)}
  nav{position:absolute;bottom:1%;width:100%;padding:0 max(5px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(5px,env(safe-area-inset-left));pointer-events:none;opacity:.81}button{pointer-events:auto;font-size:11px}#j{font-size:10px}
 }
+#stick span{position:absolute;inset:13%;text-align:center;color:#c6d4d7;font:700 11px monospace;pointer-events:none}
+#stick span:nth-child(2){transform:rotate(90deg)}#stick span:nth-child(3){transform:rotate(180deg)}#stick span:nth-child(4){transform:rotate(270deg)}
+#stick{width:81%;height:81%;left:3%}#j{right:-4%}
 </style>
 <canvas width=640 height=480></canvas>
 <footer><span><b>WASD</b> Move / turn</span><span><b>S + K</b> Quick turn</span><span><b>J</b> Aim</span><span><b>K</b> Act · hold to run</span><span><b>R</b> Switch tool</span><span><b>I</b> Options</span><span><b>M</b> Map</span></footer>
-<nav><section class="pad"><div id="stick" role="group" aria-label="Movement joystick"><div id="nub"></div></div><button id=j aria-label="Hold to aim">AIM</button></section>
+<nav><section class="pad"><div id="stick" role="group" aria-label="Movement joystick"><span>▲</span><span>▲</span><span>▲</span><span>▲</span><div id="nub"></div></div><button id=j aria-label="Hold to aim">AIM</button></section>
 <section class="actions"><button id=i>OPTIONS</button><button id=k>ACT<small>HOLD TO RUN</small></button></section></nav>
-<script src="views.js?v=1.8"></script><script src="model.js?v=1.8"></script><script src="plan.js?v=1.8"></script><script src="game.js?v=1.8"></script></html>
+<script src="views.js?v=1.9"></script><script src="model.js?v=1.9"></script><script src="plan.js?v=1.9"></script><script src="audio.js?v=1.9"></script><script src="director.js?v=1.9"></script><script src="game.js?v=1.9"></script></html>

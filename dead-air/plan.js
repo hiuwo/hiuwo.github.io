@@ -14,7 +14,7 @@ const layouts=[
 [2.94,5.8,0,[[2.19,2.31,1.34,3.07,1],[-0.06,2.71,1.48,0.88,0.48],[2.29,-2.15,1.22,1.28,1.99],[-0.91,5.09,2.4,1.16,1]],[[0.95,5.6],null,[-2.74,-1.21],[2.74,-0.24]],[[-2.34,3.82],[2.29,5],[-2.22,-4.81],[2.28,-4.86]]],
 [2.45,4.6,0,[[-1.93,2.33,0.88,2.56,1],[1.55,0.17,1.76,6.64,2.33],[-1.92,-2.09,0.99,2.35,0.92]],[null,null,[-2.24,0],null],[[-1.74,4.1],[.47,4.03],[-1.81,-3.88],[1.78,-3.91]]]
 ]
-const roomTags=['Lobby','G03','G04','Hall','438','436','437','Tanks','Exit','South','Spin','Bays','Lifts','WC']
+const roomTags=['Lobby','G03','G04','Hall','401','402','450','413','Exit','South','403','422','Lifts','WC']
 const solids=layouts.map(q=>q[3].concat(q[5].map(([x,y])=>[x,y,.86,.86,1])))
 function clamp(o,r=g.room){
  let [w,h,round]=layouts[r],pad=.31
@@ -89,7 +89,7 @@ function occlude(){
  }
 }
 function unfinished(b){
- return b.id&&!g.files.includes(b.id)&&!({mei:g.mei,bo:g.bo,laser:g.laser,rotor:g.reserve,gate:g.escape,scope:g.image,probe:g.trace,desk:g.open,link:g.rescue||g.key,relay:g.key})[b.id]
+ return b.id&&!g.files.includes(b.id)&&!({lamp:g.lightDone||g.open,mei:g.mei,bo:g.bo,laser:g.laser,rotor:g.reserve,gate:g.escape,scope:g.image,probe:g.trace,desk:g.open,link:g.rescue||g.key,relay:g.key})[b.id]
 }
 function locked(dest,r=g.room){return (dest===0&&r===12||dest===12&&!r)&&!g.key||dest===7&&(!g.open||!g.laser)||dest===8&&!g.escape||r===7&&g.boss&&!g.down}
 function dot(x,y,r,k){c.fillStyle=k;c.beginPath();c.arc(x,y,r,0,PI*2);c.fill()}
@@ -129,6 +129,7 @@ function goals(){
  let a=[]
  if(!g.image)a.push([4,'scope','Recover the floor image'])
  if(!g.trace)a.push([5,'probe','Restore the spike train'])
+ if(!g.open&&!g.lightDone)a.push([6,'lamp',g.dark?'Restore the lamp':'Take a dark frame'])
  if(!g.open)a.push([6,'desk','Finish the projection'])
  if(!g.key){
   if(!g.laser&&!g.boss)a.push([11,'laser','Collect the scan laser'])
@@ -249,7 +250,7 @@ function atlas(){
  word(need.has(r)?(r===dest?'NEXT OBJECTIVE':'ON ROUTE'):'NO TASK REQUIRED',435,108,13,need.has(r)?green:'#adb1b2')
  objects[r].forEach((id,j)=>{
   if(!id)return
-  let taken=!!id&&!['mei','bo','laser'].includes(id)&&g.taken[r+'-'+j],open=!taken&&unfinished({id}),y=144+j*50
+  let taken=!!id&&!['mei','bo','laser','lamp'].includes(id)&&g.taken[r+'-'+j],open=!taken&&unfinished({id}),y=144+j*50
   word((j+1)+'  '+objNames[id],435,y,Math.min(15,316/(objNames[id].length+3)),id===target&&dest===r?'#ffcf81':open?paper:'#9caaad')
   word(taken?'Collected':!open?files[id]?'Read':'Complete':['mei','bo','link','rotor'].includes(id)?'Optional':files[id]?'Document':'Available',460,y+18,13,'#89bccc')
  })

@@ -1,11 +1,11 @@
 const cv=document.querySelector('canvas'),c=cv.getContext('2d'),PI=Math.PI,{sin,cos,abs,hypot,random}=Math,keys={},imgs={},paper='#efe5cd',red='#ff6854',green='#8ed6c2'
-for(let id in views){let im=imgs[id]=new Image;im.src=id+'.jpg?v=1.7'}
-let time=0,g,p,rev=0,mode='title',panel=null,choice=0,fade=0,cool=0,hurt=0,step=0,checkpoint,ac,sound=true
+for(let id in views){let im=imgs[id]=new Image;im.src=id==='r80'?'pier.jpg?v=1.9':id+'.jpg?v=1.7'}
+let time=0,g,p,rev=0,mode='title',panel=null,choice=0,fade=0,cool=0,hurt=0,step=0,checkpoint,ac,sound=false
 function rect(x,y,w,h,k){c.fillStyle=k;c.fillRect(x,y,w,h)}
 function word(t,x,y,size=18,k=paper,align='left',font='monospace'){c.fillStyle=k;c.textAlign=align;c.font=size+'px '+font;c.fillText(t,x,y)}
 function poly(q,k){c.fillStyle=k;c.beginPath();for(let [x,y] of q)c.lineTo(x,y);c.closePath();c.fill()}
 function fx(h,f,d=.12,v=.09,n=false,loop=false){
- if(!ac)return
+ if(!ac||!sound)return
  let u=ac.createGain(),o=n?ac.createBufferSource():ac.createOscillator(),l=ac.createBiquadFilter(),t=ac.currentTime
  if(n){let a=ac.createBuffer(1,ac.sampleRate*d|0,ac.sampleRate),b=a.getChannelData(0);for(let i=0;i<b.length;i++)b[i]=random()*2-1;o.buffer=a;o.loop=loop}
  else o.type='triangle'
@@ -13,15 +13,14 @@ function fx(h,f,d=.12,v=.09,n=false,loop=false){
  u.gain.value=v;if(!loop)u.gain.exponentialRampToValueAtTime(.0001,t+d)
  o.connect(l);l.connect(u);u.connect(ac.destination);o.start();if(!loop)o.stop(t+d)
 }
-function audio(){if(!ac){try{ac=new AudioContext;fx(360,360,3,.135,true,true);fx(56,56,1,.019,false,true)}catch{}}if(sound)ac?.resume()}
 function project(x,y,z){
  let a=views['r'+g.room+rev],v=a.map(row=>row[0]*x+row[1]*y+row[2]*z+row[3]),k=-426.6667/v[2]
  return [320+v[0]*k,240-v[1]*k,-v[2]]
 }
 let cheat=false,taps=0,notice=0
-function aiming(){return !!keys.j}
+function aiming(){return !!keys.j||!!lock}
 function boost(){if(cheat){p.hp=100}}
-const names=['G/F   /   Lift lobby','G03   /   Print archive','G04   /   Security office','4/F   /   East corridor','438   /   Optical imaging','436   /   Neural recording','437   /   Meeting room','4/F   /   Tank room','Pier','4/F   /   South junction','4/F   /   Centrifuges','4/F   /   Behaviour bays','4/F   /   Lift lounge','4/F   /   Washroom']
+const names=['G/F   /   Lift lobby','G03   /   Print archive','G04   /   Security office','4/F   /   East corridor','401   /   Optical imaging','402   /   Neural recording','450   /   Meeting room','413   /   Tank room','Pier','4/F   /   South junction','403   /   Centrifuges','422   /   Behaviour bays','4/F   /   Lift lounge','4/F   /   Washroom']
 const links=[[12,8,1,2],[-1,-1,-1,0],[-1,-1,0,-1],[6,9,4,5],[-1,-1,-1,3],[-1,-1,3,-1],[-1,3,-1,-1],[-1,11,-1,-1],[],[3,12,10,11],[-1,-1,-1,9],[7,-1,9,-1],[9,-1,0,13],[-1,-1,12,-1]]
 const objects=[
  ['phone','cell','directory',''],
@@ -30,10 +29,10 @@ const objects=[
  ['blood','cell','call','med'],
  ['wiring','scope','cell','letter'],
  ['probe','cell','chart','med'],
- ['desk','notes','cell','med'],
+ ['desk','notes','lamp','med'],
  ['relay','cell','link','med'],[],
  ['sign','','',''],['balance','mei','cell','rotor'],['blind','','laser','med'],['','','call2',''],['mirror','med','bo','cell']]
-const objNames={sign:'Wayfinding',balance:'Rotor diagram',rotor:'Sealed rotor',blind:'Curtain log',poster:'Visitor notice',call2:'Lift display',mirror:'Mirror',phone:'Intercom',mei:'Mei · Intercom',bo:'Bo · Intercom',laser:'Scan laser',cell:'Supply pack',med:'Dressing',directory:'Directory',roll:'Evacuation negatives',film:'Tank camera',gate:'Roll call',report:'Duty log',blood:'Wet print',call:'Lift notice',wiring:'Microscope notebook',scope:'Image splitter',letter:'Loose page',probe:'Neuropixels playback',chart:'Spike raster',desk:'Projector',notes:'Demo notes',relay:'Power transfer',link:'Tank interlock'}
+const objNames={lamp:'Lamp switch',sign:'Wayfinding',balance:'Rotor diagram',rotor:'Sealed rotor',blind:'Curtain log',poster:'Visitor notice',call2:'Lift display',mirror:'Mirror',phone:'Intercom',mei:'Mei · Intercom',bo:'Bo · Intercom',laser:'Scan laser',cell:'Supply pack',med:'Dressing',directory:'Directory',roll:'Evacuation negatives',film:'Tank camera',gate:'Roll call',report:'Duty log',blood:'Wet print',call:'Lift notice',wiring:'Microscope notebook',scope:'Image splitter',letter:'Loose page',probe:'Neuropixels playback',chart:'Spike raster',desk:'Projector',notes:'Demo notes',relay:'Power transfer',link:'Tank interlock'}
 const files={
  sign:'SOUTH JUNCTION   /   4/F\n\nWest   ·   *Centrifuges* and reserve power\nEast   ·   *Behaviour bays* → *Tank room*\nSouth  ·   *Lift lounge* and washroom',
  balance:'Someone taped a sketch under the lid. Six sockets, numbered clockwise. The two spare cells sit *directly opposite* each other.\n\nThe one at *12 o’clock* is missing.',
@@ -42,12 +41,12 @@ const files={
  call2:'*Emergency supply* is in the *tank room*. Go north to the junction and turn *east*. The display is stuck on 8. There are only six floors.',
  mirror:'My reflection looks over its shoulder. I keep very still. It takes a moment to notice.',
 
- notes:'CLOSED LOOP  /  Dr Kit Lau\n\nEight watches the lab through my headset. Tonight we swap. I get her tank. She gets my walk to the pier.\n\nCollect the *image in 438* and the *recording in 436*. Match her skin to the floor on the *437 projector*.',
+ notes:'CLOSED LOOP  /  Dr Kit Lau\n\nEight watches the lab through my headset. Tonight we swap. I get her tank. She gets my walk to the pier.\n\nCollect the *image in 401* and the *recording in 402*. Match her skin to the floor on the *450 projector*.',
  call:'Emergency lift supply offline. Transfer power at the *tank relay*, east of the *south junction*. Finish the trial, then collect the laser in the bays.',
  blood:'A trail of little wet rings leads up the wall. I put my hand against them. They close around my fingers.',
  wiring:'TWO-PHOTON MOVIE   /   Motion artefact\n\nThe red reference shows the same drift as the green signal. A dark frame is zero. *Subtract the red trace from green* to see what Eight really saw.',
  letter:'Kit — She has never been to the pier. Why does she turn left at the ticket booth before it appears on your feed?',
- chart:'436   /   Channel monitor\n\n            EARLY         LATE\n  Crown     . . . . | . . . .\n  Arm       . . | . . . . . .\n  Eye       | . . . . . . . .\n\nRoute each channel by its *first spike*, from *left to right*.',
+ chart:'402   /   Channel monitor\n\n            EARLY         LATE\n  Crown     . . . . | . . . .\n  Arm       . . | . . . . . .\n  Eye       | . . . . . . . .\n\nRoute each channel by its *first spike*, from *left to right*.',
  phone:'“All staff accounted for.”\n\nThe recording clicks. I hear myself in the background asking if anyone remembered to open the tank.',
  directory:'*G03*    Image archive, west\n*G04*    Security, east\n\nResolve any missing staff at *G04*. Exit through the *south gate*.',
  roll:'G03   /   Last frames before blackout\n\n*22.11*    Kit, white coat, enters lift.\n*22.12*    Empty lift at G/F.\n*22.13*    Kit, white coat, leaves by pier.\n\nThe frame in the middle has *no reflection* in the lift mirror.',
@@ -62,7 +61,7 @@ function start(){
 }
 function finishIntro(){
  reset();Object.assign(p,{y:2.42,sit:0,a:PI});delete p.lean;rev=0;mode='play';save()
- say('437   /   Meeting room','Everyone’s gone. My coat is soaking wet. The last thing I remember is putting on the headset.\n\nThe intercom keeps playing my own voice. “Mei? Bo? Are you still up there?” Then two knocks.\n\nI need to find the *pier gate*.',()=>say('Field kit','Slide the stick or use WASD. Back + ACT turns you around. Hold ACT to run. Face an item or door and tap ACT.\n\nHold AIM and tap ACT to fire a pipette tip. Tap the tool name to switch.\n\nTap the mini-map for the floor plan. Blue marks optional calls.'))
+ say('450   /   Meeting room','The storm killed the radio at 22.11. The headset is still running. Two staff are trapped.\n\nThe headset can operate real doors. Finish the trial in *450*, then restore lift power in *413*. Get everyone to the *pier*.',()=>say('Field kit','Drag the scene to move. Tap to interact or shoot an echo. Move to lower your weapon.\n\nHold ACT to run forward. Back + ACT turns you around. Tap the tool name to switch.\n\nTap the mini-map for the floor plan. Blue marks optional calls.'))
 }
 function intro(dt){
  let raw=elapsed+=dt,t=raw-5
@@ -74,7 +73,10 @@ function intro(dt){
   for(let j=0;j<2;j++){
    let x=18+307*j,im=j&&!alarm?imgs.r70:imgs.r30
    rect(x,84,297,255,'#11222a')
-   if(im.naturalWidth)c.drawImage(im,x+2,119,293,218)
+   if(im.naturalWidth){
+    let m=j&&!alarm?0:raw*3
+    c.drawImage(im,m,m*.75,im.naturalWidth-2*m,im.naturalHeight-1.5*m,x+2,119,293,218)
+   }
    word(j?'DR KIT LAU   /   HEADSET':'EIGHT   /   OCTOPUS',x+12,108,16,green)
    rect(x+2,305,293,33,'#020b10da')
    word(j&&!alarm?'Tank camera':'Kit’s walk to the pier',x+12,327,15,j&&alarm?red:paper)
@@ -89,19 +91,20 @@ function intro(dt){
  }else if(t<9){
   if(imgs.r30.naturalWidth)c.drawImage(imgs.r30,0,0,640,480)
   rect(0,0,640,480,'rgba(0,0,0,'+Math.min(1,(t-5)*.34+.35*sin(t*32)**8)+')')
-  label='4/F   /   POWER FAILURE';sub='“Evacuate to the pier. Leave the equipment.”'
-  if(t-dt<5)fx(93,24,3,.39)
+  label='22.11   /   DEAD AIR';sub=t<7?'“Lightning hit the radio mast. Can anyone hear me?”':'“No reply. But the headset is still transmitting.”'
+  rain(t);if(t<5.45)rect(0,0,640,480,'#dfedff99')
+  if(t-dt<5)cue('thunder')
  }else{
   let u=Math.min(1,Math.max(0,(t-13)/1.65)),v=u*u*(3-2*u)
   p.sit=1-v;p.y=3.27-.85*v;p.lean=.57-.49*Math.min(1,(t-9)/3)+.24*sin(v*PI);p.a=PI+.19*sin(t*2)
   rev=t<15?2:0;let im=imgs['r6'+rev]
   if(im.naturalWidth)c.drawImage(im,0,0,640,480)
   drawCast([p]);rect(0,0,640,480,'rgba(0,0,0,'+Math.max(0,1-(t-9)*.65)+')')
-  label='437   /   23.41.08';sub=t<12?'[ Eight knocks from inside the wall. ]':t<15?'“Hello? Is anyone still here?”':'The projector is still running.'
+  label='450   /   23.41.08';sub=t<12?'[ Eight knocks from inside the wall. ]':t<15?'“Hello? Is anyone still here?”':'Why can I still see the lab?'
   if(t<12&&Math.floor((t-9)*2.7)>Math.floor((t-dt-9)*2.7))fx(175,48,.18,.14)
  }
  rect(0,0,640,62,'black');rect(0,412,640,68,'black')
- word(label,26,39,15,green);word('K   SKIP…',610,39,14,paper,'right');word(sub,320,451,18,paper,'center')
+ word(label,26,39,15,green);word('K   SKIP…',610,39,14,paper,'right');word(sub,320,451,17,paper,'center')
 }
 function reset(){clearInput();wave=null;captionTime=cool=hurt=fade=0;panel=null}
 function snapshot(){return JSON.stringify([g,rev,cool,hurt])}
@@ -131,7 +134,7 @@ try{
  }
  checkpoint=localStorage.deadAir15Auto;manual=localStorage.deadAir15Manual
 }catch{}
-function starts(){return [['New game',start],...(checkpoint?[['Continue',()=>restore()]]:[]),...(manual?[['Load save',()=>restore(manual)]]:[])]}
+function starts(){return [['New game',start],...(checkpoint?[['Continue',()=>restore()]]:[]),...(manual?[['Load save',()=>restore(manual)]]:[]),['Game library',library]]}
 function slots(){
  let a=manual&&JSON.parse(manual)[0]
  menu('Save / Load',a?names[a.room]+'   ·   '+stamp(a.sec)+'   ·   HP '+a.p.hp:'Empty slot on this device.',[
@@ -223,13 +226,13 @@ function consolePanel(){
  for(let a of note.split(' ')){if((str+a).length>56){word(str,41,y,16);str='';y+=21}str+=a+' '}word(str,41,y,16)
 }
 function help(){
- menu('Controls','',[['Sound   '+(sound?'On':'Off'),()=>{sound=!sound;sound?ac?.resume():ac?.suspend();help()}],['Back',fileDesk]],fileDesk)
+ menu('Controls','',[['Sound   '+(sound?'On':'Off'),()=>{allowSound(!sound);help()}],['Back',fileDesk]],fileDesk)
  panel.guide=true
 }
 function drawGuide(){
  rect(10,9,620,462,'#09151bfa')
  word('Controls',32,47,25,paper,'left','Georgia')
- let rows=[['Action','Touch','Keyboard'],['Move','Slide up / down','W / S'],['Turn','Slide left / right','A / D'],['Quick turn','Back + ACT','S + K'],['Run','Forward + hold ACT','W + hold K'],['Interact','Tap ACT','K'],['Attack','Hold AIM + tap ACT','Hold J + K'],['Switch tool','Tap tool name','R'],['Map','Tap mini-map','M'],['Menu / back','Options / Cancel','I / Esc']]
+ let rows=[['Action','Touch','Keyboard'],['Move','Drag scene / stick','W / S'],['Turn','Slide left / right','A / D'],['Quick turn','Back + ACT','S + K'],['Run forward','Hold ACT','Hold K'],['Interact','Tap scene / ACT','K'],['Attack','Tap foe / AIM + ACT','Hold J + K'],['Switch tool','Tap tool name','R'],['Map','Tap mini-map','M'],['Menu / back','Options / Cancel','I / Esc']]
  rows.forEach((row,i)=>{
   let y=56+i*32
   rect(26,y,588,31,i===0?'#2d444a':i%2?'#14272f':'#101e24')
@@ -245,7 +248,7 @@ function map(back=closePanel){menu('Laboratory Block',objective(),[['Return',bac
 function points(r=g.room){
  let out=[],pos=layouts[r][4],spots=layouts[r][5]
  links[r].forEach((dest,j)=>{if(dest>=0)out.push({x:pos[j][0],y:pos[j][1],name:dest==8?'Pier gate':(r===0&&dest===12||r===12&&dest===0)?'Lift to '+(r?'G/F':'4/F'):names[dest],dest,j})})
- objects[r].forEach((id,j)=>{let key=r+'-'+j;if(id&&(!g.taken[key]||['mei','bo','laser'].includes(id)))out.push({x:spots[j][0],y:spots[j][1],key,id,name:objNames[id]})})
+ objects[r].forEach((id,j)=>{let key=r+'-'+j;if(id&&(!g.taken[key]||['mei','bo','laser','lamp'].includes(id)))out.push({x:spots[j][0],y:spots[j][1],key,id,name:objNames[id]})})
  return out
 }
 const dist=o=>hypot(o.x-p.x,o.y-p.y)
@@ -277,59 +280,38 @@ function near(){
 }
 function enter(o){
  let r=o.dest
+ doorKind=doorStyle(g.room,r);if(locked(r))cue('lock')
  if(r===8)return g.escape?ending():say('Pier gate','Clear the last missing staff record at *G04 security*.')
  if(r===0&&g.room===12&&!g.key)return say('Lift','No power. Reset the *relay* in the *tank room*.')
  if(r===7&&g.open&&!g.laser)return say('Relay access','The image of the door keeps sliding off its hinges. The *scan laser* is still in the bays.')
- if(r===7&&!g.open)return say('Relay access','Finish the demonstration on the *437 projector*.')
+ if(r===7&&!g.open)return say('Relay access','Finish the demonstration on the *450 projector*.')
  if(g.boss&&!g.down&&g.room==7)return say('Sealed','Silence the echo first.')
  let j=links[r].indexOf(g.room),[x,y]=layouts[r][4][j]
  clearInput();p.x=x+(j===2?.83:j===3?-.83:0);p.y=y+(j===0?-.88:j===1?.88:0);p.a=[PI,0,PI/2,-PI/2][j];p.moving=false
- g.room=r;rev=+(p.y<0);settle();fade=1.12;wave=null;captionTime=cool=0;fx(210,39,.9,.34,true);fx(88,45,1,.17)
+ g.room=r;rev=+(p.y<0);settle();fade=1.12;wave=null;captionTime=cool=0;cue(doorKind==='lift'?'lift':'knob')
  if(!g.vis.includes(r))g.vis.push(r)
  save()
 }
 // Live intercom sequences share the character renderer with a tight portrait camera.
-function transmission(who,script,after){
+function transmission(who,script,after,skipTo=after){
  let lineNo=0
  function show(){
   let [speaker,body]=script[lineNo]
   menu(speaker,body,[['Continue',()=>{if(++lineNo<script.length)show();else{panel=null;after?.()}}]])
-  panel.feed={who,start:time,index:lineNo,skip:()=>{panel=null;after?.()}}
+  panel.feed={who,start:time,index:lineNo,skip:()=>{panel=null;skipTo?.()}}
   fx(860,260,.08,.06,true)
  }
  show()
 }
-function renderFeed(){
- const {who,start,index}=panel.feed,t=time-start,other=panel.title==='You',face=other?'kit':who
- let im=imgs[face==='mei'?'r101':face==='bo'?'r131':face==='kit'?'r62':'r71']
- rect(0,0,640,480,'black')
- let z=1.13+Math.min(.08,t*.018)
- if(im.naturalWidth)c.drawImage(im,320-320*z,224-240*z,640*z,480*z)
- rect(0,0,640,480,other?'#10162270':'#00182280')
- let person={portrait:face,x:other?.21:-.22,y:0,a:PI+(other?.43:-.39)+.055*sin(time*2.9),hp:100,lean:.06+.047*sin(time*3.2),speaking:t<panel.body.length*.037}
- depth.fill(1e5);pixels.data.fill(0);actor(person);ink.putImageData(pixels,0,0);c.drawImage(cast,0,0)
- if(!other){
-  for(let j=0;j<7;j++)rect(0,(j*53+time*50)%345,640,2,'#81cfde12')
-  rect(0,0,640,480,'#42999c17')
- }
- rect(0,0,640,56,'#010405');rect(0,345,640,135,'#010405')
- dot(28,28,4,other?green:red);word(other?'LOCAL':who==='dispatch'?'TANK 08   /   RETURN FEED':'INTERCOM   /   LIVE',44,34,15,green)
- word('I   SKIP…',607,34,15,paper,'right')
- word(panel.title,30,374,20,'#f0c782')
- let y=403,s=''
- for(let a of panel.body.split(' ')){if((s+a).length>53){word(s,30,y,18);s='';y+=25}s+=a+' '}
- word(s,30,y,18)
- panel.top=410
-}
 function rescuePerson(id){
  let mei=id==='mei',name=mei?'Mei':'Bo'
- if(g[id])return say(name,'The emergency call light has gone out. '+name+' made it to the stairs.')
+ if(g[id])return say(name,'The camera shows an empty room. '+name+' made it to the stairs.')
  if(g.escape)return say('No answer','The security circuit has gone dark.')
  if(mei&&!g.reserve)return transmission(id,[
- ['Mei','Kit? The fire shutter came down while I was checking the centrifuges. I can hear the lift announcing the same floor over and over.'],
- ['You','The release panel is dead. I’ll look for the reserve cells in the rotor.']])
- menu(name+'   /   Distress call',mei?'The rotor cells fit the shutter release. A woman taps twice against the steel.':'A voice from the washroom intercom. “My hand is cut. Can you slide something under the door?”',
- [[mei?'Raise shutter':'Pass dressing  × 1',()=>{
+ ['Mei','Kit? Your avatar just appeared on the monitor. The fire shutter has sealed me in. I can hear the lift announcing the same floor over and over.'],
+ ['You','I can see you on the live feed. I’ll route power from the spare cells in the rotor.']])
+ menu(name+'   /   Distress call',mei?'The live camera shows Mei by the shutter. Route reserve power to the release?':'Bo holds up a bleeding hand to the camera. Release a dressing from the first-aid cabinet on the shared circuit?',
+ [[mei?'Raise shutter':'Release dressing  × 1',()=>{
  if(!mei&&!g.med)return say('Empty kit','Find a *dressing*, then return to Bo. There may be one at the other end of this room.')
  if(!mei)g.med--
  g[id]=true
@@ -338,11 +320,11 @@ function rescuePerson(id){
  ['You','I woke up in the meeting room. I’m wearing his coat.'],
  ['Mei','Look down. That sofa went into storage on Tuesday. You’re inside the last walk he recorded. But you just opened a real door.'],
  ['You','Then get to the pier. Wait for a second gate.']]:[
- ['Bo','Thanks. I can hold the rail now. Did you hear those knocks? Eight does that when she wants me to lift the lid.'],
+ ['Bo','The cabinet opened! I can wrap my hand now. Did you hear those knocks? Eight does that when she wants me to lift the lid.'],
  ['You','I hear them every time I touch a door.'],
  ['Bo','I’ve been watching the tank camera. Every time you stop walking, she stops changing colour.'],
  ['You','Take the stairs, Bo. Please leave the camera on.']
- ],()=>{g.tips+=4;say(name+'   /   Clear',name+' reached the stairs. A sleeve of *four tips* was left at the panel.')})
+ ],()=>say(name+'   /   Clear',name+' reached the stairs. Their emergency light goes out.'))
  }],back],closePanel)
 }
 
@@ -350,6 +332,7 @@ function interact(){
  let o=near();if(!o)return
  if(o.dest!=null)return enter(o)
  let {id,key}=o
+ if(id==='lamp')return lights()
  if(id==='mei'||id==='bo')return rescuePerson(id)
  if(id==='laser'){
   if(g.laser)return say('Empty cradle','The scan laser is already in your kit.')
@@ -367,8 +350,9 @@ function interact(){
  }
  function clue(id){return ['Review '+objNames[id],()=>read(id,interact)]}
  function pick(body,answers,index,done,fail){
+  cue('puzzle')
   let note=id==='rotor'?'balance':id==='scope'?'wiring':id==='gate'?'report':'notes'
-  menu(objNames[id],body,[...answers.map((s,i)=>[s,()=>i===index?done():say('Mismatch',fail,interact)]),...(g.files.includes(note)?[clue(note)]:[]),back],closePanel)
+  menu(objNames[id],body,[...answers.map((s,i)=>[s,()=>i===index?(cue("puzzle"),done()):say('Mismatch',fail,interact)]),...(g.files.includes(note)?[clue(note)]:[]),back],closePanel)
  }
  if(id==='rotor'){
   if(g.reserve)return say('Empty rotor','Both cells are in your inventory.')
@@ -393,7 +377,7 @@ function interact(){
  }
  if(id==='desk'){
   if(g.open)return say('Projector','Trial complete. The scan laser can clear the relay door.')
-  if(!g.image||!g.trace)return say('Missing input',objective())
+  if(!g.image||!g.trace||!g.lightDone)return say('Missing input',objective())
   return pick('Underfoot, *large black squares on white*. Which skin pattern matches both *scale and contrast*?',['Fine pepper specks','Uniform grey','Broad dark patches on pale skin'],2,()=>{g.open=true;say('Trial complete','Something knocks eight times. I see a *scan laser* in the behaviour bays. Go *south* twice, then *east* through the curtains. On the screen my coat takes on the pattern of the tiles.')},'Compare the size of each mark and the difference between light and dark.')
  }
  if(id==='link'){
@@ -402,7 +386,11 @@ function interact(){
  }
  if(id==='relay'){
   if(g.key)return say('Emergency power','Lift online.')
-  if(!g.boss){g.boss=true;g.en[7]=[enemy(1,-2,2)];return say('Feedback','My reflection steps out of the glass. There is a pale arm where its face should be.\n\nIt reaches down, palm open. Just as it did on the seventh trial.')}
+  if(!g.boss){g.boss=true;g.en[7]=[enemy(1,-2,2)];cue('groan');return transmission('boss',[
+    ['Kit · Trial 07','Every time she reached for the outlet, I put my hand in front of her.'],
+    ['You','The hand is still here. It has learnt to keep me inside.'],
+    ['You','Freeze it with the strobe. Burn away the image with the laser.']
+  ])}
   if(!g.down)return say('Feedback','Silence the echo first.')
   return menu('Transfer power?',g.rescue?'Both gates paired.':'The tank will stay shut. Its *interlock* is in the *south-west* corner. You cannot change it after transfer.',[['Power the lift',()=>{g.key=true;g.en[9]=[enemy(.35,-2)];g.en[0]=[enemy(.5,-2,1)];say('Lift online','Back through the *bays*, head *west* to the junction, then *south* to the *lift lounge*.')}],back],closePanel)
  }
@@ -413,14 +401,6 @@ function interact(){
  }
 }
 function stamp(n){return Math.floor(n/60)+':'+String(Math.floor(n)%60).padStart(2,0)}
-function ending(){
- mode='end';checkpoint=null;try{localStorage.removeItem('deadAir15Auto')}catch{}
- say('Pier camera   /   LIVE','The gate opens. No one walks through.\n\nIn the black glass I see the meeting room fold away. My white sleeve is a ripple of colour travelling down one of eight arms.\n\nKit got out. I am the one who learnt the way.',()=>{
- let voices=g.mei&&g.bo?(g.rescue?'Mei holds a torch over the rail. Bo taps twice on the steel. I flash two white bands back. He laughs. “There you are.”':'Mei and Bo reach the pier. They hear me knock twice through the drain. Bo turns back for the stairs.'):g.mei?'Mei waits beside the second gate, calling Bo’s name.':g.bo?'Bo counts the people on the pier again. He is still one short.':'Two unanswered calls blink on the console.'
- let final=g.rescue?'The second gate lifts. I taste the sea.':'The outlet stays shut. Back on the sofa I wake to the sound of two knocks.'
- menu(g.rescue?'Ending A   /   Open water':'Ending B   /   Another night',final+'\n\n'+voices+'\n\n'+stamp(g.sec)+'   ·   '+g.kills+' silenced   ·   '+(+!!g.mei + +!!g.bo)+'/2 rescued',[['Title screen',title]])
- })
-}
 function die(){
  mode='end';fx(170,26,1.4,.3)
  menu('Signal lost',p.hp<=0?'The echo has your face.':'The gate has sealed.',[['Retry checkpoint',()=>restore()],['Title screen',title]])
@@ -431,7 +411,7 @@ const kit=[
  {name:'Vortex mixer',short:'VORTEX',cost:2,radius:3.12,delay:1.06,color:'#ef9984',action:'Pulse',note:'Send out a pulse that knocks echoes back. Frozen echoes shatter for extra damage. Get close before using it.'}
 ]
 const mixer=kit[2],laser={name:'Scan laser',short:'LASER',cost:1,radius:7,delay:.72,color:'#ff6671',action:'Scan',note:'Cut through an echo. Frozen targets take more than double damage.'}
-function setKit(){g.tips??=14;if(g.key||g.boss||g.room===7)g.laser=true;kit[2]=g.laser?laser:mixer}
+function setKit(){g.tips??=14;if(g.open)g.lightDone=true;if(g.key||g.boss||g.room===7)g.laser=true;kit[2]=g.laser?laser:mixer}
 function range(u){return u===kit[0]&&!g.tips&&!cheat?1.59:u.radius}
 let wave=null,caption='',captionTime=0
 function hint(s){caption=s;captionTime=1.05}
@@ -440,9 +420,13 @@ function equip(n){
 }
 function reachable(e,n=g.tool){return e.hp>0&&facing(e)&&clearPath(e,p,0,n===0?.86:1.19)}
 function closest(){return g.en[g.room].filter(e=>reachable(e)).sort((a,b)=>dist(a)-dist(b))[0]}
-function attack(){
+function attack(preferred=lock){
  if(cool>0)return
  let n=g.tool,u=kit[n],targets=g.en[g.room].filter(e=>reachable(e)&&dist(e)<=range(u)).sort((a,b)=>dist(a)-dist(b))
+ if(preferred?.hp>0){
+  if(!targets.includes(preferred)){hint(dist(preferred)>range(u)?'Out of range':'Blocked');return}
+  targets=[preferred,...targets.filter(t=>t!==preferred)]
+ }
  if(!cheat&&g.cells<u.cost){equip(0);hint('Low power · Pipette');return}
  if(!targets.length){hint('Move closer');fx(160,90,.17,.05);return}
  let e=targets[0];p.a=Math.atan2(e.x-p.x,e.y-p.y)
@@ -538,31 +522,11 @@ function toolHUD(o){
 }
 function update(dt){
  if(mode!='play'||panel)return
- if(fade>0){if((fade-=dt)<=0)fx(400,55,.34,.35,true);return}
+ if(fade>0){if((fade-=dt)<=0){fx(400,55,.34,.35,true);encounter()};return}
  g.sec+=dt;if(g.escape&&(g.escape-=dt)<=0)return die()
  cool=Math.max(0,cool-dt);hurt=Math.max(0,hurt-dt);captionTime-=dt
  if(wave&&(wave.age+=dt)>.56)wave=null
- let e=closest(),turn=stick.id!=null?stick.x:(keys.d?1:0)-(keys.a?1:0),walk=stick.id!=null?(waitBack&&stick.y<0?0:stick.y):(keys.w?1:0)-(keys.s&&!waitBack?1:0)
- if(p.pivot){
-  let b=p.pivot;b.t+=dt;let u=Math.min(1,b.t/.44)
-  p.a=b.from+PI*u*u*(3-2*u)
-  if(u===1)delete p.pivot
- }else{
- p.moving=!!walk&&!aiming()
- if(aiming()&&e&&!turn)p.a=Math.atan2(e.x-p.x,e.y-p.y)
- else p.a+=dt*turn*2.62
- if(p.moving){
- let speed=walk*(walk<0?1.32:running()?3.7:1.85)
- let X=p.x,Y=p.y,before=p.walk
- p.x+=dt*speed*sin(p.a);p.y+=dt*speed*cos(p.a);clamp(p)
- let advance=(p.x-X)*sin(p.a)+(p.y-Y)*cos(p.a)
- p.moving=abs(advance)>.0001
- p.walk+=advance*PI/(running()?.91:.67)
- if(Math.floor(before/PI)!=Math.floor(p.walk/PI))fx(290,77,.21,.26,true)
- }
- p.turning=!!turn&&!p.moving
- if(p.turning)p.walk+=dt*9
- }
+ glide(dt)
  for(let a of g.en[g.room]){
  if(a.hp<=0)continue
  let d=dist(a),boss=a.type==2,reach=boss?1.6:1.03
@@ -572,9 +536,9 @@ function update(dt){
  if(a.wind>0){
  a.wind-=dt
  if(a.wind<=0){if(d<reach+.23&&hurt<=0&&clearPath(a,p,0)){if(!cheat)p.hp-=boss?34:21;hurt=1.1;fx(196,45,.4,.29);fx(800,90,.45,.26,true);if(p.hp<=0)return die()}a.stun=.82}
- }else if(d<reach&&clearPath(a,p,0)){a.wind=boss?.54:.43;fx(95,52,.52,.13)}
+ }else if(d<reach&&clearPath(a,p,0)){a.wind=boss?.83:.43;fx(95,52,.52,.13)}
  else {
- let speed=[.66,1.49,a.hp<=7?2.25:1.38][a.type];a.moving=true;a.walk+=dt*speed*6
+ let speed=[.66,1.49,a.hp<=7?1.32:.84][a.type];a.moving=true;a.walk+=dt*speed*6
  a.x+=sin(a.a)*dt*speed;a.y+=cos(a.a)*dt*speed
  }
  if(d<.5){a.x-=sin(a.a)*dt;a.y-=cos(a.a)*dt}
@@ -597,15 +561,16 @@ function confirmSkip(){
 }
 function press(k){
  audio()
+ if(k==='k')cue('ok');if(['escape','i'].includes(k))cue('back')
  if(mode==='intro'&&!panel){if(k==='k'||k==='i')confirmSkip();return}
  if(panel?.feed){
   if(['i','escape'].includes(k))return confirmSkip()
   if(k==='k'&&time-panel.feed.start<.85)return
  }
- if(mode=='title'){
+ if(mode=='title'&&!panel){
  let list=starts()
  if(k=='w'||k=='s'){choice=(choice+list.length+(k=='w'?-1:1))%list.length;fx(330,230)}
- else if(k=='k')list[choice][1]()
+ else if(k=='k'){let action=list[choice][1];if(!permission&&action!==library)askAudio(action);else action()}
  return}
  if(panel){
  if(panel.map){
@@ -617,7 +582,7 @@ function press(k){
  else if(['escape','i','m'].includes(k)&&panel?.back)panel.back()
  return
  }
- if(fade>0)return
+ if(fade>0||mode!=='play')return
  
  if(k=='i')return bag()
  if(k=='m')return map()
@@ -630,15 +595,15 @@ function press(k){
 const keyname=e=>({arrowleft:'a',arrowright:'d',arrowup:'w',arrowdown:'s',' ':'k',enter:'k',e:'k',tab:'i',z:'j',x:'k'})[e.key.toLowerCase()]||e.key.toLowerCase()
 const keyboard=new Map(),fingers=new Map(),controls=[...document.querySelectorAll('nav button')]
 const pending=new Map(),holdMs=195
-function running(){return keys.shift||[...pending.values()].some(t=>performance.now()-t>=holdMs)}
+function running(){return drag?.active&&drag.run||keys.shift||[...pending.values()].some(t=>performance.now()-t>=holdMs)}
 function beginAct(id){
- if(mode!=='play'||panel||aiming()){press('k');return}
+ if(mode!=='play'||panel||keys.j){press('k');return}
  if(fade<=0&&(keys.s||stick.y<-.35))return quickTurn()
  if(fade<=0&&!pending.size&&!p.pivot)pending.set(id,performance.now())
 }
 function endAct(id,valid){
  let t=pending.get(id);pending.delete(id)
- if(valid&&t!=null&&!p.pivot&&performance.now()-t<holdMs&&mode==='play'&&!panel&&!aiming()&&fade<=0)interact()
+ if(valid&&t!=null&&!p.pivot&&performance.now()-t<holdMs&&mode==='play'&&!panel&&!keys.j&&fade<=0){if(lock)attack();else interact()}
 }
 let lastLayout=''
 function labels(){
@@ -647,7 +612,7 @@ function labels(){
  lastLayout=state
  for(let b of controls){
   if(b.id==='k')b.innerHTML=({feed:'NEXT',menu:'CONFIRM',title:'CONFIRM',intro:'SKIP',aim:'USE',run:'RUN',play:'ACT<small>HOLD TO RUN</small>'})[state]
-  if(b.id==='i'){b.textContent=panel?.feed?'SKIP…':panel?'CANCEL':'OPTIONS';b.disabled=mode==='title'||mode==='intro'&&!panel}
+  if(b.id==='i'){b.textContent=panel?.feed?'SKIP…':panel?'CANCEL':'OPTIONS';b.disabled=(mode==='title'||mode==='intro')&&!panel}
   if(b.id==='j')b.disabled=state!=='aim'&&state!=='play'&&state!=='run'
  }
 }
@@ -689,7 +654,7 @@ function syncKeys(){
  for(let b of controls)b.className=keys[b.id]?'on':''
 }
 function clearInput(){
- resetStick();pending.clear();keyboard.clear();fingers.clear();syncKeys()
+ drag=null;releaseAim();resetStick();pending.clear();keyboard.clear();fingers.clear();syncKeys()
  waitBack=false;if(p)p.turning=p.moving=false
 }
 function release(e){
@@ -721,9 +686,9 @@ for(let b of controls){
   if(b.id==="k")beginAct(e.pointerId);else press(b.id)
  }
 }
-cv.onpointermove=e=>panMove(e)
-cv.onpointerup=e=>panMove(e,true)
-cv.onpointercancel=()=>dragMap=null
+cv.onpointermove=e=>drag?pictureMove(e,false):panMove(e)
+cv.onpointerup=e=>drag?pictureMove(e,true):panMove(e,true)
+cv.onpointercancel=()=>{dragMap=drag=null}
 cv.onwheel=e=>{if(panel?.map){e.preventDefault();chartView.k*=Math.exp(-e.deltaY*.001);boundMap()}}
 cv.onpointerdown=e=>{let r=cv.getBoundingClientRect(),y=(e.clientY-r.top)*480/r.height
  let x=(e.clientX-r.left)*640/r.width
@@ -738,14 +703,16 @@ cv.onpointerdown=e=>{let r=cv.getBoundingClientRect(),y=(e.clientY-r.top)*480/r.
   if(x>=461&&y>=435){equip((g.tool+1)%3);return}
   if(x>=515&&y<132){map();return}
   if(x>=399&&x<515&&y<49){bag();return}
+  if(!drag){drag={id:e.pointerId,x,y};try{cv.setPointerCapture(e.pointerId)}catch{}}
+  return
  }
- if(mode=='title'&&y>428&&Math.abs((e.clientX-r.left)*640/r.width-320)<134){
+ if(mode=='title'&&!panel&&y>443&&Math.abs((e.clientX-r.left)*640/r.width-320)<134){
   audio();if(++taps===6){taps=0;cheat=!cheat;notice=time+3;fx(250,cheat?1100:100,.55)}
   else fx(340+taps*60,320,.09)
   return
  }
  if(panel){if(panel.top==null)return;let i=Math.floor((y-panel.top)/(panel.guide?41:32));if(i>=0&&i<panel.opts.length)choice=i;else if(panel.opts.length>1)return}
- else if(mode=='title'){choice=Math.floor((y-322)/34);if(choice<0||choice>=starts().length){choice=0;return}}
+ else if(mode=='title'){choice=Math.floor((y-310)/32);if(choice<0||choice>=starts().length){choice=0;return}}
  press('k')
 }
 function line(x,y,X,Y,k,w=1){c.strokeStyle=k;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()}
@@ -760,9 +727,9 @@ function titleScreen(){
  for(let j=0;j<1800;j++)rect((j*71.19)%630,130+(j*3.168)%110,1+j%4,1,'#12050547')
  word('N O R T H   P I E R   I N S T I T U T E',320,282,17,'#ffc1a7','center')
  let list=starts().map(a=>a[0])
- list.forEach((s,i)=>{let y=346+i*34,k=i==choice||list.length==1?paper:'#9b9693';word(s,320,y,24,k,'center','Georgia,serif');if(k==paper){line(187,y-7,242,y-7,red);line(398,y-7,453,y-7,red)}})
+ list.forEach((s,i)=>{let y=334+i*32,k=i==choice||list.length==1?paper:'#9b9693';word(s,320,y,24,k,'center','Georgia,serif');if(k==paper){line(187,y-7,242,y-7,red);line(398,y-7,453,y-7,red)}})
  if(cheat||notice>time)word(cheat?'CHEAT MODE   /   HP ∞   POWER ∞':'CHEAT MODE OFF',320,310,15,green,'center')
- word('v1.8.0',621,455,13,'#9e9994','right');word('A  G A M E  B Y  H I U W O',320,455,13,'#9e9994','center')
+ word('v1.9.0',621,455,13,'#9e9994','right');word('A  G A M E  B Y  H I U W O',320,455,13,'#9e9994','center')
 }
 function drawPanel(){
  if(panel.guide)return drawGuide();if(panel.feed)return renderFeed();if(panel.map)return atlas()
@@ -783,6 +750,7 @@ function scene(){
  let im=imgs['r'+g.room+rev]
  rect(0,0,640,480,'#07090a')
  if(im.naturalWidth)c.drawImage(im,0,0,640,480)
+ woodWall();flood()
  let o=near()
  if(g.room===7){
   for(let i=0;i<3;i++)for(let j=0;j<8;j++){
@@ -813,6 +781,7 @@ function scene(){
   cube(.255,.14,'#28435b','#b3c9d4');let [u,v]=q(0,0,1.16)
   instrumentIcon(2,u,v,true)
  }
+ else if(b.id==='lamp'){cube(.18,.09,'#292e36','#90989a');let [X,Y]=q(0,0,1.12);dot(X,Y,5,g.dark?green:red)}
  else if(b.id=='cell'){cube(.09,.19,'#1e4c59','#e5be62');let [u,v]=q(0,0,1.21);word('+',u,v,13,'#ffdf72','center')}
  else if(b.id=='med'){cube(.145,.125,'#979789','#ded6bb');poly([q(-.106,-.026,1.13),q(.106,-.026,1.13),q(.106,.026,1.13),q(-.106,.026,1.13)],'#b53325');poly([q(-.028,-.102,1.13),q(.028,-.102,1.13),q(.028,.102,1.13),q(-.028,.102,1.13)],'#b53325')}
  else if(files[b.id])cube(.105,.008,'#b5ad90','#d9d2b4')
@@ -824,13 +793,19 @@ function scene(){
  rect(u-w/2,v-13,w,19,'#061015df');word(tag,u,v+1,13,locked(b.dest)?'#ff9785':'#b3efdb','center');continue}
  line(x-a,y,x+a,y,'#fff7bc');line(x,y-a*1.55,x,y+a*1.55,'#fff7bc');rect(x-1,y-1,3,3,'white')
  }
- let all=[...g.en[g.room],p].sort((a,b)=>(rev?-1:1)*(b.y-a.y))
+ let all=[...g.en[g.room],...extras(),p].sort((a,b)=>(rev?-1:1)*(b.y-a.y))
  drawCast(all)
  effects()
  if(aiming()&&closest()&&!(closest().ice>0||closest().wind>0)){let e=closest(),[u,v,d]=project(e.x,e.y,e.type==2?2.55:1.9);if(d>1)word('⌄',u,v,21,red,'center')}
  if(g.escape&&sin(time*6)>.2)rect(0,0,640,480,'#ff1e001f')
  if(random()<.02)rect(0,0,640,480,'#0003')
  let v=c.createRadialGradient(320,236,132,320,236,395);v.addColorStop(0,'#0000');v.addColorStop(1,hurt>.6?'#a60909df':'#000c');rect(0,0,640,480,v)
+ if(g.room===6&&g.dark){
+  rect(0,0,640,480,'#010516b5')
+  if(!rev)for(let offset of [-.35,.35]){let [x,y]=project(1.03+offset,4.08,1.99);dot(x,y,3,green)}
+  let [u,v]=project(-3.74,-3.41,1.1);dot(u,v,4,green)
+ }
+ if(flash>0)rect(0,0,640,480,'rgba(185,215,255,'+flash*.68+')')
  rect(0,0,640,36,'#000b');word(names[g.room],14,24,16)
  if(g.escape)word(stamp(g.escape),365,24,20,red,'center')
  rect(413,3,96,30,'#314045');word('Options',461,24,17,paper,'center')
@@ -840,20 +815,14 @@ function scene(){
  for(let j=0;j<60;j++){let x=(j+time*48)%60;rect(14+j,462+sin(x*.4)*1.4+(x<10?sin(x*.72)*9:0),2,2,col)}
  word(cheat?'HP ∞':p.hp>65?'Fine':p.hp>30?'Caution':'Danger',83,467,16,col)
  toolHUD(o)
- if(fade>0){
- rect(0,0,640,480,'#020202')
- let a=Math.min(1,Math.max(0,(1.05-fade)*1.5)),x=228+184*cos(a*1.55),d=40*sin(a*1.55)
- rect(221,61,198,358,'#444541');rect(228,68,184,344,'black')
- poly([[228,68],[x,68-d],[x,412+d],[228,412]],'#303430');rect(x-21*(1-a),228,11,17,'#bb995b')
- word(names[g.room],320,460,17,paper,'center')
- }
+ if(fade>0)doorway()
 }
 let last=performance.now()
 function frame(now){
  let dt=Math.min(.05,(now-last)/1000);time+=dt;last=now
  if(stick.dir&&!panel?.skipPrompt&&time>=stick.repeat&&(panel||mode==='title')){stick.repeat=time+.19;press(stick.dir)}
- labels();update(dt);c.imageSmoothingEnabled=false
- if(mode=='title')titleScreen();else if(mode=='intro')intro(panel?0:dt);else if(!panel?.feed)scene()
+ labels();weather(dt);update(dt);c.imageSmoothingEnabled=false
+ if(mode=='title')titleScreen();else if(mode=='intro')intro(panel?0:dt);else if(mode==='end'&&panel?.title?.startsWith('Rank ')){rect(0,0,640,480,'black');if(imgs.r80.naturalWidth)c.drawImage(imgs.r80,0,0,640,480);rain(time)}else if(!panel?.feed)scene()
  if(panel)drawPanel()
  for(let y=0;y<480;y+=3)rect(0,y,640,1,'#00000021')
  requestAnimationFrame(frame)
