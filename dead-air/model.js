@@ -13,7 +13,7 @@ function tri(a,b,d,col,shade,tint){
   if(j<0||k<0||j+k>1)continue
   let n=y*640+x,z=a[2]+j*(b[2]-a[2])+k*(d[2]-a[2])
   if(z>=depth[n])continue
-  depth[n]=z
+  depth[n]=z;if(col===null)continue
   let f=((x*5347^y*7937^x*y*313)&31)-15
   f*=.23+Math.min(1,G/125)*.39
   data[n*4]=R+f;data[n*4+1]=G+f;data[n*4+2]=B+f;data[n*4+3]=255
@@ -21,7 +21,7 @@ function tri(a,b,d,col,shade,tint){
 }
 function drawCast(all){
  depth.fill(1e5);pixels.data.fill(0)
- for(let o of all)actor(o)
+ occlude();for(let o of all)if(project(o.x,o.y,1)[2]>1.45)actor(o)
  ink.putImageData(pixels,0,0);c.drawImage(cast,0,0)
 }
 function actor(o){
