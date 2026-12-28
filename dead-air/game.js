@@ -18,53 +18,9 @@ function project(x,y,z){
  let a=views['r'+g.room+rev],v=a.map(row=>row[0]*x+row[1]*y+row[2]*z+row[3]),k=-426.6667/v[2]
  return [320+v[0]*k,240-v[1]*k,-v[2]]
 }
-function actor(o){
- let hero=o===p,dead=o.hp<=0,big=o.type==2,fast=o.type==1,scale=hero?1:big?1.39:fast?.86:1.03,a=o.a,A=cos(a),B=sin(a),t=o.walk||0,stride=sin(t)*(o.moving?.32:0),aim=hero&&keys.j,hit=o.stun>0,lean=dead?1.52:hit?-.24:hero?0:fast?.8:.28+.09*sin(time*3),faces=[]
- function v(x,y,z){let pivot=dead?0:Math.min(z,.87),Y=(y*cos(lean)+(z-pivot)*sin(lean))*scale;return project(o.x+x*A*scale+Y*B,o.y-x*B*scale+Y*A,((dead?.155:0)+pivot+(z-pivot)*cos(lean)-y*sin(lean))*scale)}
- for(let j=0;j<4;j++)poly(Array.from({length:16},(_,i)=>project(o.x+(.42-j*.05)*scale*cos(i*PI/8),o.y+(.29-j*.04)*scale*sin(i*PI/8),.013)),'#08080749')
- function part(from,to,w,w2,color,dep=1,N=6){
-  let [x,y,z]=from,[X,Y,Z]=to,l=hypot(Y-y,Z-z)||1,n=(Z-z)/l,m=(y-Y)/l
-  function ring([x,y,z],r){return Array.from({length:N},(_,i)=>{let b=(i+.5)*2*PI/N;return v(x+r*cos(b),y+r*sin(b)*n*dep,z+r*sin(b)*m*dep)})}
-  let b=ring(from,w),d=ring(to,w2)
-  function face(q,s){let rgb=[0,2,4].map((j,i)=>Math.min(255,Math.round(parseInt(color.slice(j,j+2),16)*s+(i==0&&shot>.21?47:0))))
-   faces.push([q.reduce((a,h)=>a+h[2],0)/q.length,q,'rgb('+rgb+')'])}
-  face(b,.47);face(d,1.16)
-  for(let i=0;i<N;i++){let j=(i+1)%N;face([b[i],d[i],d[j],b[j]],.74+.33*cos((i+1)*2*PI/N+a+.65))}
- }
- function block(x,y,z,w,d,h,col){part([x,y,z-h/2],[x,y,z+h/2],w*.707,w*.707,col,d/w,4)}
- let shirt=hero?'58748a':big?'673c39':fast?'845441':'b6b4a4',skin=hero?'d89978':'a28b79',pants=hero?'323d52':'45454b',black='201d24',blood='771916',bob=dead?0:.92+abs(stride)*.14+.009*sin(time*3)
- if(dead)bob=.88
- for(let s of [-1,1]){
-  let hip=[s*.112,0,bob],k=[s*.124,.055+stride*s*.54,.51+Math.max(0,s*stride)*.33],f=[s*.132,stride*s,.12+Math.max(0,-cos(t)*s)*abs(stride)*.41]
-  part(hip,k,.135,.098,pants);part(k,f,.104,.078,pants);block(f[0],f[1]+.036,f[2]-.04,.17,.295,.155,black)
- }
- part([0,0,bob-.1],[0,0,bob+.045],.217,.22,hero?black:shirt,.69)
- part([0,0,bob+.04],[0,0,bob+.51],.21,.298,shirt,.6)
- if(hero){
- block(0,-.109,bob+.31,.37,.116,.38,'263344');block(0,-.177,bob+.38,.255,.023,.07,'c2bb93')
- for(let i=0;i<10;i++)block(i*.023-.105,-.193,bob+.38,.013,.01,.044,black)
- block(.2,0,bob-.058,.114,.21,.194,black);block(-.2,-.07,bob+.06,.088,.09,.2,'151d29')
- }else{
- for(let j=0;j<11;j++)block(.081*sin(j*9),.15*cos(PI*j),bob+.42-.044*j,.07,.032,.075,blood)
- if(big)for(let i=-4;i<=4;i++)part([i*.047,0,1.31],[i*.11,-.26,1.87+.2*cos(i*5)],.067,.005,'d5b899')
- }
- let h=bob+.52
- part([0,0,h-.04],[0,.04,h+.13],.089,.097,skin)
- part([0,.064,h+.06],[0,.024,h+.28],.108,.157,skin,1.12,8)
- part([0,.016,h+.215],[0,0,h+.35],.16,.115,hero?black:'4e4640',1.06,8)
- block(0,.163,h+.182,.19,.021,.035,black);block(0,.18,h+.142,.038,.045,.06,skin)
- if(hero){block(0,.115,h+.245,.288,.247,.036,'2c3847');block(0,-.094,h+.165,.24,.093,.148,black)}
- else{block(0,.176,h+.08,.128,.046,.116,blood);block(0,.204,h+.08,.09,.014,.086,'240d11')}
- for(let s of [-1,1]){
-  let sh=[s*.255,0,h-.08],el=[s*.309,-.08-stride*s*.4,h-.356],hand=[s*.31,.048-stride*s,h-.618]
-  if(aim){el=[s*.21,.264,h-.139];hand=[s*.042,.55,h+.01+shot*.21-reload*.32]}
-  if(!hero){el=[s*.335,.24,h-.24];hand=[s*.32,.54,h-.13+.18*sin(time*3+s)+(o.wind>0?.31:0)]}
-  part(sh,el,.101,.084,shirt);part(el,hand,.076,.047,hero?skin:shirt);part(hand,[hand[0],hand[1]+.067,hand[2]-.078],.063,.059,hero?black:blood)
-  if(hero&&s==1){let [x,y,z]=hand;block(x,y,z,.06,.08,.17,black);block(x,y+(aim?.09:.025),z+(aim?.06:-.095),.067,aim?.28:.09,aim?.09:.28,'41434a')}
- }
- faces.sort((a,b)=>b[0]-a[0]);for(let [,q,k] of faces){poly(q,k);c.lineWidth=.49;c.strokeStyle=k;c.stroke()}
- if(hero&&shot>.22){let [x,y]=v(.04,.88,h+.1);poly(Array.from({length:18},(_,j)=>[x+cos(j*.698)*(j%2?6:24*random()),y+sin(j*.698)*(j%2?6:29*random())]),'#fff4b0')}
-}
+let cheat=false,taps=0,notice=0
+function aiming(){return !!keys.j}
+function boost(){if(cheat){p.hp=100;g.mag=7}}
 const names=['G   /  Lift lobby','LGS3   /  Seminar room','LGS4   /  Night office','4F   /  West corridor','L438   /  Acoustics','L436   /  Cold store','L437   /  Recording suite','B   /  Relay room']
 const links=[[3,8,1,2],[-1,-1,-1,0],[-1,-1,0,-1],[6,0,4,5],[-1,-1,-1,3],[-1,-1,3,-1],[7,3,-1,-1],[-1,6,-1,-1]]
 const pos=[[0,4.35],[0,-4.35],[-2.74,0],[2.74,0]],labels=['N','S','W','E']
@@ -94,15 +50,15 @@ function objective(){
  return g.escape?'Get back to the ground-floor exit.':g.down?'Cut power at the west relay.':g.boss?'Stop the creature. Check extension 21.':g.open?'Enter the relay room through L437.':g.tape&&g.spool?'Restore the call on the L437 tape deck.':g.key?(!g.spool?'Search L438 for a spare reel.':'Recover the tape in L436.'):g.files.includes('roll')?'Open the key safe in LGS4.':'Check LGS3 for the night office code.'
 }
 function enemy(x,y,type=0){return{x,y,a:PI,hp:[3,2,14][type],type,wind:0,stun:0,walk:0}}
-function start(){
+function start(){taps=0;
  p={x:0,y:-3.6,a:0,hp:100,walk:0}
  g={p,room:0,mag:7,ammo:8,med:1,files:[],taken:{},vis:[0],kills:0,sec:0,used:0,en:[[],[],[enemy(0,3)], [enemy(-1,2),enemy(2,3.4)], [enemy(-1,2.7),enemy(-1,-3.6)], [enemy(2,-2,1),enemy(2,3)], [enemy(-1,2),enemy(1,3,1)], []]}
- rev=0;mode='play';checkpoint=null;reset();save()
- say('23.41    /    Pok Fu Lam','21 Sassoon Road · HKUMed Laboratory Block\n\nYour sister Yan just rang from L437. She’s locked in the sound booth. You signed her out two hours ago.\n\nFind the lift key. Start with the attendance sheet in LGS3.',()=>say('Night duty','Turn with A / D. W walks forward, S backs up. Hold Shift to run. Back + Run turns you around.\n\nK inspects nearby glints and doors. Hold J to aim, then tap K to fire. R reloads. I opens your case and notes. M shows the map.'))
+ rev=0;mode='play';checkpoint=null;reset();boost();save()
+ say('23.41    /    Pok Fu Lam','21 Sassoon Road · HKUMed Laboratory Block\n\nYour sister Yan just rang from L437. She’s locked in the sound booth. You signed her out two hours ago.\n\nFind the lift key. Start with the attendance sheet in LGS3.',()=>say('Night duty','Turn with A / D. W walks forward, S backs up. Hold Shift to run. Back + Run turns you around.\n\nK inspects nearby glints and doors. Hold J or AIM, then tap K / ACT to fire. R reloads. I opens your case and notes. M shows the map.'))
 }
 function reset(){shot=hurt=reload=firing=fade=0;panel=null;for(let k in keys)keys[k]=false}
 function save(){checkpoint=JSON.stringify([g,rev]);try{localStorage.deadAir21=checkpoint}catch{}}
-function restore(){[g,rev]=JSON.parse(checkpoint);p=g.p;if(g.escape)g.escape=Math.max(g.escape,45);reset();mode='play'}
+function restore(){taps=0;[g,rev]=JSON.parse(checkpoint);p=g.p;if(g.escape)g.escape=Math.max(g.escape,45);reset();boost();mode='play'}
 try{checkpoint=localStorage.deadAir21}catch{}
 function menu(title,body,opts,back){choice=0;panel={title,body,opts,back};fx(650,320,.11,.04)}
 function say(title,body,next){menu(title,body,[['Continue',()=>{panel=null;next?.()}]])}
@@ -116,9 +72,9 @@ function closePanel(){panel=null}
 const back=['Leave',closePanel]
 function bag(){
  let items=[g.key&&'Lift key',g.spool&&'Spool',g.tape&&'Tape',g.open&&'Master reel',g.rescue&&"Booth open"].filter(Boolean)
- menu('Field case    /    '+(p.hp>65?'Fine':p.hp>30?'Caution':'Danger')+' '+p.hp,'9 mm     '+g.mag+' / 7      Reserve   '+g.ammo+'\n'+(items.join('  ·  ')||'No key items')+'\n\n'+objective(),[['Use dressing    × '+g.med,()=>{if(g.med&&p.hp<100){p.hp=Math.min(100,p.hp+55);g.med--;fx(260,510,.5);bag()}else fx(100,50)}],['Read documents',()=>journal()],['Floor plan',map],['Controls & sound',help],['Return',closePanel]],closePanel)
+ menu('Field case    /    '+(p.hp>65?'Fine':p.hp>30?'Caution':'Danger')+' '+p.hp,(cheat?'Unlimited health and ammunition':'9 mm     '+g.mag+' / 7      Reserve   '+g.ammo)+'\n'+(items.join('  ·  ')||'No key items')+'\n\n'+objective(),[['Use dressing    × '+g.med,()=>{if(g.med&&p.hp<100){p.hp=Math.min(100,p.hp+55);g.med--;fx(260,510,.5);bag()}else fx(100,50)}],['Read documents',()=>journal()],['Map',map],['Reload',()=>{closePanel();loadGun()}],['Controls & sound',help],['Return',closePanel]],closePanel)
 }
-function help(){menu('Controls','W / S    Forward / back     A / D   Turn\nShift    Run    Shift + S    Quick turn\nJ hold   Aim    K   Inspect / fire / OK\nR        Reload     I  Case     M  Map\n\nOn touch, use ACT for K. Tap a menu line to select. Checkpoints are automatic.',[['Sound   '+(sound?'ON':'OFF'),()=>{sound=!sound;sound?ac?.resume():ac?.suspend();help()}],['Return',closePanel]],closePanel)}
+function help(){menu('Controls','W / S    Forward / back     A / D   Turn\nShift    Run    Shift + S    Quick turn\nJ hold   Aim    K   Inspect / fire / OK\nR        Reload     I  Case     M  Map\n\nHold AIM and tap ACT to fire. Hold RUN to sprint. CANCEL goes back. CASE has the map and reload.',[['Sound   '+(sound?'ON':'OFF'),()=>{sound=!sound;sound?ac?.resume():ac?.suspend();help()}],['Return',closePanel]],closePanel)}
 function map(){menu('Laboratory Block',objective(),[['Return',closePanel]],closePanel);panel.map=true}
 function points(){
  let r=g.room,out=[]
@@ -188,13 +144,13 @@ function die(){
  mode='end';fx(170,26,1.4,.3)
  menu('Signal lost',p.hp<=0?'It speaks with your voice now.':'The gate has sealed. The broadcast resumes.',[['Retry from doorway',restore],['Title screen',title]])
 }
-function loadGun(){if(reload||shot>0||!g.ammo||g.mag==7)return;reload=.85;fx(3400,230,.48,.19,true)}
+function loadGun(){if(cheat||reload||shot>0||!g.ammo||g.mag==7)return;reload=.85;fx(3400,230,.48,.19,true)}
 function closest(){return g.en[g.room].filter(e=>e.hp>0).sort((x,y)=>dist(x)-dist(y))[0]}
 function fire(){
  if(reload||shot>0)return
  let e=closest(),knife=!g.mag&&!g.ammo
  if(!g.mag&&!knife)return loadGun()
- if(!knife){g.mag--;g.used++;shot=.36;fx(4900,90,.52,.65,true);fx(144,32,.32,.35)}
+ if(!knife){if(!cheat)g.mag--;g.used++;shot=.36;fx(4900,90,.52,.65,true);fx(144,32,.32,.35)}
  else{shot=.51;fx(620,230,.22,.3,true)}
  if(!e||knife&&dist(e)>1.95)return
  p.a=Math.atan2(e.x-p.x,e.y-p.y)
@@ -210,8 +166,8 @@ function update(dt){
  shot=Math.max(0,shot-dt);hurt=Math.max(0,hurt-dt)
  if(reload>0&&(reload-=dt)<=0){let n=Math.min(g.ammo,7-g.mag);g.mag+=n;g.ammo-=n;reload=0;fx(1400,130,.16,.26,true)}
  let e=closest(),turn=(keys.d?1:0)-(keys.a?1:0),walk=(keys.w?1:0)-(keys.s?1:0)
- p.moving=!!walk&&!keys.j
- if(keys.j&&e)p.a=Math.atan2(e.x-p.x,e.y-p.y)
+ p.moving=!!walk&&!aiming()
+ if(aiming()&&e)p.a=Math.atan2(e.x-p.x,e.y-p.y)
  else p.a+=dt*turn*2.62
  if(p.moving){
  let speed=walk<0?-1.32:keys.shift?3.7:1.85
@@ -226,7 +182,7 @@ function update(dt){
  if((a.stun-=dt)>0)continue
  if(a.wind>0){
  a.wind-=dt
- if(a.wind<=0){if(d<reach+.23&&hurt<=0){p.hp-=boss?34:21;hurt=1.1;fx(196,45,.4,.29);fx(800,90,.45,.26,true);if(p.hp<=0)return die()}a.stun=.82}
+ if(a.wind<=0){if(d<reach+.23&&hurt<=0){if(!cheat)p.hp-=boss?34:21;hurt=1.1;fx(196,45,.4,.29);fx(800,90,.45,.26,true);if(p.hp<=0)return die()}a.stun=.82}
  }else if(d<reach){a.wind=boss?.54:.43;fx(95,52,.52,.13)}
  else {
  let speed=[.66,1.49,a.hp<=7?2.25:1.38][a.type];a.moving=true;a.walk+=dt*speed*6
@@ -238,32 +194,44 @@ function update(dt){
  if(p.y<-.45&&!rev&&p.moving&&walk*cos(p.a)<0)rev=1
  if(p.y>.45&&rev&&p.moving&&walk*cos(p.a)>0)rev=0
 }
-function title(){mode='title';reset()}
+function title(){taps=choice=0;mode='title';reset()}
 function press(k){
  audio()
  if(mode=='title'){if(k=='w'||k=='s'){choice=checkpoint?1-choice:0;fx(330,230)}else if(k=='k'){if(choice&&checkpoint)restore();else start()}return}
  if(panel){
  if(k=='w'||k=='s'||k=='a'||k=='d'){choice=(choice+panel.opts.length+('wa'.includes(k)?-1:1))%panel.opts.length;fx(440,320,.07,.043)}
- if(k=='k')panel.opts[choice][1]()
+ if(k=='k'||(k=='escape'&&!panel.back&&panel.opts.length==1))panel.opts[choice][1]()
  else if(['escape','i','m'].includes(k)&&panel?.back)panel.back()
  return
  }
  if(fade>0)return
- if(k=='i'||k=='escape')bag()
+ if(k=='i')bag()
  if(k=='m')map()
  if(k=='r')loadGun()
  if((k=='s'||k=='shift')&&keys.s&&keys.shift)p.a+=PI
- if(k=='k')keys.j?fire():interact()
+ if(k=='k')aiming()?fire():interact()
 }
 const keyname=e=>({arrowleft:'a',arrowright:'d',arrowup:'w',arrowdown:'s',' ':'k',enter:'k',e:'k',tab:'i',z:'j',x:'k'})[e.key.toLowerCase()]||e.key.toLowerCase()
-onkeydown=e=>{let k=keyname(e);if(!'w a s d shift escape i j k m r'.split(' ').includes(k)||e.ctrlKey||e.metaKey)return;e.preventDefault();if(!e.repeat){keys[k]=true;press(k)}}
+onkeydown=e=>{let k=keyname(e);if(!'w a s d shift escape i j k m r'.split(' ').includes(k)||e.ctrlKey||e.metaKey)return;e.preventDefault();if(!e.repeat){keys[k]=true;press(k=='escape'&&!panel?'i':k)}}
 onkeyup=e=>keys[keyname(e)]=false
 onblur=()=>{for(let k in keys)keys[k]=false;if(mode=='play'&&!panel&&fade<=0)bag()}
+for(let ev of ['contextmenu','gesturestart','gesturechange','gestureend','selectstart','dblclick','dragstart','touchstart','touchmove','touchend'])document.addEventListener(ev,e=>{if(e.cancelable)e.preventDefault()},{passive:false})
 for(let b of document.querySelectorAll('button')){
- b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.id]=true;b.className='on';press(b.id)}
- b.onlostpointercapture=()=>{keys[b.id]=false;b.className=''}
+ b.onpointerdown=e=>{
+  e.preventDefault();audio()
+  if(b.dataset.finger)return
+  b.dataset.finger=e.pointerId;b.setPointerCapture(e.pointerId)
+  b.className='on';let k=b.id
+  b.dataset.key=k;keys[k]=true;press(k)
+ }
+ b.onlostpointercapture=b.onpointercancel=e=>{if(b.dataset.finger!=e.pointerId)return;delete b.dataset.finger;keys[b.dataset.key]=false;b.className=''}
 }
 cv.onpointerdown=e=>{let r=cv.getBoundingClientRect(),y=(e.clientY-r.top)*480/r.height
+ if(mode=='title'&&y>421&&Math.abs((e.clientX-r.left)*640/r.width-320)<134){
+  audio();if(++taps===6){taps=0;cheat=!cheat;notice=time+3;fx(250,cheat?1100:100,.55)}
+  else fx(340+taps*60,320,.09)
+  return
+ }
  if(panel){let i=Math.floor((y-panel.top)/32);if(i>=0&&i<panel.opts.length)choice=i;else if(panel.opts.length>1)return}
  else if(mode=='title')choice=checkpoint&&y>381?1:0
  press('k')
@@ -281,7 +249,8 @@ function titleScreen(){
  word('2 1    S A S S O O N    R O A D',320,282,17,'#ffc1a7','center')
  let list=checkpoint?['New game','Continue']:['Start game']
  list.forEach((s,i)=>{let y=367+i*34,k=i==choice||list.length==1?paper:'#9b9693';word(s,320,y,24,k,'center','Georgia,serif');if(k==paper){line(187,y-7,242,y-7,red);line(398,y-7,453,y-7,red)}})
- word('A  G A M E  B Y  H I U W O',320,455,11,'#9e9994','center')
+ if(cheat||notice>time)word(cheat?'CHEAT MODE   /   HP ∞   AMMO ∞':'CHEAT MODE OFF',320,325,15,green,'center')
+ word('A  G A M E  B Y  H I U W O',320,455,13,'#9e9994','center')
 }
 function drawPanel(){
  let {title,body,opts,map}=panel
@@ -329,9 +298,9 @@ function scene(){
  line(x-a,y,x+a,y,'#fff7bc');line(x,y-a*1.55,x,y+a*1.55,'#fff7bc');rect(x-1,y-1,3,3,'white')
  }
  let all=[...g.en[g.room],p].sort((a,b)=>(rev?-1:1)*(b.y-a.y))
- for(let e of all)actor(e)
+ drawCast(all)
  if(shot>.28)rect(0,0,640,480,'#ffc88d48')
- if(closest()&&keys.j){let e=closest(),[u,v]=project(e.x,e.y,e.type==2?2.55:1.9);word('⌄',u,v,21,red,'center')}
+ if(closest()&&aiming()){let e=closest(),[u,v]=project(e.x,e.y,e.type==2?2.55:1.9);word('⌄',u,v,21,red,'center')}
  if(g.escape&&sin(time*6)>.2)rect(0,0,640,480,'#ff1e001f')
  if(random()<.02)rect(0,0,640,480,'#0003')
  let v=c.createRadialGradient(320,236,132,320,236,395);v.addColorStop(0,'#0000');v.addColorStop(1,hurt>.6?'#a60909df':'#000c');rect(0,0,640,480,v)
@@ -341,9 +310,9 @@ function scene(){
  rect(0,441,640,39,'#000d')
  let col=p.hp>65?green:p.hp>30?'#f2b651':red
  for(let j=0;j<60;j++){let x=(j+time*48)%60;rect(14+j,462+sin(x*.4)*1.4+(x<10?sin(x*.72)*9:0),2,2,col)}
- word(p.hp>65?'Fine':p.hp>30?'Caution':'Danger',83,467,16,col)
- word(reload?'Loading':g.ammo+g.mag?'9mm  '+g.mag+' / '+g.ammo:'Melee',627,467,16,paper,'right')
- if(keys.j||o)word(keys.j?(closest()?'K   Fire':'No target'):'K   '+o.name,320,467,16,'#fff0ac','center')
+ word(cheat?'HP ∞':p.hp>65?'Fine':p.hp>30?'Caution':'Danger',83,467,16,col)
+ word(cheat?'9mm  ∞':reload?'Loading':g.ammo+g.mag?'9mm  '+g.mag+' / '+g.ammo:'Melee',627,467,16,paper,'right')
+ if(aiming()||o)word(aiming()?(closest()?'Fire':'No target'):'◇   '+o.name,320,467,16,'#fff0ac','center')
  if(fade>0){
  rect(0,0,640,480,'#020202')
  let a=Math.min(1,Math.max(0,(1.05-fade)*1.5)),x=228+184*cos(a*1.55),d=40*sin(a*1.55)
