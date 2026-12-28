@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Dead Air • Sassoon Road</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none}body{margin:0;background:#040506;color:#ccc;font:14px monospace;display:flex;align-items:center;justify-content:center;flex-direction:column;height:100dvh;overflow:hidden}canvas{width:min(100vw,calc(133.33dvh - 48px));image-rendering:pixelated;aspect-ratio:4/3;display:block}footer{display:flex;font:12px monospace;gap:1.4vw;height:35px;align-items:center;color:#aaa}b{color:#ece6d7}nav{display:none}button{background:#131819cc;color:#f1ebdc;border:1px solid #60696b;border-radius:6px;font:bold 13px monospace;height:54px;min-width:51px;padding:0 6px}button.on{background:#85362e}
+@media(pointer:coarse),(max-width:740px){footer{display:none}nav{display:flex;width:100%;justify-content:space-between;align-items:center;padding:10px 3vw;max-width:610px}section{display:grid;gap:3px;grid-template-columns:repeat(3,1fr)}canvas{width:min(100vw,calc(133.33dvh - 248px))}section+section{grid-template-columns:repeat(2,1fr)}}
+@media(orientation:landscape) and (max-height:550px){canvas{width:min(100vw,133.33dvh)}nav{position:absolute;bottom:0;max-width:none;padding:5px;pointer-events:none;opacity:.72}button{pointer-events:auto;min-width:42px;height:41px}}
+</style>
+<canvas width=640 height=480></canvas>
+<footer><span><b>WASD</b> Move / turn</span><span><b>Shift</b> Run</span><span><b>J</b> Aim</span><span><b>K</b> Fire / inspect</span><span><b>R</b> Reload</span><span><b>I</b> Case</span><span><b>M</b> Map</span></footer>
+<nav><section><i></i><button id=w>▲</button><i></i><button id=a>◀</button><button id=shift>RUN</button><button id=d>▶</button><i></i><button id=s>▼</button></section><section><button id=i>CASE</button><button id=m>MAP</button><button id=j>AIM</button><button id=k>ACT</button><button id=r>LOAD</button><button id=escape>BACK</button></section></nav>
+<script src="views.js"></script><script src="game.js"></script></html>
