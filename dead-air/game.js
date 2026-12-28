@@ -24,16 +24,16 @@ function boost(){if(cheat){p.hp=100}}
 const names=['G/F   /   Lift lobby','G03   /   Print archive','G04   /   Security office','4/F   /   East corridor','438   /   Optical imaging','436   /   Neural recording','437   /   Meeting room','4/F   /   Tank room','Pier','4/F   /   South junction','4/F   /   Centrifuges','4/F   /   Behaviour bays','4/F   /   Lift lounge','4/F   /   Washroom']
 const links=[[12,8,1,2],[-1,-1,-1,0],[-1,-1,0,-1],[6,9,4,5],[-1,-1,-1,3],[-1,-1,3,-1],[-1,3,-1,-1],[-1,11,-1,-1],[],[3,12,10,11],[-1,-1,-1,9],[7,-1,9,-1],[9,-1,0,13],[-1,-1,12,-1]]
 const objects=[
- ['phone','cell','directory','med'],
- ['roll','med','cell','film'],
- ['gate','report','med','cell'],
+ ['phone','cell','directory',''],
+ ['roll','','cell','film'],
+ ['gate','report','','cell'],
  ['blood','cell','call','med'],
  ['wiring','scope','cell','letter'],
  ['probe','cell','chart','med'],
  ['desk','notes','cell','med'],
  ['relay','cell','link','med'],[],
- ['sign','','','cell'],['balance','med','cell','rotor'],['blind','cell','','med'],['','poster','call2',''],['mirror','','med','cell']]
-const objNames={sign:'Wayfinding',balance:'Rotor diagram',rotor:'Sealed rotor',blind:'Curtain log',poster:'Visitor notice',call2:'Lift display',mirror:'Mirror',phone:'Intercom',cell:'Equipment battery',med:'Dressing',directory:'Directory',roll:'Evacuation negatives',film:'Tank camera',gate:'Roll call',report:'Duty log',blood:'Wet print',call:'Lift notice',wiring:'Microscope notebook',scope:'Image splitter',letter:'Loose page',probe:'Neuropixels playback',chart:'Spike raster',desk:'Projector',notes:'Demo notes',relay:'Power transfer',link:'Tank interlock'}
+ ['sign','','',''],['balance','mei','cell','rotor'],['blind','','laser','med'],['','','call2',''],['mirror','med','bo','cell']]
+const objNames={sign:'Wayfinding',balance:'Rotor diagram',rotor:'Sealed rotor',blind:'Curtain log',poster:'Visitor notice',call2:'Lift display',mirror:'Mirror',phone:'Intercom',mei:'Mei · Intercom',bo:'Bo · Intercom',laser:'Scan laser',cell:'Supply pack',med:'Dressing',directory:'Directory',roll:'Evacuation negatives',film:'Tank camera',gate:'Roll call',report:'Duty log',blood:'Wet print',call:'Lift notice',wiring:'Microscope notebook',scope:'Image splitter',letter:'Loose page',probe:'Neuropixels playback',chart:'Spike raster',desk:'Projector',notes:'Demo notes',relay:'Power transfer',link:'Tank interlock'}
 const files={
  sign:'SOUTH JUNCTION   /   4/F\n\nWest   ·   *Centrifuges* and reserve power\nEast   ·   *Behaviour bays* → *Tank room*\nSouth  ·   *Lift lounge* and washroom',
  balance:'Someone taped a sketch under the lid. Six sockets, numbered clockwise. The two spare cells sit *directly opposite* each other.\n\nThe one at *12 o’clock* is missing.',
@@ -43,7 +43,7 @@ const files={
  mirror:'My reflection looks over its shoulder. I keep very still. It takes a moment to notice.',
 
  notes:'CLOSED LOOP  /  Dr Kit Lau\n\nEight watches the lab through my headset. Tonight we swap. I get her tank. She gets my walk to the pier.\n\nCollect the *image in 438* and the *recording in 436*. Match her skin to the floor on the *437 projector*.',
- call:'Emergency lift supply offline. Transfer power at the *tank relay*, east of the *south junction*. The projector releases its door when the trial ends.',
+ call:'Emergency lift supply offline. Transfer power at the *tank relay*, east of the *south junction*. Finish the trial, then collect the laser in the bays.',
  blood:'A trail of little wet rings leads up the wall. I put my hand against them. They close around my fingers.',
  wiring:'TWO-PHOTON MOVIE   /   Motion artefact\n\nThe red reference shows the same drift as the green signal. A dark frame is zero. *Subtract the red trace from green* to see what Eight really saw.',
  letter:'Kit — She has never been to the pier. Why does she turn left at the ticket booth before it appears on your feed?',
@@ -53,19 +53,16 @@ const files={
  roll:'G03   /   Last frames before blackout\n\n*22.11*    Kit, white coat, enters lift.\n*22.12*    Empty lift at G/F.\n*22.13*    Kit, white coat, leaves by pier.\n\nThe frame in the middle has *no reflection* in the lift mirror.',
  film:'TANK 08  /  Live feed\n\nA small octopus lies on a bed of glass beads. Its skin carries a tiny moving picture of this room. I step closer. So does the figure on its back.',
  report:'*G04*   /   Faulty camera\n\nOne frame has been copied from an empty training scene. Only the real lift has a *mirror*. Remove the false time from the *G03 negatives* to clear roll call.'}
-function objective(){
- return g.escape?'Leave by the south gate in the G/F lobby.':g.key?(g.room>2?'Take the west lift in the lift lounge.':g.files.includes('roll')?'Clear roll call at G04 security.':'Find the G03 evacuation negatives.'):g.down?'Check the tank link, then transfer power.':g.boss?'Silence the echo in the tank room.':g.open?'South junction → Bays → Tank room.':g.image&&g.trace?'Match the skin on the 437 projector.':!g.image?'Recover the floor image in 438.':'Restore Neuropixels playback in 436.'
-}
 function enemy(x,y,type=0){return{x,y,a:PI,hp:[3,2,14][type],type,wind:0,stun:0,walk:0}}
 let elapsed=0,manual
 function start(){
  taps=elapsed=0;p={x:-1.77,y:3.27,a:PI,hp:100,walk:0,sit:1,lean:.58}
  g={p,room:6,tool:0,cells:5,med:1,files:[],taken:{},vis:[6],kills:0,sec:0,used:0,en:[[],[enemy(.5,1)], [enemy(2,-2)], [enemy(0,3)], [enemy(-3,2.7),enemy(.1,-3.6)], [enemy(2,-2,1),enemy(2,3)], [], [],[],[enemy(.35,1)],[],[enemy(-.31,2.7,1)],[],[]]}
- rev=2;reset();boost();mode='intro';fx(85,32,4,.18)
+ setKit();rev=2;reset();boost();mode='intro';fx(85,32,4,.18)
 }
 function finishIntro(){
  reset();Object.assign(p,{y:2.42,sit:0,a:PI});delete p.lean;rev=0;mode='play';save()
- say('437   /   Meeting room','Everyone’s gone. My coat is soaking wet. The last thing I remember is putting on the headset.\n\nI need the *G/F pier gate*. The *demo notes* are in the north-east corner. The corridor is *south*.',()=>say('Field kit','Turn with A / D. Walk with W / S. Hold ACT or Shift to sprint. *Face* a glint or door and tap ACT or K.\n\nHold *AIM* or J, then tap ACT to strike. The fork counters a lunge. Tap the tool name to switch.\n\nTap the mini-map for directions. *Options* opens your notes and saves.'))
+ say('437   /   Meeting room','Everyone’s gone. My coat is soaking wet. The last thing I remember is putting on the headset.\n\nThe intercom keeps playing my own voice. “Mei? Bo? Are you still up there?” Then two knocks.\n\nI need to find the *pier gate*.',()=>say('Field kit','W / S to walk. A / D to turn. Double-tap Down to turn around. Hold ACT to run. Face an item or door and tap ACT.\n\nHold AIM and tap ACT to fire a pipette tip. Tap the tool name to switch.\n\nTap the mini-map for the floor plan. Blue marks optional calls.'))
 }
 function intro(dt){
  let t=elapsed+=dt
@@ -101,7 +98,7 @@ function reset(){clearInput();wave=null;captionTime=cool=hurt=fade=0;panel=null}
 function snapshot(){return JSON.stringify([g,rev,cool,hurt])}
 function save(){checkpoint=snapshot();try{localStorage.deadAir15Auto=checkpoint;return true}catch{return false}}
 function restore(data=checkpoint){
- taps=0;reset();[g,rev,cool,hurt]=JSON.parse(data);p=g.p;settle();boost();mode='play';save()
+ taps=0;reset();[g,rev,cool,hurt]=JSON.parse(data);p=g.p;setKit();settle();boost();mode='play';save()
 }
 function migrate(old){
  if(!old)return
@@ -198,7 +195,7 @@ function consolePanel(){
  card(24,82,210,120);word('KIT LAU',41,111,19);word('HP '+p.hp,216,111,16,hp,'right')
  for(let j=0;j<174;j++){let d=(j+time*49)%85;rect(42+j,145+(d<21?sin(d*.61)*17*sin(d*.15):sin(d*.3)),1.6,2,hp)}
  word(p.hp>65?'FINE':p.hp>30?'CAUTION':'DANGER',42,185,16,hp)
- card(24,215,210,125);word('EQUIPPED',41,241,14,green);instrumentIcon(g.tool,54,274);word(kit[g.tool].name,79,279,16);word('POWER   '+(cheat?'∞':g.cells),41,319,16,'#e8c792')
+ card(24,215,210,125);word('EQUIPPED',41,241,14,green);instrumentIcon(g.tool,54,274);word(kit[g.tool].name,79,279,16);word('PWR '+(cheat?'∞':g.cells)+'   TIPS '+(cheat?'∞':g.tips),41,319,15,'#e8c792')
  panel.boxes=[]
  opts.forEach(([s],i)=>{
   let x=inv?249+(i%2)*190:249,y=inv?82+(i>>1)*135:82+i*53,w=inv?177:367,h=inv?123:46
@@ -212,25 +209,27 @@ function consolePanel(){
  })
  card(24,356,592,103)
  let note=inv?(choice===3?'Restores up to 55 HP.':kit[choice].note):objective()
- word(inv?(choice===3?'FIRST AID':'EQUIP   /   '+kit[choice].cost+' POWER'):names[g.room],41,380,15,green)
+ word(inv?(choice===3?'FIRST AID':choice===0?'EQUIP   /   1 TIP':'EQUIP   /   '+kit[choice].cost+' POWER'):names[g.room],41,380,15,green)
  let str='',y=403
  for(let a of note.split(' ')){if((str+a).length>56){word(str,41,y,16);str='';y+=21}str+=a+' '}word(str,41,y,16)
 }
-function help(){menu('Controls','W / S    Forward / back     A / D   Turn\nHold ACT / K to run. Shift + S    Quick turn\nJ hold   Aim   K   Inspect / use / OK\nR        Switch tool     I  Options     M  Map\n\nHold AIM and tap ACT. Tap the tool name or press R to cycle. OPTIONS → Inventory explains each tool.\n\nThe fork counters lunges. Freeze a group with the strobe, then shatter with the mixer.',[['Sound   '+(sound?'ON':'OFF'),()=>{sound=!sound;sound?ac?.resume():ac?.suspend();help()}],['Return',fileDesk]],fileDesk)}
+function help(){menu('Controls','W / S    Forward / back     A / D   Turn\nHold ACT / K to run. Shift + S    Quick turn\nJ hold   Aim   K   Inspect / use / OK\nR        Switch tool     I  Options     M  Map\n\nHold AIM and tap ACT. Tap the tool name or press R to cycle. OPTIONS → Inventory explains each tool.\n\nDouble-tap Down for a quick turn. Counter lunges with the pipette. Freeze with the strobe, then use slot three.',[['Sound   '+(sound?'ON':'OFF'),()=>{sound=!sound;sound?ac?.resume():ac?.suspend();help()}],['Return',fileDesk]],fileDesk)}
 function leave(){
  menu('Return to main menu?', 'Save here and return to the title screen? Choose Continue to pick up where you left off.',[['Keep playing',bag],['Save and return',()=>{save();title();choice=1}]],bag)
 }
-function map(back=closePanel){menu('Laboratory Block',objective(),[['Return',back]],back);panel.map=true}
-function points(){
- let r=g.room,out=[],pos=layouts[r][4],spots=layouts[r][5]
+function map(back=closePanel){menu('Laboratory Block',objective(),[['Return',back]],back);panel.map=true;chartView.k=1;centreMap();dragMap=null}
+function points(r=g.room){
+ let out=[],pos=layouts[r][4],spots=layouts[r][5]
  links[r].forEach((dest,j)=>{if(dest>=0)out.push({x:pos[j][0],y:pos[j][1],name:dest==8?'Pier gate':(r===0&&dest===12||r===12&&dest===0)?'Lift to '+(r?'G/F':'4/F'):names[dest],dest,j})})
- objects[r].forEach((id,j)=>{let key=r+'-'+j;if(id&&!g.taken[key])out.push({x:spots[j][0],y:spots[j][1],key,id,name:objNames[id]})})
+ objects[r].forEach((id,j)=>{let key=r+'-'+j;if(id&&(!g.taken[key]||['mei','bo','laser'].includes(id)))out.push({x:spots[j][0],y:spots[j][1],key,id,name:objNames[id]})})
  return out
 }
 const dist=o=>hypot(o.x-p.x,o.y-p.y)
-function facing(o){return (o.x-p.x)*sin(p.a)+(o.y-p.y)*cos(p.a)>.65*dist(o)}
-function near(){return points().sort((a,b)=>dist(a)-dist(b)).find(o=>{
- if(dist(o)>=1.54||!facing(o))return false
+function facing(o){return (o.x-p.x)*sin(p.a)+(o.y-p.y)*cos(p.a)>.34*dist(o)}
+function near(){
+ const score=o=>dist(o)-.61*((o.x-p.x)*sin(p.a)+(o.y-p.y)*cos(p.a))/Math.max(.01,dist(o))
+ return points().sort((a,b)=>score(a)-score(b)).find(o=>{
+ if(dist(o)>=1.93||!facing(o))return false
  let k=o.id?Math.max(0,1-.62/dist(o)):1
  return clearPath(p,{x:p.x+(o.x-p.x)*k,y:p.y+(o.y-p.y)*k},0)
 })}
@@ -238,6 +237,7 @@ function enter(o){
  let r=o.dest
  if(r===8)return g.escape?ending():say('Pier gate','Clear the last missing staff record at *G04 security*.')
  if(r===0&&g.room===12&&!g.key)return say('Lift','No power. Reset the *relay* in the *tank room*.')
+ if(r===7&&g.open&&!g.laser)return say('Relay access','The image of the door keeps sliding off its hinges. The *scan laser* is still in the bays.')
  if(r===7&&!g.open)return say('Relay access','Finish the demonstration on the *437 projector*.')
  if(g.boss&&!g.down&&g.room==7)return say('Sealed','Silence the echo first.')
  let j=links[r].indexOf(g.room),[x,y]=layouts[r][4][j]
@@ -246,14 +246,82 @@ function enter(o){
  if(!g.vis.includes(r))g.vis.push(r)
  save()
 }
+// Live intercom sequences share the character renderer with a tight portrait camera.
+function transmission(who,script,after){
+ let lineNo=0
+ function show(){
+  let [speaker,body]=script[lineNo]
+  menu(speaker,body,[['Continue',()=>{if(++lineNo<script.length)show();else{panel=null;after?.()}}]])
+  panel.feed={who,start:time,index:lineNo}
+  fx(860,260,.08,.06,true)
+ }
+ show()
+}
+function renderFeed(){
+ const {who,start,index}=panel.feed,t=time-start,other=panel.title==='You',face=other?'kit':who
+ let im=imgs[face==='mei'?'r101':face==='bo'?'r131':face==='kit'?'r62':'r71']
+ rect(0,0,640,480,'black')
+ let z=1.13+Math.min(.08,t*.018)
+ if(im.naturalWidth)c.drawImage(im,320-320*z,224-240*z,640*z,480*z)
+ rect(0,0,640,480,other?'#10162270':'#00182280')
+ let person={portrait:face,x:other?.21:-.22,y:0,a:PI+(other?.43:-.39)+.055*sin(time*2.9),hp:100,lean:.06+.047*sin(time*3.2),speaking:t<panel.body.length*.037}
+ depth.fill(1e5);pixels.data.fill(0);actor(person);ink.putImageData(pixels,0,0);c.drawImage(cast,0,0)
+ if(!other){
+  for(let j=0;j<7;j++)rect(0,(j*53+time*50)%345,640,2,'#81cfde12')
+  rect(0,0,640,480,'#42999c17')
+ }
+ rect(0,0,640,56,'#010405');rect(0,345,640,135,'#010405')
+ dot(28,28,4,other?green:red);word(other?'LOCAL':who==='dispatch'?'TANK 08   /   RETURN FEED':'INTERCOM   /   LIVE',44,34,15,green)
+ word('CONFIRM   ›',607,34,15,paper,'right')
+ word(panel.title,30,374,20,'#f0c782')
+ let y=403,s=''
+ for(let a of panel.body.split(' ')){if((s+a).length>53){word(s,30,y,18);s='';y+=25}s+=a+' '}
+ word(s,30,y,18)
+ panel.top=410
+}
+function rescuePerson(id){
+ let mei=id==='mei',name=mei?'Mei':'Bo'
+ if(g[id])return say(name,'The emergency call light has gone out. '+name+' made it to the stairs.')
+ if(g.escape)return say('No answer','The security circuit has gone dark.')
+ if(mei&&!g.reserve)return transmission(id,[
+ ['Mei','Kit? The fire shutter came down while I was checking the centrifuges. I can hear the lift announcing the same floor over and over.'],
+ ['You','The release panel is dead. I’ll look for the reserve cells in the rotor.']])
+ menu(name+'   /   Distress call',mei?'The rotor cells fit the shutter release. A woman taps twice against the steel.':'A voice from the washroom intercom. “My hand is cut. Can you slide something under the door?”',
+ [[mei?'Raise shutter':'Pass dressing  × 1',()=>{
+ if(!mei&&!g.med)return say('Empty kit','Find a *dressing*, then return to Bo. There may be one at the other end of this room.')
+ if(!mei)g.med--
+ g[id]=true
+ transmission(id,mei?[
+ ['Mei','It’s moving. I can get under it. Kit, I saw you leave with the evacuation team. Who’s holding the switch?'],
+ ['You','I woke up in the meeting room. I’m wearing his coat.'],
+ ['Mei','Look down. That sofa went into storage on Tuesday. You’re inside the last walk he recorded. But you just opened a real door.'],
+ ['You','Then get to the pier. Wait for a second gate.']]:[
+ ['Bo','Thanks. I can hold the rail now. Did you hear those knocks? Eight does that when she wants me to lift the lid.'],
+ ['You','I hear them every time I touch a door.'],
+ ['Bo','I’ve been watching the tank camera. Every time you stop walking, she stops changing colour.'],
+ ['You','Take the stairs, Bo. Please leave the camera on.']
+ ],()=>{g.tips+=4;say(name+'   /   Clear',name+' reached the stairs. A sleeve of *four tips* was left at the panel.')})
+ }],back],closePanel)
+}
+
 function interact(){
- let o=near();if(!o)return hint('Face a glint or door')
+ let o=near();if(!o)return
  if(o.dest!=null)return enter(o)
  let {id,key}=o
+ if(id==='mei'||id==='bo')return rescuePerson(id)
+ if(id==='laser'){
+  if(g.laser)return say('Empty cradle','The scan laser is already in your kit.')
+  g.laser=true;g.cells+=6;setKit();equip(2)
+  return transmission('dispatch',[
+   ['Kit Lau · Recording','Eight learnt my walk in six trials. On the seventh, a second copy of me appeared in the tank room. It would never let her leave.'],
+   ['Kit Lau · Recording','I found the mistake in the recording. Every time she got close to the gate, I reached in to stop her. She learnt that too.'],
+   ['You','The scan laser is still tracking his outline. If I freeze the image, I can erase it.']
+  ],()=>say('Scan laser   /   +6 power','The laser replaces the mixer. Freeze an echo with the *strobe*, then switch to the *laser* for a stronger hit.'))
+ }
  if(files[id])return read(id)
  if(id=='cell'||id=='med'){
-  g.taken[key]=1;if(id=='cell')g.cells+=2;else g.med++
-  fx(590,1020,.14);return say(objNames[id],id=='cell'?'Two charges for the strobe and vortex mixer.':'A sealed dressing. Use it from Options.')
+  g.taken[key]=1;if(id=='cell'){g.cells+=2;g.tips+=6}else g.med++
+  fx(590,1020,.14);return say(objNames[id],id=='cell'?'Two power cells and six pipette tips.':'A sealed dressing. Use it from Options.')
  }
  function clue(id){return ['Review '+objNames[id],()=>read(id,interact)]}
  function pick(body,answers,index,done,fail){
@@ -282,9 +350,9 @@ function interact(){
   return route()
  }
  if(id==='desk'){
-  if(g.open)return say('Projector','Relay door unlocked.')
+  if(g.open)return say('Projector','Trial complete. The scan laser can clear the relay door.')
   if(!g.image||!g.trace)return say('Missing input',objective())
-  return pick('Underfoot, *large black squares on white*. Which skin pattern matches both *scale and contrast*?',['Fine pepper specks','Uniform grey','Broad dark patches on pale skin'],2,()=>{g.open=true;say('Trial complete','Something knocks eight times. The *tank room* unlocks. Go *south* twice, then *east* through the curtains. On the screen my coat takes on the pattern of the tiles.')},'Compare the size of each mark and the difference between light and dark.')
+  return pick('Underfoot, *large black squares on white*. Which skin pattern matches both *scale and contrast*?',['Fine pepper specks','Uniform grey','Broad dark patches on pale skin'],2,()=>{g.open=true;say('Trial complete','Something knocks eight times. I see a *scan laser* in the behaviour bays. Go *south* twice, then *east* through the curtains. On the screen my coat takes on the pattern of the tiles.')},'Compare the size of each mark and the difference between light and dark.')
  }
  if(id==='link'){
   if(g.key||g.rescue)return say('Tank link',g.rescue?'Pier gate paired.':'Power disconnected.')
@@ -292,21 +360,23 @@ function interact(){
  }
  if(id==='relay'){
   if(g.key)return say('Emergency power','Lift online.')
-  if(!g.boss){g.boss=true;g.en[7]=[enemy(1,-2,2)];return say('Feedback','My reflection steps out of the glass. There is a pale arm where its face should be.\n\n*Counter* its lunges with the fork or *freeze* and *shatter* it.')}
+  if(!g.boss){g.boss=true;g.en[7]=[enemy(1,-2,2)];return say('Feedback','My reflection steps out of the glass. There is a pale arm where its face should be.\n\nIt reaches down, palm open. Just as it did on the seventh trial.')}
   if(!g.down)return say('Feedback','Silence the echo first.')
   return menu('Transfer power?',g.rescue?'Both gates paired.':'The tank will stay shut. Its *interlock* is in the *south-west* corner. You cannot change it after transfer.',[['Power the lift',()=>{g.key=true;g.en[9]=[enemy(.35,-2)];g.en[0]=[enemy(.5,-2,1)];say('Lift online','Back through the *bays*, head *west* to the junction, then *south* to the *lift lounge*.')}],back],closePanel)
  }
  if(id==='gate'){
   if(g.escape)return say('Roll call','Gate open.')
   if(!g.files.includes('roll'))return say('Missing negatives','Retrieve the *G03 evacuation negatives* first.')
-  return pick('Delete the false frame. Check the *duty log*.\n\n22.11   Kit enters lift\n22.12   Empty lift, no reflection\n22.13   Kit leaves by pier',['22.11','22.12','22.13'],1,()=>{g.escape=100;say('All staff evacuated','*Dr Kit Lau left at 22.13.*\n\nThe picture shows my face. I am standing here, looking at it.\n\nThe *south gate* is open for *100 seconds*.')},'Which frame was taken in a room without a mirror?')
+  return pick('Deleting the false frame ends all rescue calls. Check the *duty log*.\n\n22.11   Kit enters lift\n22.12   Empty lift, no reflection\n22.13   Kit leaves by pier',['22.11','22.12','22.13'],1,()=>{g.escape=100;say('Archived roll call','*Dr Kit Lau left at 22.13.*\n\nThe picture shows my face. I am standing here, looking at it.\n\nThe *south gate* is open for *100 seconds*.')},'Which frame was taken in a room without a mirror?')
  }
 }
 function stamp(n){return Math.floor(n/60)+':'+String(Math.floor(n)%60).padStart(2,0)}
 function ending(){
  mode='end';checkpoint=null;try{localStorage.removeItem('deadAir15Auto')}catch{}
  say('Pier camera   /   LIVE','The gate opens. No one walks through.\n\nIn the black glass I see the meeting room fold away. My white sleeve is a ripple of colour travelling down one of eight arms.\n\nKit got out. I am the one who learnt the way.',()=>{
- menu(g.rescue?'Ending A   /   Open water':'Ending B   /   Another night',(g.rescue?'A second gate rises under the pier. I squeeze through. For the first time the water has a current.\n\nUpstairs, an empty tank is still sending Kit’s heartbeat.':'The tank outlet stays shut. A pump hums. On the other side of the glass a projector starts up.\n\nI wake on the sofa. This time I remember where the switch is.')+'\\n\\n'+stamp(g.sec)+'   ·   '+g.kills+' silenced   ·   '+g.used+' tool uses',[['Title screen',title]])
+ let voices=g.mei&&g.bo?(g.rescue?'Mei holds a torch over the rail. Bo taps twice on the steel. I flash two white bands back. He laughs. “There you are.”':'Mei and Bo reach the pier. They hear me knock twice through the drain. Bo turns back for the stairs.'):g.mei?'Mei waits beside the second gate, calling Bo’s name.':g.bo?'Bo counts the people on the pier again. He is still one short.':'Two unanswered calls blink on the console.'
+ let final=g.rescue?'The second gate lifts. I taste the sea.':'The outlet stays shut. Back on the sofa I wake to the sound of two knocks.'
+ menu(g.rescue?'Ending A   /   Open water':'Ending B   /   Another night',final+'\n\n'+voices+'\n\n'+stamp(g.sec)+'   ·   '+g.kills+' silenced   ·   '+(+!!g.mei + +!!g.bo)+'/2 rescued',[['Title screen',title]])
  })
 }
 function die(){
@@ -314,10 +384,13 @@ function die(){
  menu('Signal lost',p.hp<=0?'The echo has your face.':'The gate has sealed.',[['Retry checkpoint',()=>restore()],['Title screen',title]])
 }
 const kit=[
- {name:'Tuning fork',short:'FORK',cost:0,radius:2.18,delay:.62,color:'#ffda89',action:'Ring',note:'Strike one echo at close range. Wait for the red COUNTER signal to reflect its attack for triple damage. No battery needed.'},
- {name:'Lab strobe',short:'STROBE',cost:1,radius:5,delay:.36,color:'#84e4ff',action:'Freeze',note:'Freeze echoes in front of you for four seconds. The relay creature breaks free sooner. Switch to the mixer while they glow blue.'},
+ {name:'Pipette',short:'TIPS',cost:0,radius:4.5,delay:.46,color:'#ffda89',action:'Fire',note:'Fire a tip or counter a lunge. With no tips left, move close for a jab.'},
+ {name:'Lab strobe',short:'STROBE',cost:1,radius:5,delay:.36,color:'#84e4ff',action:'Freeze',note:'Freeze echoes in front of you for four seconds. The relay creature breaks free sooner. Use your third tool while they glow blue.'},
  {name:'Vortex mixer',short:'VORTEX',cost:2,radius:3.12,delay:1.06,color:'#ef9984',action:'Pulse',note:'Send out a pulse that knocks echoes back. Frozen echoes shatter for extra damage. Get close before using it.'}
 ]
+const mixer=kit[2],laser={name:'Scan laser',short:'LASER',cost:1,radius:7,delay:.72,color:'#ff6671',action:'Scan',note:'Cut through an echo. Frozen targets take more than double damage.'}
+function setKit(){g.tips??=14;if(g.key||g.boss||g.room===7)g.laser=true;kit[2]=g.laser?laser:mixer}
+function range(u){return u===kit[0]&&!g.tips&&!cheat?1.59:u.radius}
 let wave=null,caption='',captionTime=0
 function hint(s){caption=s;captionTime=1.05}
 function equip(n){
@@ -327,16 +400,17 @@ function reachable(e,n=g.tool){return e.hp>0&&facing(e)&&clearPath(e,p,0,n===0?.
 function closest(){return g.en[g.room].filter(e=>reachable(e)).sort((a,b)=>dist(a)-dist(b))[0]}
 function attack(){
  if(cool>0)return
- let n=g.tool,u=kit[n],targets=g.en[g.room].filter(e=>reachable(e)&&dist(e)<=u.radius).sort((a,b)=>dist(a)-dist(b))
- if(!cheat&&g.cells<u.cost){equip(0);hint('Low power · Fork ready');return}
+ let n=g.tool,u=kit[n],targets=g.en[g.room].filter(e=>reachable(e)&&dist(e)<=range(u)).sort((a,b)=>dist(a)-dist(b))
+ if(!cheat&&g.cells<u.cost){equip(0);hint('Low power · Pipette');return}
  if(!targets.length){hint('Move closer');fx(160,90,.17,.05);return}
  let e=targets[0];p.a=Math.atan2(e.x-p.x,e.y-p.y)
  if(!cheat)g.cells-=u.cost
- g.used++;cool=u.delay
- wave={x:p.x,y:p.y,a:p.a,n,age:0,hits:[]}
- if(n===0){targets.length=1;fx(512,512,.76,.15);fx(1024,1020,.43,.06);fx(3500,180,.09,.29,true)}
+ let dry=!cheat&&!n&&!g.tips;if(!cheat&&!n&&!dry)g.tips--;g.used++;cool=u.delay
+ wave={x:p.x,y:p.y,a:p.a,n,age:0,hits:[],dry}
+ if(!n){targets.length=1;fx(1300,90,.12,.16,true);fx(510,110,.09,.08)}
+ if(u===laser){targets.length=1;fx(2100,210,.24,.1)}
  if(n===1){fx(2100,430,.26,.15,true);fx(1820,2340,.24,.05)}
- if(n===2){fx(90,310,.39,.23);fx(165,42,.73,.26);fx(570,56,.7,.32,true)}
+ if(u===mixer){fx(90,310,.39,.23);fx(165,42,.73,.26);fx(570,56,.7,.32,true)}
  let surge=false,combo=false,counter=false
  for(let v of targets){
   let boss=v.type==2,old=v.hp
@@ -345,7 +419,7 @@ function attack(){
   }else{
    let reflect=n===0&&v.wind>0,shatter=n===2&&v.ice>0
    combo||=shatter;counter||=reflect
-   v.hp-=shatter?5:reflect?3:n===2?2:1
+   v.hp-=shatter?(u===laser?7:5):reflect?3:u===laser?3:dry?1:2
    if(shatter)v.ice=0
    v.stun=boss?(reflect||n===2?.52:.08):n===2?.8:.32
    if(!boss||reflect||n===2)v.wind=0
@@ -357,17 +431,23 @@ function attack(){
   wave.hits.push([v.x,v.y])
  }
  if(combo){hint('SHATTER');fx(4300,240,.56,.34,true)}
- else if(counter){hint('COUNTER × 3');fx(768,750,.68,.11)}
+ else if(counter){hint('COUNTER');fx(768,750,.68,.11)}
  else if(n===1)hint('Frozen · Switch tools')
- else if(n===2)hint('Pulse × '+targets.length)
+ else if(u===laser)hint('Scan hit');else if(n===2)hint('Pulse × '+targets.length)
  else captionTime=0
- if(surge){fx(135,29,1,.32);say('Feedback surge','It tears itself free of the last cable. Wait for its lunge and strike the fork, or freeze it with the strobe and follow with the mixer.')}
+ if(surge){fx(135,29,1,.32);say('Feedback surge','It tears itself free of the last cable. Freeze it with the strobe, then fire the laser. The pipette can counter its lunge.')}
 }
 function effects(){
  if(wave){
   let {x,y,a,n,age,hits}=wave,u=kit[n],t=Math.min(1,age/.54)
   c.save();c.globalAlpha=(1-t)*.88
-  for(let j=0;j<3;j++){
+  if(!n||u===laser){
+   for(let [X,Y] of hits){
+    let [i,j]=project(x+sin(a)*.68,y+cos(a)*.68,1.28),[l,m]=project(X,Y,1.24)
+    if(u===laser){line(i,j,l,m,u.color,7);line(i,j,l,m,paper,2)}
+    else if(!wave.dry){let f=Math.min(1,t*3);line(i+(l-i)*f,j+(m-j)*f,i+(l-i)*(f-.12),j+(m-j)*(f-.12),u.color,4)}
+   }
+  }else for(let j=0;j<3;j++){
    let rad=(t-j*.13)*u.radius*1.4
    if(rad<0)continue
    let last
@@ -389,11 +469,13 @@ function effects(){
   if(d>1)word(e.ice>0?'❄ '+e.ice.toFixed(1):'!',x,y,18,e.ice>0?kit[1].color:red,'center')
  }
 }
-function instrumentIcon(n,x,y){
+function instrumentIcon(n,x,y,preview=false){
  c.save();c.translate(x,y)
- let k=kit[n].color
+ let k=preview?laser.color:kit[n].color
  if(!n){
-  line(-5,-10,-5,2,paper,2);line(5,-10,5,2,paper,2);line(-6,2,6,2,paper,2);line(0,2,0,11,k,3)
+  c.rotate(.58);rect(-4,-9,8,12,paper);rect(-3,-13,6,4,'#53bcca');rect(-2,2,4,5,'#53bcca');poly([[-2,7],[2,7],[0,14]],k)
+ }else if(preview||kit[n]===laser){
+  rect(-13,-7,18,10,paper);rect(-10,2,6,9,'#799398');rect(3,-5,5,6,k);line(8,-2,16,-2,k,2)
  }else if(n===1){
   rect(-12,-8,24,16,'#70929a');rect(-9,-5,18,10,k)
   for(let i=-1;i<=1;i++)line(i*6,-10,i*8,-14,k)
@@ -403,13 +485,13 @@ function instrumentIcon(n,x,y){
  c.restore()
 }
 function toolHUD(o){
- let u=kit[g.tool],e=closest(),can=e&&dist(e)<=u.radius
+ let u=kit[g.tool],e=closest(),can=e&&dist(e)<=range(u)
  rect(463,442,177,38,'#19252b')
  rect(464,441,175*(1-Math.min(1,cool/(wave?kit[wave.n].delay:1.08))),2,u.color)
  instrumentIcon(g.tool,482,462)
- word(u.short+'  '+(cheat?'∞':g.cells)+'  ↻',563,467,16,u.color,'center')
+ word(u.short+'  '+(cheat?'∞':g.tool?g.cells:g.tips)+'  ↻',563,467,16,u.color,'center')
  let counter=e&&e.wind>0&&g.tool===0&&can
- let text=counter?'COUNTER!':captionTime>0?caption:aiming()?(!e?'No echo':!can?'Move closer':cool>0?'Recovering':u.action):o?'◇ '+o.name:''
+ let text=counter?'COUNTER!':captionTime>0?caption:aiming()?(!e?'No echo':!can?'Move closer':cool>0?'Recovering':!g.tool&&!g.tips&&!cheat?'Jab':u.action):o?'◇ '+o.name:''
  if(text)word(text,305,467,Math.min(16,475/text.length),counter?red:paper,'center')
 }
 function update(dt){
@@ -419,6 +501,11 @@ function update(dt){
  cool=Math.max(0,cool-dt);hurt=Math.max(0,hurt-dt);captionTime-=dt
  if(wave&&(wave.age+=dt)>.56)wave=null
  let e=closest(),turn=(keys.d?1:0)-(keys.a?1:0),walk=(keys.w?1:0)-(keys.s?1:0)
+ if(p.pivot){
+  let b=p.pivot;b.t+=dt;let u=Math.min(1,b.t/.44)
+  p.a=b.from+PI*u*u*(3-2*u)
+  if(u===1)delete p.pivot
+ }else{
  p.moving=!!walk&&!aiming()
  if(aiming()&&e&&!turn)p.a=Math.atan2(e.x-p.x,e.y-p.y)
  else p.a+=dt*turn*2.62
@@ -430,6 +517,9 @@ function update(dt){
  p.moving=abs(advance)>.0001
  p.walk+=advance*PI/(running()?.91:.67)
  if(Math.floor(before/PI)!=Math.floor(p.walk/PI))fx(290,77,.21,.26,true)
+ }
+ p.turning=!!turn&&!p.moving
+ if(p.turning)p.walk+=dt*9
  }
  for(let a of g.en[g.room]){
  if(a.hp<=0)continue
@@ -451,6 +541,12 @@ function update(dt){
  orient()
 }
 function title(){taps=choice=0;mode='title';reset()}
+let lastBack=-Infinity
+function quickTurn(){
+ lastBack=-Infinity
+ if(p.pivot)return
+ p.pivot={t:0,from:p.a};p.turning=p.moving=false;pending.clear();fx(230,80,.24,.12,true)
+}
 function press(k){
  audio()
  if(mode=='intro'){if(k=='k'||k=='i')finishIntro();return}
@@ -460,7 +556,9 @@ function press(k){
  else if(k=='k')list[choice][1]()
  return}
  if(panel){
- if(panel.map){if(['k','escape','i','m'].includes(k))panel.back();return}
+ if(panel.map){
+  if(['k','escape','i','m'].includes(k))panel.back()
+  else{let d=80/chartView.k;chartView.x+=k==='d'?d:k==='a'?-d:0;chartView.y+=k==='s'?d:k==='w'?-d:0;boundMap()}return}
  if(panel.screen==='Inventory'&&'wasd'.split('').includes(k)){choice^='ws'.includes(k)?2:1;fx(440,320);return}
  if(k=='w'||k=='s'||k=='a'||k=='d'){choice=(choice+panel.opts.length+('wa'.includes(k)?-1:1))%panel.opts.length;fx(440,320,.07,.043)}
  if(k=='k'||(['escape','i'].includes(k)&&!panel.back&&panel.opts.length==1))panel.opts[choice][1]()
@@ -472,7 +570,9 @@ function press(k){
  if(k=='i')return bag()
  if(k=='m')return map()
  if(k=='r')equip((g.tool+1)%3)
- if((k=='s'||k=='shift')&&keys.s&&keys.shift)p.a+=PI
+ if(p.pivot)return
+ if((k==='s'||k==='shift')&&keys.s&&keys.shift)return quickTurn()
+ if(k==='s'){if(time-lastBack<.33)return quickTurn();lastBack=time}
  if(k=='k')aiming()?attack():interact()
 }
 const keyname=e=>({arrowleft:'a',arrowright:'d',arrowup:'w',arrowdown:'s',' ':'k',enter:'k',e:'k',tab:'i',z:'j',x:'k'})[e.key.toLowerCase()]||e.key.toLowerCase()
@@ -481,11 +581,11 @@ const pending=new Map(),holdMs=195
 function running(){return keys.shift||[...pending.values()].some(t=>performance.now()-t>=holdMs)}
 function beginAct(id){
  if(mode!=='play'||panel||aiming()){press('k');return}
- if(fade<=0&&!pending.size)pending.set(id,performance.now())
+ if(fade<=0&&!pending.size&&!p.pivot)pending.set(id,performance.now())
 }
 function endAct(id,valid){
  let t=pending.get(id);pending.delete(id)
- if(valid&&t!=null&&performance.now()-t<holdMs&&mode==='play'&&!panel&&!aiming()&&fade<=0)interact()
+ if(valid&&t!=null&&!p.pivot&&performance.now()-t<holdMs&&mode==='play'&&!panel&&!aiming()&&fade<=0)interact()
 }
 let lastLayout=''
 function labels(){
@@ -506,7 +606,7 @@ function syncKeys(){
 }
 function clearInput(){
  pending.clear();keyboard.clear();fingers.clear();syncKeys()
- if(p)p.moving=false
+ lastBack=-Infinity;if(p)p.turning=p.moving=false
 }
 function release(e){
  if(fingers.delete(e.pointerId)){syncKeys();endAct(e.pointerId,e.type==='pointerup')}
@@ -547,9 +647,13 @@ for(let b of controls){
   if(b.id==="k")beginAct(e.pointerId);else press(b.id)
  }
 }
+cv.onpointermove=e=>panMove(e)
+cv.onpointerup=e=>panMove(e,true)
+cv.onpointercancel=()=>dragMap=null
+cv.onwheel=e=>{if(panel?.map){e.preventDefault();chartView.k*=Math.exp(-e.deltaY*.001);boundMap()}}
 cv.onpointerdown=e=>{let r=cv.getBoundingClientRect(),y=(e.clientY-r.top)*480/r.height
  let x=(e.clientX-r.left)*640/r.width
- if(panel?.map){panel.back();return}
+ if(panel?.map){panStart(e,x,y);return}
  if(panel?.screen){
   if(x>=514&&y<=62){panel.back();return}
   let n=panel.boxes?.findIndex(([u,v,w,h])=>x>=u&&y>=v&&x<u+w&&y<v+h)
@@ -583,10 +687,10 @@ function titleScreen(){
  let list=starts().map(a=>a[0])
  list.forEach((s,i)=>{let y=346+i*34,k=i==choice||list.length==1?paper:'#9b9693';word(s,320,y,24,k,'center','Georgia,serif');if(k==paper){line(187,y-7,242,y-7,red);line(398,y-7,453,y-7,red)}})
  if(cheat||notice>time)word(cheat?'CHEAT MODE   /   HP ∞   POWER ∞':'CHEAT MODE OFF',320,310,15,green,'center')
- word('A  G A M E  B Y  H I U W O',320,455,13,'#9e9994','center')
+ word('v1.6.0',621,455,13,'#9e9994','right');word('A  G A M E  B Y  H I U W O',320,455,13,'#9e9994','center')
 }
 function drawPanel(){
- if(panel.map)return atlas()
+ if(panel.feed)return renderFeed();if(panel.map)return atlas()
  if(panel.screen)return consolePanel()
  let {title,body,opts,map}=panel
  rect(0,0,640,480,'#0008')
@@ -625,6 +729,14 @@ function scene(){
  poly(t,top)
  }
  if(b.id==='relay'||b.id==='link'){cube(.243,.236,'#303936','#aeb9ab');let [u,v]=q(0,0,1.24);rect(u-6,v-2,12,4,green)}
+ else if(b.id==='mei'||b.id==='bo'){
+  cube(.133,.315,'#203340','#96bed0');let [u,v]=q(0,0,1.34)
+  dot(u,v,5+2*sin(time*5),'#78d9fb');word('SOS',u,v-11,13,'#a0edff','center')
+ }
+ else if(b.id==='laser'){
+  cube(.255,.14,'#28435b','#b3c9d4');let [u,v]=q(0,0,1.16)
+  instrumentIcon(2,u,v,true)
+ }
  else if(b.id=='cell'){cube(.09,.19,'#1e4c59','#e5be62');let [u,v]=q(0,0,1.21);word('+',u,v,13,'#ffdf72','center')}
  else if(b.id=='med'){cube(.145,.125,'#979789','#ded6bb');poly([q(-.106,-.026,1.13),q(.106,-.026,1.13),q(.106,.026,1.13),q(-.106,.026,1.13)],'#b53325');poly([q(-.028,-.102,1.13),q(.028,-.102,1.13),q(.028,.102,1.13),q(-.028,.102,1.13)],'#b53325')}
  else if(files[b.id])cube(.105,.008,'#b5ad90','#d9d2b4')
@@ -646,7 +758,7 @@ function scene(){
  rect(0,0,640,36,'#000b');word(names[g.room],14,24,16)
  if(g.escape)word(stamp(g.escape),365,24,20,red,'center')
  rect(413,3,96,30,'#314045');word('Options',461,24,17,paper,'center')
- miniMap()
+ miniMap();guidance()
  rect(0,441,640,39,'#000d')
  let col=p.hp>65?green:p.hp>30?'#f2b651':red
  for(let j=0;j<60;j++){let x=(j+time*48)%60;rect(14+j,462+sin(x*.4)*1.4+(x<10?sin(x*.72)*9:0),2,2,col)}
@@ -663,7 +775,7 @@ function scene(){
 let last=performance.now()
 function frame(now){
  let dt=Math.min(.05,(now-last)/1000);time+=dt;last=now;labels();update(dt);c.imageSmoothingEnabled=false
- if(mode=='title')titleScreen();else if(mode=='intro')intro(dt);else scene()
+ if(mode=='title')titleScreen();else if(mode=='intro')intro(dt);else if(!panel?.feed)scene()
  if(panel)drawPanel()
  for(let y=0;y<480;y+=3)rect(0,y,640,1,'#00000021')
  requestAnimationFrame(frame)
