@@ -95,7 +95,7 @@ function timber(q,x0,x1){
  line(X,Y,X-w*.078,Y+w*(knob?.044:0),'#fce4ab',Math.max(1,w*.018))
 }
 function woodWall(){
- if(g.room<14&&g.room!==7)for(let o of points()){
+ if(g.room<=14||g.room===15)for(let o of points()){
   if(o.dest==null||o.j===0&&rev||o.j===1&&!rev)continue
   let k=doorStyle(g.room,o.dest)
   if(!k.startsWith('#'))continue
@@ -135,7 +135,7 @@ function extras(){
   if(g.room!==r||g[id])continue
   castList.push({npc:id,x,y,a:PI+.12*sin(time),hp:100,walk:0,lean:.16+.04*sin(time*2)})
  }
- if(g.room===15&&g.pose)for(let y of [-7.3,-6.5])castList.push({...enemy(-1.37,y),a:PI/2,sit:1,lean:.71})
+ if(g.room===15&&g.pose&&!g.down)for(let y of [-7.3,-6.5])castList.push({...enemy(-1.37,y),a:PI/2,sit:1,lean:.71})
  return castList
 }
 function rain(t){
@@ -163,21 +163,6 @@ function boneFigure(x,y,k,tilt,low){
  dot(0,-63,11,paper);rect(-6,-58,12,9,paper);for(let a of [-4,4])dot(a,-62,3,'#201a16')
  c.restore()
 }
-function skeleton(){
- if(g.pose)return say('Brake engaged','The two suits are kneeling clear of the door.')
- g.lane??=0
- function move(v){
-  g.from=g.lane;g.lane=Math.max(-1,Math.min(1,g.lane+v));cue('puzzle');show()
- }
- function show(){
-  menu('Skeleton','',[['Lean left',()=>move(-1)],['Lean right',()=>move(1)],['Lower',()=>{
-   if(g.lane!==-1)return say('No brake contact',g.lane?'The right brake is broken.':'The suits are still blocking the door.',show)
-   g.pose=true;cue('lock');save();transmission('kneel',[['Kit','Both knees down. The brakes have caught. I can get through now.']])
-  }],back],closePanel)
-  panel.rig=time;panel.top=340
- }
- g.from=g.lane;show()
-}
 function rigScreen(){
  let t=Math.min(1,(time-panel.rig)*1.7),a=g.from+(g.lane-g.from)*t
  rect(0,0,640,480,'#061115');word('423    /    MASTER',18,34,16,green);word('424    /    DOOR CAMERA',237,34,16,green)
@@ -188,106 +173,11 @@ function rigScreen(){
  g.room=old;rev=v;c.restore()
  boneFigure(108,270,1.44,a*.37,false)
  word('Brake rail',235,285,15,green);word('Fault',567,285,15,red)
- word('Move both suits off the door. Lower onto a working brake.',20,320,16)
+ word('Move the copies over the rail. Lower to pin them.',20,320,16)
  panel.opts.forEach(([s],i)=>{rect(22,340+i*32,596,30,i===choice?'#35555a':'#19292f');word(s,46,362+i*32,18)})
 }
 function closeup(id,t,d){
  depth.fill(1e5);pixels.data.fill(0)
  actor({portrait:id,x:d*.13,y:.21-.12*Math.min(t/4,1),a:PI+.49*d-.18*d*Math.min(t,1),hp:100,speaking:true,lean:.048+.024*sin(t*2)})
  ink.putImageData(pixels,0,0);c.save();c.translate(-160,-82);c.scale(1.5,1.5);c.drawImage(cast,0,0);c.restore()
-}
-function cinema(r,t,i){
- const old=g.room,v=rev;g.room=r;rev=r===15&&i===2?1:0
- let a=Math.min(t/3,1),castList=[],z=1+.17*a,x=320,y=225
- function focus(o,h,k){[x,y]=project(o.x,o.y,h);z=k;castList.push(o)}
- if(i===5||i===1){
-  let im=imgs[i===5?'r100':'r60']
-  if(im.naturalWidth)c.drawImage(im,-210,-120,1050,786)
-  rect(0,0,640,480,'#06132088')
-  closeup(i===5?'mei':'kit',t,i===5?1:-1)
-  g.room=old;rev=v;return
- }
- if(i===4){
-  let kit={npc:'kit',hp:100,x:-1.77,y:3.26-.8*a,a:PI+.39*sin(t),speaking:true,sit:1-a,lean:.42-.33*a}
-  focus(kit,1.34-.3*kit.sit,i===1?2.3+a:i===4?1.6+a*.33:3.9-.52*a)
- }else if(i===2){
-  for(let d of [-1,1])castList.push({...enemy(d*.62,-5+t*.69),a:0,moving:true,walk:t*5})
-  z=1.39+a*.49
- }else if(i===3)focus({...enemy(0,3-t*.62,2),moving:true,a:PI,walk:t*4},1.68,1.22+a*.36)
- else {x=320+75*a;y=225+30*a;z=1.32+.28*a}
- compose(castList,x,y,z);g.room=old;rev=v
- rect(0,0,640,480,'rgba(0,0,0,'+Math.max(0,1-t*4,1-(5-t)*4)+')')
-}
-function compose(list,x,y,z){
- c.save();c.translate(Math.max(640-640*z,Math.min(0,320-x*z)),Math.max(480-480*z,Math.min(0,207-y*z)));c.scale(z,z)
- let im=imgs['r'+g.room+rev];if(im?.naturalWidth)c.drawImage(im,0,0,640,480)
- woodWall();drawCast(list);c.restore()
-}
-function cutShot(id,t,index){
- let save=g.room,view=rev,f=Math.min(1,t/2.25),actors=[],focus,z=1.15,h=1.3
- function human(npc,x,y,a){let o={npc,x,y,a,hp:100,walk:t*6,speaking:false,lean:.04+.024*sin(time*3)};actors.push(o);return o}
- if(id==='mei'||id==='bo'){
-  let m=id==='mei',x=m?.4:-.45,y=m?2.97:-3.6
-  rev=m?0:1
-  let person=human(id,x,y,Math.atan2(p.x-x,p.y-y)),hero=human('kit',p.x,p.y,Math.atan2(x-p.x,y-p.y))
-  if(g[id]&&index===3){person.moving=f<1;person.a=m?PI:0;person.y+=(m?-1:1)*f*2.25}
-  focus=panel.title==='Kit'&&index!==3?hero:person;focus.speaking=true;z=index===0?1.7:2.46+.27*f
- }else if(id==='street'){
-  g.room=18;rev=1
-  let hero=human('kit',0,-1.23-f*2,PI);hero.moving=f<1
-  if(g.mei)human('mei',1,-2.86,1.6)
-  if(g.bo)human('bo',-1,-2.8,-1.6)
-  focus=hero;z=[1.15,2.17,1.56][index]+.14*f
- }else if(id==='kneel'){
-  g.room=15;rev=1
-  for(let y of [-7.3,-6.5])actors.push({...enemy(-1.37,y),a:PI/2,sit:f,lean:.27+.44*f})
-  focus=actors[0];z=2.65;h=.78
- }else{
-  let boss=id==='boss'
-  if(id==='dispatch')g.room=7
-  rev=0
-  let e={...enemy(0,3-f*1.64,boss||id==='dispatch'?2:0),a:PI+.19*sin(t*2),moving:f<1,walk:t*5,wind:f>.77?1:0,lean:.45-.27*f}
-  focus=e;actors.push(e);h=e.type===2?2.08:1.29
-  if(index===1&&id!=='dispatch'){focus=human('kit',-.54,-1.19,.43);h=1.43}
-  z=(index===1?2.3:index===2?2.55:1.32)+.21*f
- }
- let [x,y]=project(focus.x,focus.y,h);compose(actors,x,y,z)
- if(id==='street'&&index===1){rect(0,0,640,480,'#05070895');closeup(g.bo?'bo':g.mei?'mei':'kit',t,1)}
- if(id==='street')rect(0,0,640,480,sin(time*6)>.3?'#ff290021':'#004dff22')
- g.room=save;rev=view
-}
-function subtitles(title,body,next=true){
- rect(0,0,640,54,'#010203');rect(0,348,640,132,'#010203')
- word('SKIP…',615,34,15,paper,'right')
- word(title,27,375,18,'#e9bd88')
- let y=404,s=''
- for(let a of body.split(' ')){if((s+a).length>52){word(s,27,y,18);s='';y+=24}s+=a+' '}
- word(s,27,y,18);if(next)word('›',613,454,24,green)
-}
-function renderFeed(){
- let {who,start,index}=panel.feed
- rect(0,0,640,480,'black');cutShot(who,time-start,index);subtitles(panel.title,panel.body);panel.top=410
-}
-function encounter(){
- if(g.room===3&&!g.met){
-  g.met=true;cue('groan')
-  transmission('first',[['Porter network','Casualty located. Returning to bed.'],['Kit','Mrs Ho? I put that ring back on her finger this morning.'],['Kit','Her feet are dragging. The frame is doing all the walking. Aim for the red buckle.']])
- }
-}
-function ending(){
- mode='end';checkpoint=null;try{localStorage.removeItem('rigor20Auto')}catch{}
- let n=Number(!!g.mei)+Number(!!g.bo),rank=n===2&&g.rescue?'S':n===2||n&&g.rescue?'A':n||g.rescue?'B':'C'
- let name=g.rescue?['The signatures','A witness','On the record'][n]:['No witnesses','One statement','The missing page'][n]
- let report=()=>menu('Rank '+rank+'   /   '+name,'Staff rescued    '+n+' / 2\nRegister copied  '+(g.rescue?'Yes':'No')+'\nElapsed time     '+stamp(g.sec)+'\nFrames disabled  '+g.kills+'\nTool uses        '+g.used,[['Title screen',title],['Game library',library]])
- let outcome=g.rescue?['I gave the original forms to the families. At the inquiry I had to read every name alone.','With the register and one witness, the families got the demonstration suspended.','Bo had the film. Mei had the dates. I had the forms. By morning the families had forced the contractor to pull every frame.'][n]:['The contractor called it storm damage. I spent the next year trying to prove what I saw.','We gave separate statements. The company produced signed releases. I had no originals to show the signatures had been copied.','Bo showed the footage. Mei identified the donors. An inquiry opened, but the original forms were gone.'][n]
- transmission('street',[['P1   /   Street exit',n===2?'Mei and Bo are waiting by the red doors.':n?(g.mei?'Mei':'Bo')+' waits by the exit. The other stairwell is empty.':'I waited until the fire crew pulled me away. Neither door opened.'],[g.bo?'Bo':g.mei?'Mei':'Kit',g.bo?'I kept the camera running. You can see the company name on every strap.':g.mei?'Tell me you saw what they did to those forms.':'Mrs Ho’s daughter was the first person I called.'],[name,outcome]],report)
-}
-function library(){location.href='../games/'}
-function lights(){
- if(g.lightDone)return say('Dark frame','Calibration complete. The projector is online.')
- menu('450   /   Projector lamp',g.dark?'In darkness, two luminous spots remain on the sensor. Save this dark frame by restoring the light.':'The scan contains light from the room. Record a dark frame, then bring the lamp back up.',[[g.dark?'Turn light on':'Turn light off',()=>{
-  g.dark=!g.dark;cue('puzzle')
-  if(!g.dark){g.lightDone=true;say('Dark frame saved','The projector can now remove the stray light.')}
-  else{closePanel();hint('Dark frame · Restore lamp')}
- }],back],closePanel)
 }

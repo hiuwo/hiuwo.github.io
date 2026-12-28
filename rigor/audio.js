@@ -46,14 +46,14 @@ function cue(which){
 }
 function weather(dt){
  mix(dt);flash=Math.max(0,flash-dt)
- if(panel||mode!=='play'||fade>0)return
+ if(panel||film||mode!=='play'||fade>0)return
  if((stormIn-=dt)<0){stormIn=52+random()*48;flash=.82;setTimeout(()=>{if(mode==='play'&&!document.hidden)cue('thunder')},1250+random()*880)}
  if((growlIn-=dt)<0){growlIn=4+random()*6;if(g.en[g.room].some(x=>x.hp>0))cue('groan')}
 }
 let musicGain,battle=false,hum,sirenIn=0,splashes=[]
 function mix(dt){
  if(!sound||!ac||!bed||!hum||document.hidden)return
- let play=mode==='play',fight=play&&g.boss&&!g.down
+ let play=mode==='play'&&!film,fight=play&&g.boss&&!g.down
  hum.gain.setTargetAtTime(fight?.13:panel?.feed?.6:1,ac.currentTime,.42)
  if(fight&&!battle){bed.currentTime=0;bed.play().catch(()=>{})}
  battle=fight
