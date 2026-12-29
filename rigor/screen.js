@@ -20,9 +20,9 @@ function options(){
 }
 function inventory(){
  let weapon=(tool)=>{g.tool=tool;closePanel()}
- menu('Inventory','Health   '+p.hp+' / 100    ·    '+(g.tool?'Scanning laser':'Pipette')+' equipped',[
+ menu('Inventory','Health   '+p.hp+' / 100    ·    '+(g.tool?'Alignment laser':'Pipette')+' equipped',[
  ['✚    Dressing × '+g.med,()=>{if(!g.med||p.hp===100)return tell(g.med?'Already at full health':'No dressings left');p.hp=Math.min(100,p.hp+46);g.med--;inventory()}],
- ['⌁    Pipette · '+g.tips+' tips',()=>weapon(0)],...(g.laser?[['✧    Laser · ∞',()=>weapon(2)]]:[]),...(g.mei?[['▦    April recording',()=>entry(g.notes.find(v=>v[0].startsWith('Mei')),inventory)]]:[])],options)
+ ['⌁    Pipette · '+g.tips+' tips',()=>weapon(0)],...(g.laser?[['✧    Laser · ∞',()=>weapon(2)]]:[]),...(g.mei?[['▦    Choice cards',()=>entry(g.notes.find(v=>v[0].startsWith('Mei')),inventory)]]:[])],options)
  panel.grid=true
 }
 function entry(o,back){menu(o[0],o[1],[['Back',back]],back)}
@@ -52,8 +52,8 @@ function sheet(){
  btn(x,H-49,w*.45,38,'Cancel',cancel);btn(x+.55*w,H-49,w*.45,38,'Confirm',confirmBtn,true)
 }
 function confirmBtn(){if(panel){if(!panel.map){cue('ok');panel.opts[panel.i][1]()}}else if(film)next();else act()}
-const plan=[[7,1],[6,1],[6,0],[6,2],[5,1],[5,0],[5,2],[3.5,1],[4,0],[3,-1],[3,0],[2,1],[1,1],[0,1],[2,2],[2,3.5],[1,3.5],[1.5,4.5],[2.5,4.5],[3.5,4.5]]
-function done(i){return [g.seen.includes(1),g.badge,g.badge,g.pack,g.sample,g.mei,g.bo,g.scan,g.laser,g.scan,g.sample,g.down,g.water,g.down,g.lower,g.release,g.release,g.seen.includes(18),g.seen.includes(19),false][i]}
+const plan=[[7,1],[6,1],[6,0],[6,2],[5,1],[5,0],[5,2],[3.5,1],[4,0],[3,-1],[3,0],[2,1],[1,1],[0,1],[2,2],[2,3.5],[1,3.5],[1.5,4.5],[2.5,4.5],[3.5,4.5],[4,2]]
+function done(i){return [g.seen.includes(1),g.badge,g.badge,g.pack,g.sample,g.mei,g.bo,g.scan,g.laser,g.scan,g.sample,g.down,g.water,g.down,g.lower,g.release,g.release,g.seen.includes(18),g.seen.includes(19),false,g.chair][i]}
 function mapOpen(sel=g.room){menu('','',[],files);panel.map=true;chart={sel,x:W/2-plan[sel][0]*120,y:H/2-plan[sel][1]*86-30}}
 function chartDraw(x,y,s,selected){
  let mini=s<1,b=s*101,h=s*56
@@ -85,7 +85,7 @@ function drawMap(){
  let {x,y,sel}=chart;chartDraw(x,y,1,sel);txt('4/F    LABORATORIES',x+425,y-94,13,mint);txt('1/F    ANATOMY',x+315,y+295,13,gold)
  rect(0,0,W,55,black);txt('FLOOR PLAN    /    Drag to pan · tap a room',23,27,15,mint)
  rect(0,H-124,W,124,black)
- let data=['Meeting · phone log','To 450, office & washroom','Badge · ferry message','Spare dressings','To surgery & recording','Mei · session archive','Bo · emergency trolley','To behaviour & lasers','Scanning laser','Clock alignment','Blinds · playback desk','Stairs · tank wing','Transport case · pump','No. 39 · feedback link','Between 4/F and 1/F','Anatomy · storm shutter','Manual shutter release','Covered footbridge','Access to North pier','Last ferry']
+ let data=['Handwritten note','To 450, office & washroom','Staff card · duty sheet','Spare dressings','To 401, 402 & 406','Mei · rack brakes','Bo · emergency trolley','To behaviour & lasers','Alignment laser','Camera clocks','Blinds · playback desk','Stairs · tank wing','Transport case · pump','No. 39 · holding tank','Between 4/F and 1/F','Anatomy · storm shutter','Manual shutter release','Covered footbridge','Access to North pier','Last ferry','Recording chair · paper log']
  txt(rooms[sel].tag+'    '+rooms[sel].title,25,H-103,18);txt(data[sel],25,H-78,15,dim)
  btn(22,H-53,139,40,'Cancel',files);btn(W-161,H-53,139,40,'Centre on Kit',()=>mapOpen())
 }
@@ -100,10 +100,10 @@ function home(){
  choices.forEach(([s,f],i)=>btn(x-139,H*.83-(choices.length-1-i)*49,278,42,s,f,i===0))
 }
 function transitionShot(){
- let {t,d,from}=gate,im=imgs.doors
+ let {t,d,from}=gate,im=d===20?imgs.entry:imgs.doors
  rect(0,0,W,H,'black');if(!im.naturalWidth)return
  let hh=Math.min(H*.77,W*1.1),ww=hh*.76,f=clamp((t-.12)*1.65,0,.997),wood=d<=3&&d!==1||from<=3&&from!==1
- let u=(d%5)*256+30,v=Math.floor(d/5)*294+18
+ let u=(d%5)*256+30,v=d===20?18:Math.floor(d/5)*294+18
  for(let j=0;j<(wood?1:2);j++){
   let part=wood?1:.5
   for(let n=0;n<80;n++){
@@ -136,18 +136,21 @@ function world(){
  let im=imgs['r'+g.room+'0'],[u,v]=project(p.x,p.y,.8),R=rooms[g.room],shot=film?.lines[film.i]?.[2],age=film?time-film.start:0
  cover(im,0,0,W,H);rect(0,0,W,H,'#030a10df')
  k=Math.min(Math.max(W/640,H/480),W/465,H/356)
- let focus=shot==='tape'?298:320+Math.sign(u-320)*Math.max(0,abs(u-320)-69);ox=W>=640*k?(W-640*k)/2:clamp(W/2-focus*k,W-640*k,0);oy=H>=480*k?(H-480*k)/2:clamp(H/2-v*k,H-480*k,0)
+ let focus=shot==='chair'?301:shot==='tape'?298:320+Math.sign(u-320)*Math.max(0,abs(u-320)-69);ox=W>=640*k?(W-640*k)/2:clamp(W/2-focus*k,W-640*k,0);oy=H>=480*k?(H-480*k)/2:clamp(H/2-v*k,H-480*k,0)
  c.save();c.translate(ox,oy);c.scale(k,k);c.beginPath();c.rect(0,0,640,480);c.clip()
  if(im.naturalWidth)c.drawImage(im,0,0,640,480)
  flood()
  if(g.room===10)blinds()
  let en=g.en[g.room]
  p.speaking=film?.lines[film.i][0]==='KIT'
- drawCast([...en,...people(),p])
+ if(shot==='chair'){
+  drawCast([{x:-.62,y:-.31,npc:'kit',a:PI+.07*sin(time),hp:100,sit:.36}])
+  rect(0,0,640,480,'#34526533')
+ }else drawCast([...en,...people(),p])
  if(wave&&wave.age<.19)line(...project(p.x,p.y,1.18).slice(0,2),...project(wave.x,wave.y,wave.z).slice(0,2),wave.n?'#ff5037':'#f0eadd',2)
  if(flash>0)lightning()
  if(shot==='tape'&&imgs.r100.naturalWidth){
-  c.drawImage(imgs.r100,0,0,640,480);drawCast([{x:-.83,y:-1+Math.min(2.6,age*.36),a:.29,hp:100,npc:'kit',walk:time*7,moving:true}])
+  c.drawImage(imgs.r100,0,0,640,480);drawCast([{x:-.88,y:-1.38,a:PI+.19,hp:100,npc:'kit',trace:-cos(age*2.14)}])
   rect(0,0,640,480,'#23494c66')
  }
  c.restore();shade()
@@ -157,20 +160,26 @@ function world(){
   depth.fill(1e5);pixels.data.fill(0);actor({x:0,y:.18,portrait:shot,a:PI+(shot==='mei'?-.31:.32)+.06*sin(time),hp:100,speaking:true})
   ink.putImageData(pixels,0,0);let f=Math.min(W/410,H/444);c.drawImage(cast,mid()-320*f,H*.46-240*f,640*f,480*f)
  }
- if(film){if(shot==='tape'){for(let y=0;y<H;y+=4)rect(0,y,W,1,'#000a0d55');txt('●   CAM 405     21:48:'+String(21+Math.floor(age)%38).padStart(2,'0'),23,H*.16,15,mint,'left','monospace')}return cinema()}
+ if(film){if(shot==='tape'){
+  let X=mid()+Math.min(W*.26,151),Y=H*.37
+  rect(X-65,Y-52,130,104,'#07202bf5');frame(X-65,Y-52,130,104,'#96a9a9')
+  txt('TANK   /   39',X,Y-37,11,mint,'center','monospace')
+  let x=X,y=Y+49
+  for(let j=1;j<=34;j++){let t=j/34,a=X-42*t*cos((age+.2)*2.14)+6*sin(5*t+age*3),b=Y+49-72*t;line(x,y,a,b,'#bf8661',17-14*t);if(j%3===0)line(a+3,b,a+4,b+1,'#f0d2aa',3);x=a;y=b}
+  for(let y=0;y<H;y+=4)rect(0,y,W,1,'#000a0d55');txt('●   CAM 405     19:52:'+String(21+Math.floor(age)%38).padStart(2,'0'),23,H*.16,15,mint,'left','monospace')}return cinema()}
  if(gate)return transitionShot()
  if(panel)return
  screenItems=items().map(o=>{let [x,y]=project(o.x,o.y,o.z);return {...o,u:ox+x*k,v:oy+y*k}})
  for(let q of screenItems){
   if(q.d!=null&&q.wall){
-   let a=project(q.x,q.y,2.91),x=clamp(ox+a[0]*k,24,W-24),y=clamp(oy+a[1]*k,74,H-88)
+   let a=project(q.x,q.y,2.91),x=clamp(ox+a[0]*k,24,W-24),y=clamp(oy+a[1]*k+(g.room===4&&q.d===20?-17:g.room===4&&q.d===6?12:0),74,H-88)
    rect(x-21,y-10,42,20,'#0b171df0');txt(rooms[q.d].tag,x,y,13,white,'center')
    buttons.push({x:x-22,y:y-15,w:44,h:30,fn:()=>act(q)})
   }
   if(q.d==null){let x=q.u,y=q.v,a=4+sin(time*4);if(hypot(x-ox-u*k,y-oy-v*k)<16)continue;poly([[x-a,y],[x,y-a],[x+a,y],[x,y+a]],gold)}
  }
  let nearObj=screenItems.filter(near).sort((a,b)=>dist(p,a)-dist(p,b))[0]
- if(nearObj&&(nearObj.d==null||dist(p,nearObj)<1.03)){let w=194,x=clamp(nearObj.u,w/2+5,W-w/2-5),y=clamp(nearObj.v+42,80,H-85);rect(x-w/2,y-13,w,26,'#051012e0');txt(nearObj.name,x,y,14,gold,'center')}
+ if(nearObj&&(nearObj.d==null||dist(p,nearObj)<.51)){let w=194,x=clamp(nearObj.u,w/2+5,W-w/2-5),y=clamp(nearObj.v+42,80,H-85);rect(x-w/2,y-13,w,26,'#051012e0');txt(nearObj.name,x,y,14,gold,'center')}
  if(hit>0)rect(0,0,W,H,'rgba(196,26,14,'+hit*.66+')')
  rect(0,0,W,57,'#02080bd9');txt(objective(),15,18,17,white,'left','sans-serif',W-151)
  txt(g.escape?'FERRY    '+Math.ceil(g.left)+' s':R.tag+'   /   '+R.title,15,41,13,mint)

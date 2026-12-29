@@ -170,6 +170,7 @@ function actor(o){
   }
   else if(run){elbow=[s*.246,arm*.57-.06,H+.161];hand=[s*.213,arm*.5+.175,H+.236+arm*.43]}
   if(o.speaking&&s===1&&!o.moving){elbow=[.25,.095,H+.165];hand=[.18,.29,H+.32+.09*sin(time*3)]}
+  if(o.trace!=null&&s===1){elbow=[.22-.14*o.trace,.13,H+.15];hand=[.14-.31*o.trace,.36,H+.37]}
   if(!hero){elbow=[s*.291,.203,H+.21];hand=[s*.28,.46,H+.27+.16*sin(time*3+s)+(o.wind>0?.34:0)]}
   loft(shoulder,elbow,[[-.22,.042,.041,coat],[-.1,.079,.082,coat],[.12,.085,.092,coat],[.31,.074,.077,coat],[.47,.072,.079,coat],[.52,.078,.083,coat],[.64,.074,.079,coat],[.66,.057,.06,hero?coat:skin],[.89,.048,.05,hero?coat:skin],[1.11,.049,.048,hero?coat:skin]])
   loft(elbow,hand,[[-.07,.046,.046,hero?coat:skin],[.18,.054,.057,hero?coat:skin],[.37,.049,.051,hero?coat:skin],[.75,.036,.036,hero?coat:skin],[.82,.034,.033,hero?coat:skin],[.84,.04,.041,boot],[1,.038,.036,hero?boot:wound]])
@@ -208,6 +209,7 @@ function actor(o){
  }
 }function occlude(){
  for(let [x,y,w,h,z] of rooms[g.room].blocks){
+  if(g.room===20&&film?.lines[film.i][2]==='chair'&&w===2.78)continue
 
   let bottom=[],top=[]
   for(let [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]]){

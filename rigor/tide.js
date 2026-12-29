@@ -1,10 +1,10 @@
 const cv=document.querySelector('canvas'),c=cv.getContext('2d'),{sin,cos,hypot,PI,abs,random}=Math
 const views={},imgs={},clamp=(x,l,h)=>Math.min(h,Math.max(l,x)),dist=(a,b)=>hypot(a.x-b.x,a.y-b.y)
 function photo(key,url){let i=imgs[key]=new Image();i.src=url}
-rooms.forEach((r,i)=>{views['r'+i+'0']=r.cam;photo('r'+i+'0','deck'+i+'.jpg')})
-photo('doors','doors.jpg');photo('sea','abyss.jpg')
+rooms.forEach((r,i)=>{views['r'+i+'0']=r.cam;photo('r'+i+'0','deck'+i+'.jpg'+([0,4,20].includes(i)?'?v=7':''))})
+photo('entry','entry.jpg');photo('doors','doors.jpg');photo('sea','abyss.jpg')
 let g,p,time=0,mode='title',film,panel,fade=0,wave,rev=0,ac,sound=false,cheat=false,keys={},drag,hold=null,aim,target,step=0,gate,hit=0,lastSave,notice='',until=0
-const slot='resolution.harbour.6'
+const slot='resolution.ink.7'
 function reset(){
  g={room:0,p:{x:0,y:-2.11,a:PI,hp:100,walk:0},en:rooms.map(()=>[]),tool:0,tips:12,med:2,notes:[],elapsed:0,seen:[0]}
  p=g.p;film=panel=gate=aim=wave=null;fade=hit=until=0;stop()
@@ -24,7 +24,7 @@ function closePanel(){panel=null;stop();if(film?.movie)resumeMovie()}
 function cancel(){cue('back');if(panel)panel.back();else if(film)skip();else if(!gate&&mode==='play')options()}
 function beat(){
  let text=film.lines[film.i][1]
- if(!/three taps|Three taps|drums his fingers|taps his right wrist/.test(text))return
+ if(!/three taps|Three taps|drums his fingers/.test(text))return
  let ref=film
  for(let t of [40,234,831])setTimeout(()=>{if(film===ref&&sound&&!document.hidden){fx(714,380,.09,.11);fx(1850,390,.067,.057,true)}},t)
 }
@@ -86,7 +86,7 @@ function foes(){return g.en[g.room].filter(o=>o.hp>0&&!o.dummy)}
 function enemy(x,y,type=0,dummy=false){let o={x,y,type,dummy,hp:type===2?18:3,a:PI,walk:0,cool:1.4};g.en[g.room].push(o);return o}
 function aiming(){return aim?.hp>0}
 function shoot(o){
- if(o.dummy)return tell('They’re watching the skeleton.')
+ if(o.dummy)return
  if(wave||p.pivot)return
  target=null;aim=o;p.a=Math.atan2(o.x-p.x,o.y-p.y)
  if(!clear(p,o))return tell('Line of sight blocked')
