@@ -43,11 +43,11 @@ function actor(o){
   return o.moving?[t<.5?L*(.5-2*t):-L*.5*cos((t-.5)*2*PI),t<.5?0:-sin(2*PI*t)]:[0,0]
  }
  const stride=leg(1)[0],hip=.927-(o.pivot?.042*sin(PI*o.pivot.t/.44):0)-.365*sit-abs(stride)*.23+(dead?0:.004*sin(time*2.6))
- const tint=[[.94,1,1],[1.13,.97,.8],[.94,1,1.09],[.87,1,1.11],[.9,1.04,.91],[.75,.94,1.26],[.85,.98,1.1],[.71,.96,1.12],[1,1,1],[.94,1,1],[1,.94,.83],[.83,.96,1],[.88,.96,1],[1,.97,.93],[1,.95,.86],[.79,.91,1],[1,.91,.75],[.72,.88,1],[1,.83,.74]][g.room].slice()
+ const tint=[[.94,1,1],[1.13,.97,.8],[.94,1,1.09],[.87,1,1.11],[.9,1.04,.91],[.75,.94,1.26],[.85,.98,1.1],[.71,.96,1.12],[1,1,1],[.94,1,1],[1,.94,.83],[.83,.96,1],[.88,.96,1],[1,.97,.93],[1,.95,.86],[.79,.91,1],[1,.91,.75],[.72,.88,1],[1,.83,.74]][g.room%19].slice()
  if(o.ice>0){tint[0]*=.54;tint[1]*=1.48;tint[2]*=2.35}
  if(wave&&wave.n===1&&wave.age<.18){tint[1]+=.28;tint[2]+=.52}
  if(o.stun>.22){tint[0]+=.44;tint[1]*=.74}
- const coat=face==="mei"?0x457b85:face==="bo"?0x475573:hero?0xdde2db:big?0x6e3930:fast?0x825044:0xb4ada0,cloth=hero?0x39404a:0x433f41,boot=0x242225,vest=0x303a40,metal=0x87857b,skin=hero?0xba8062:0x897562,hair=hero?0x211c1c:0x403833,wound=0x661611
+ const coat=face==="mei"?0x457b85:face==="chan"?0x997146:face==="bo"?0x475573:hero?0xdde2db:big?0x6e3930:fast?0x825044:0xb4ada0,cloth=hero?0x39404a:0x433f41,boot=0x242225,vest=0x303a40,metal=0x87857b,skin=hero?0xba8062:0x897562,hair=hero?0x211c1c:0x403833,wound=0x661611
  let l=cos(lean),m=sin(lean),az=o.a+.83
  const rows=o.portrait?[[1,0,0,0],[0,0,1,-1.47],[0,-1,0,-.94]]:views["r"+g.room+rev],rx=rows[0],ry=rows[1],rz=rows[2]
  function point(x,y,z){

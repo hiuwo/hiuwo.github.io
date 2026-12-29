@@ -1,12 +1,12 @@
 const cv=document.querySelector('canvas'),c=cv.getContext('2d'),{sin,cos,hypot,PI,abs,random}=Math
 const views={},imgs={},clamp=(x,l,h)=>Math.min(h,Math.max(l,x)),dist=(a,b)=>hypot(a.x-b.x,a.y-b.y)
 function photo(key,url){let i=imgs[key]=new Image();i.src=url}
-rooms.forEach((r,i)=>{views['r'+i+'0']=r.cam;photo('r'+i+'0','room'+i+'.jpg')})
-photo('sea','abyss.jpg')
+rooms.forEach((r,i)=>{views['r'+i+'0']=r.cam;photo('r'+i+'0','deck'+i+'.jpg')})
+photo('doors','doors.jpg');photo('sea','abyss.jpg')
 let g,p,time=0,mode='title',film,panel,fade=0,wave,rev=0,ac,sound=false,cheat=false,keys={},drag,hold=null,aim,target,step=0,gate,hit=0,lastSave,notice='',until=0
-const slot='resolution.tide.1'
+const slot='resolution.harbour.6'
 function reset(){
- g={room:0,p:{x:0,y:-1.85,a:PI,hp:100,walk:0},en:rooms.map(()=>[]),tool:0,tips:12,med:2,notes:[],elapsed:0,seen:[0]}
+ g={room:0,p:{x:0,y:-2.11,a:PI,hp:100,walk:0},en:rooms.map(()=>[]),tool:0,tips:12,med:2,notes:[],elapsed:0,seen:[0]}
  p=g.p;film=panel=gate=aim=wave=null;fade=hit=until=0;stop()
 }
 reset()
@@ -20,7 +20,7 @@ function restore(){let data=read();if(!data)return tell('No saved game');reset()
 function tell(s){notice=s;until=time+2.8}
 function stop(){drag=hold=target=null;keys={};if(p)p.moving=false}
 function menu(title,body,opts,back=closePanel){stop();panel={title,body,opts,back,i:0}}
-function closePanel(){panel=null;stop()}
+function closePanel(){panel=null;stop();if(film?.movie)resumeMovie()}
 function cancel(){cue('back');if(panel)panel.back();else if(film)skip();else if(!gate&&mode==='play')options()}
 function beat(){
  let text=film.lines[film.i][1]
@@ -29,9 +29,9 @@ function beat(){
  for(let t of [40,234,831])setTimeout(()=>{if(film===ref&&sound&&!document.hidden){fx(714,380,.09,.11);fx(1850,390,.067,.057,true)}},t)
 }
 function scene(lines,end=()=>{}){stop();panel=null;film={lines,i:0,start:time,end};beat()}
-function finish(){let fn=film.end;film=null;panel=null;fn()}
-function next(){if(time-film.start<.38)return;if(++film.i>=film.lines.length)finish();else{film.start=time;beat()}}
-function skip(){menu('Skip scene?',film.lines.map(l=>l[0]).includes('LOG')?'The evidence will be kept in Files.':'The story will continue from the next playable moment.',[['Keep watching',closePanel],['Skip',finish]])}
+function finish(){if(film.movie)film.movie.pause();let fn=film.end;film=null;panel=null;fn()}
+function next(){if(film.movie){resumeMovie();return}if(time-film.start<.38)return;if(++film.i>=film.lines.length)finish();else{film.start=time;beat()}}
+function skip(){film.movie?.pause();menu('Skip scene?',film.lines.map(l=>l[0]).includes('LOG')?'The evidence will be kept in Files.':'The story will continue from the next playable moment.',[['Keep watching',closePanel],['Skip',finish]])}
 function note(title,txt){g.notes.push([title,txt])}
 function blocked(x,y,r=.26){
  let R=rooms[g.room]
@@ -42,7 +42,11 @@ function move(o,x,y){
  if(!blocked(o.x+x,o.y))o.x+=x
  if(!blocked(o.x,o.y+y))o.y+=y
 }
-function items(){return [...objects(),...rooms[g.room].doors.map(([x,d])=>({x,y:rooms[g.room].h-.64,d,name:rooms[d].tag+' · '+rooms[d].title,z:1.24}))]}
+function exits(){
+ let r=rooms[g.room]
+ return r.doors.map(([a,v,d])=>({x:a?a*(r.w-.58):v,y:a?v:r.h-.64,wall:a,d,name:rooms[d].tag+' · '+rooms[d].title,z:1.24}))
+}
+function items(){return [...objects(),...exits()]}
 function near(q){return dist(p,q)<(q.d!=null?1.83:1.68)}
 function act(q){
  if(p.pivot)return
@@ -67,12 +71,15 @@ function travel(q){
 }
 function turn(){if(!p.pivot){p.pivot={t:0,from:p.a};aim=target=null;hold=null}}
 function transition(d){
- gate={from:g.room,d,t:0};fade=1;stop();aim=wave=null;cue((g.room===9&&d===10)?'lift':'knob')
+ gate={from:g.room,d,t:0};fade=1;stop();aim=wave=null;cue((g.room===14&&d===15)?'lift':'knob')
 }
 function enter(d){
  let prev=g.room;g.room=d
- p.x=rooms[d].doors.find(v=>v[1]===prev)[0];p.y=rooms[d].h-1.2;p.a=PI;p.walk=0
+ let q=exits().find(o=>o.d===prev)
+ p.x=q.x-q.wall*.59;p.y=q.y-(q.wall?0:.52);p.a=q.wall?-q.wall*PI/2:PI;p.walk=0
+ if(blocked(p.x,p.y)){p.x=q.x;p.y=q.y}
  gate=null;fade=0
+ if(g.escape&&d===15&&!g.lower){g.lower=true;save()}
  if(!g.seen.includes(d)){g.seen.push(d);arrive(d)}
 }
 function foes(){return g.en[g.room].filter(o=>o.hp>0&&!o.dummy)}

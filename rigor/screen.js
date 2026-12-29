@@ -52,13 +52,13 @@ function sheet(){
  btn(x,H-49,w*.45,38,'Cancel',cancel);btn(x+.55*w,H-49,w*.45,38,'Confirm',confirmBtn,true)
 }
 function confirmBtn(){if(panel){if(!panel.map){cue('ok');panel.opts[panel.i][1]()}}else if(film)next();else act()}
-const plan=[[0,1],[1,1],[1,0],[2,2],[2,1],[2,0],[3,1],[3,2],[4,1],[5,1],[5,2],[6,2],[7,2]]
-function done(i){return [g.seen.includes(1),g.water,g.video,g.pack,g.unlocked,g.mei,g.pose,g.bo,g.laser,g.down,g.seen.includes(11),g.seen.includes(12),false][i]}
+const plan=[[7,1],[6,1],[6,0],[6,2],[5,1],[5,0],[5,2],[3.5,1],[4,0],[3,-1],[3,0],[2,1],[1,1],[0,1],[2,2],[2,3.5],[1,3.5],[1.5,4.5],[2.5,4.5],[3.5,4.5]]
+function done(i){return [g.seen.includes(1),g.badge,g.badge,g.pack,g.sample,g.mei,g.bo,g.scan,g.laser,g.scan,g.sample,g.down,g.water,g.down,g.lower,g.release,g.release,g.seen.includes(18),g.seen.includes(19),false][i]}
 function mapOpen(sel=g.room){menu('','',[],files);panel.map=true;chart={sel,x:W/2-plan[sel][0]*120,y:H/2-plan[sel][1]*86-30}}
 function chartDraw(x,y,s,selected){
  let mini=s<1,b=s*101,h=s*56
  function point(i){return [x+plan[i][0]*120*s,y+plan[i][1]*86*s]}
- rooms.forEach((r,i)=>{for(let [,j]of r.doors)line(...point(i),...point(j),'#728687',mini?1:3)})
+ rooms.forEach((r,i)=>{for(let [,,j]of r.doors)line(...point(i),...point(j),'#728687',mini?1:3)})
  rooms.forEach((r,i)=>{let [u,v]=point(i),on=i===selected
  rect(u-b/2,v-h/2,b,h,done(i)?'#363c40':g.seen.includes(i)?'#21504d':'#152531')
  if(on){c.globalAlpha=.14+.07*sin(time*3);rect(u-b/2,v-h/2,b,h,mint);c.globalAlpha=1}
@@ -82,10 +82,10 @@ function icon(i,x,y,t){
  c.restore()
 }
 function drawMap(){
- let {x,y,sel}=chart;chartDraw(x,y,1,sel)
+ let {x,y,sel}=chart;chartDraw(x,y,1,sel);txt('4/F    LABORATORIES',x+425,y-94,13,mint);txt('1/F    ANATOMY',x+315,y+295,13,gold)
  rect(0,0,W,55,black);txt('FLOOR PLAN    /    Drag to pan · tap a room',23,27,15,mint)
  rect(0,H-124,W,124,black)
- let data=['Phone · call log message','Junction · 401, WC, 404','Desk light · camera film','Two spare dressings','Transport case · mixing pump','Mei · April recording','Skeleton · pressure plates','Bo · trolley brake','Scanning laser','Tank · optical interface','Lift · bridge access','Way to North pier','Last ferry']
+ let data=['Meeting · phone log','To 450, office & washroom','Badge · ferry message','Spare dressings','To surgery & recording','Mei · session archive','Bo · emergency trolley','To behaviour & lasers','Scanning laser','Clock alignment','Blinds · playback desk','Stairs · tank wing','Transport case · pump','No. 39 · feedback link','Between 4/F and 1/F','Anatomy · storm shutter','Manual shutter release','Covered footbridge','Access to North pier','Last ferry']
  txt(rooms[sel].tag+'    '+rooms[sel].title,25,H-103,18);txt(data[sel],25,H-78,15,dim)
  btn(22,H-53,139,40,'Cancel',files);btn(W-161,H-53,139,40,'Centre on Kit',()=>mapOpen())
 }
@@ -100,42 +100,54 @@ function home(){
  choices.forEach(([s,f],i)=>btn(x-139,H*.83-(choices.length-1-i)*49,278,42,s,f,i===0))
 }
 function transitionShot(){
- let {t,d,from}=gate,R=rooms[from],dx=R.doors.find(q=>q[1]===d)[0],im=imgs['r'+from+'0'],[x,y]=project(dx,R.h-.1,1.27),ht=project(dx,R.h,0)[1]-project(dx,R.h,2.56)[1],w=ht*.78
+ let {t,d,from}=gate,im=imgs.doors
  rect(0,0,W,H,'black');if(!im.naturalWidth)return
- let hh=H*.76,ww=hh*.78,f=clamp((t-.16)*1.63,0,1),wood=d===3||from===3,lift=d===10&&from===9
- for(let i=0;i<(wood?1:2);i++){
-  let a=wood?1:.5,v=1-f*f
-  c.drawImage(im,(x-w/2+i*w*a+(lift&&!i?w*a*(1-v):0))*1.125,(y-ht/2)*1.125,w*a*1.125*(lift?v:1),ht*1.125,mid()-ww/2+(i?ww*(1-a*v):0),H*.12,Math.max(.01,ww*a*v),hh)
+ let hh=Math.min(H*.77,W*1.1),ww=hh*.76,f=clamp((t-.12)*1.65,0,.997),wood=d<=3&&d!==1||from<=3&&from!==1
+ let u=(d%5)*256+30,v=Math.floor(d/5)*294+18
+ for(let j=0;j<(wood?1:2);j++){
+  let part=wood?1:.5
+  for(let n=0;n<80;n++){
+   let r=n/80,s=Math.sin(f*1.57),grow=1+.29*r*s,sw=ww*part*grow*cos(f*1.57),x=mid()+(j?1:-1)*(ww/2-r*sw)
+   c.drawImage(im,u+(j?196-(n+1)*196*part/80:n*196*part/80),v,196*part/80,258,x-(j?sw/80:0),H/2-hh*grow/2,sw/80*grow+1,hh*grow)
+  }
  }
  rect(0,0,W,H,'rgba(0,0,0,'+f*f+')')
 }
 function people(){
  let out=[],who=film?.lines[film.i]?.[0]||''
  function npc(npc,x,y){out.push({x,y,npc,hp:1,a:Math.atan2(p.x-x,p.y-y),speaking:who===npc.toUpperCase()})}
- if(g.room===5&&(!g.mei||film))npc('mei',1.38,.24)
- if(g.room===7&&(!g.bo||film))npc('bo',.59,-3.53)
- if(g.room===9&&g.down&&!g.escape){if(g.mei)npc('mei',-3,-2.4);if(g.bo)npc('bo',-4.25,-.94)}
- if(g.room===12){npc('chan',2.6,.36);if(g.mei)npc('mei',-1,.25);if(g.bo)npc('bo',-.08,.23)}
+ if(g.room===5&&(!g.mei||film))npc('mei',1.52,1.42)
+ if(g.room===6&&(!g.bo||film))npc('bo',-1.63,-1.95)
+ if(g.room===13&&g.down&&film){if(g.mei)npc('mei',-1.14,1.54);if(g.bo)npc('bo',1.45,1.1)}
+ if(g.room===19){npc('chan',2.6,.36);if(g.mei)npc('mei',-1,.25);if(g.bo)npc('bo',-.08,.23)}
  return out
 }
+function blinds(){
+ if(g.slats){
+  let bottom=g.slats===2?1.2:2.38
+  let a=[[-2.44,3.55],[2.48,3.55],[2.48,bottom],[-2.44,bottom]].map(([x,z])=>project(x,4.51,z))
+  poly(a,'#28303b')
+  for(let j=0;j<11*g.slats;j++){let z=3.53-j*.106;line(...project(-2.44,4.49,z).slice(0,2),...project(2.48,4.49,z).slice(0,2),'#596171')}
+ }
+ if(g.dark)rect(0,0,640,480,'#0111289a')
+}
 function world(){
+ if(film?.movie)return showMovie()
  let im=imgs['r'+g.room+'0'],[u,v]=project(p.x,p.y,.8),R=rooms[g.room],shot=film?.lines[film.i]?.[2],age=film?time-film.start:0
  cover(im,0,0,W,H);rect(0,0,W,H,'#030a10df')
  k=Math.min(Math.max(W/640,H/480),W/465,H/356)
- let focus=shot==='tape'?365:g.room===6&&film?320:320+Math.sign(u-320)*Math.max(0,abs(u-320)-127);ox=W>=640*k?(W-640*k)/2:clamp(W/2-focus*k,W-640*k,0);oy=H>=480*k?(H-480*k)/2:clamp(H/2-v*k,H-480*k,0)
+ let focus=shot==='tape'?298:320+Math.sign(u-320)*Math.max(0,abs(u-320)-69);ox=W>=640*k?(W-640*k)/2:clamp(W/2-focus*k,W-640*k,0);oy=H>=480*k?(H-480*k)/2:clamp(H/2-v*k,H-480*k,0)
  c.save();c.translate(ox,oy);c.scale(k,k);c.beginPath();c.rect(0,0,640,480);c.clip()
  if(im.naturalWidth)c.drawImage(im,0,0,640,480)
  flood()
- if(g.dark&&g.room===2)rect(0,0,640,480,'#011128aa')
+ if(g.room===10)blinds()
  let en=g.en[g.room]
- if(g.room===6)en.forEach(o=>{if(g.pose)o.y=Math.min(.36,o.y+.032);o.moving=g.pose&&o.y<.36;o.walk=-time*8})
  p.speaking=film?.lines[film.i][0]==='KIT'
  drawCast([...en,...people(),p])
- if(g.room===9&&g.clean&&!g.escape){let [x,y]=project(p.x,p.y,1);line(x-20,y+sin(time*7)*12,x+20,y+sin(time*7)*12,mint,2)}
  if(wave&&wave.age<.19)line(...project(p.x,p.y,1.18).slice(0,2),...project(wave.x,wave.y,wave.z).slice(0,2),wave.n?'#ff5037':'#f0eadd',2)
  if(flash>0)lightning()
- if(shot==='tape'&&imgs.r40.naturalWidth){
-  c.drawImage(imgs.r40,0,0,640,480);g.room=4;drawCast([{x:1.8,y:-1+Math.min(2.6,age*.36),a:.29,hp:100,npc:'kit',walk:time*7,moving:true}]);g.room=2
+ if(shot==='tape'&&imgs.r100.naturalWidth){
+  c.drawImage(imgs.r100,0,0,640,480);drawCast([{x:-.83,y:-1+Math.min(2.6,age*.36),a:.29,hp:100,npc:'kit',walk:time*7,moving:true}])
   rect(0,0,640,480,'#23494c66')
  }
  c.restore();shade()
@@ -145,22 +157,27 @@ function world(){
   depth.fill(1e5);pixels.data.fill(0);actor({x:0,y:.18,portrait:shot,a:PI+(shot==='mei'?-.31:.32)+.06*sin(time),hp:100,speaking:true})
   ink.putImageData(pixels,0,0);let f=Math.min(W/410,H/444);c.drawImage(cast,mid()-320*f,H*.46-240*f,640*f,480*f)
  }
- if(film){if(shot==='tape'){for(let y=0;y<H;y+=4)rect(0,y,W,1,'#000a0d55');txt('●   CAM 04     21:48:'+String(21+Math.floor(age)%38).padStart(2,'0'),23,H*.16,15,mint,'left','monospace')}return cinema()}
+ if(film){if(shot==='tape'){for(let y=0;y<H;y+=4)rect(0,y,W,1,'#000a0d55');txt('●   CAM 405     21:48:'+String(21+Math.floor(age)%38).padStart(2,'0'),23,H*.16,15,mint,'left','monospace')}return cinema()}
  if(gate)return transitionShot()
  if(panel)return
  screenItems=items().map(o=>{let [x,y]=project(o.x,o.y,o.z);return {...o,u:ox+x*k,v:oy+y*k}})
  for(let q of screenItems){
+  if(q.d!=null&&q.wall){
+   let a=project(q.x,q.y,2.91),x=clamp(ox+a[0]*k,24,W-24),y=clamp(oy+a[1]*k,74,H-88)
+   rect(x-21,y-10,42,20,'#0b171df0');txt(rooms[q.d].tag,x,y,13,white,'center')
+   buttons.push({x:x-22,y:y-15,w:44,h:30,fn:()=>act(q)})
+  }
   if(q.d==null){let x=q.u,y=q.v,a=4+sin(time*4);if(hypot(x-ox-u*k,y-oy-v*k)<16)continue;poly([[x-a,y],[x,y-a],[x+a,y],[x,y+a]],gold)}
  }
  let nearObj=screenItems.filter(near).sort((a,b)=>dist(p,a)-dist(p,b))[0]
- if(nearObj){let w=194,x=clamp(nearObj.u,w/2+5,W-w/2-5),y=clamp(nearObj.v-44,80,H-85);rect(x-w/2,y-13,w,26,'#051012e0');txt(nearObj.name,x,y,14,gold,'center')}
+ if(nearObj&&(nearObj.d==null||dist(p,nearObj)<1.03)){let w=194,x=clamp(nearObj.u,w/2+5,W-w/2-5),y=clamp(nearObj.v+42,80,H-85);rect(x-w/2,y-13,w,26,'#051012e0');txt(nearObj.name,x,y,14,gold,'center')}
  if(hit>0)rect(0,0,W,H,'rgba(196,26,14,'+hit*.66+')')
  rect(0,0,W,57,'#02080bd9');txt(objective(),15,18,17,white,'left','sans-serif',W-151)
  txt(g.escape?'FERRY    '+Math.ceil(g.left)+' s':R.tag+'   /   '+R.title,15,41,13,mint)
  if(side())txt(side(),190,41,12,gold,'left','sans-serif',W-315)
- chartDraw(W-118,15,.115,g.room)
+ chartDraw(W-105,14,.098,g.room)
  buttons.push({x:W-132,y:0,w:132,h:56,fn:mapOpen})
- if(g.room===9&&g.boss&&!g.down&&en.length){rect(0,57,W,4,'#290e0b');rect(0,57,W*en[0].hp/18,4,'#c64d37')}
+ if(g.room===13&&g.boss&&!g.down&&en.length){rect(0,57,W,4,'#290e0b');rect(0,57,W*en[0].hp/18,4,'#c64d37')}
  btn(14,H-62,91,48,'☰   Options',options)
  btn(W-126,H-65,112,52,hold!=null?'Run':'Act / Run','hold',true)
  let bw=Math.min(210,W-270),x=mid()-bw/2-14
@@ -190,7 +207,7 @@ function tap(x,y){
  let list=g.en[g.room].filter(o=>o.hp>0&&!o.dummy).map(o=>{let [u,v,d]=project(o.x,o.y,o.type===2?1.47:.92);return {o,r:hypot((x-ox-u*k)*1.5,y-oy-v*k)/Math.max(34,k*480/d*(o.type===2?1.65:1))}}).sort((a,b)=>a.r-b.r)
  if(list[0]?.r<1)return shoot(list[0].o)
  let score=q=>hypot(x-q.u,(y-q.v)*.73),q=screenItems.slice().sort((a,b)=>score(a)-score(b))[0]
- if(q&&score(q)<Math.max(32,42*k))return act(q)
+ if(q&&score(q)<Math.max(37,47*k))return act(q)
  act()
 }
 let finger

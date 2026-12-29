@@ -77,20 +77,20 @@ function wash(delay,len,freq,level,rise){
  n.connect(l);l.connect(a);a.connect(ac.destination);n.start(t)
 }
 function widthAt(y){return .85+.26*sin(2*y)+.13*cos(4.3*y)+.09*sin(y*7.31)}
-function wet(){return g.room===4&&abs(p.y)<4.7&&abs(p.x-.27*sin(p.y))<widthAt(p.y)}
+function wet(){return g.room===12&&abs(p.y)<4.7&&abs(p.x-.27*sin(p.y))<widthAt(p.y)}
 function splash(run){
  wash(0,.31,670,run?.27:.17,.037);wash(.045,.42,2310,run?.112:.067,.082)
  for(let i=0;i<8;i++)wash(.08+random()*.21,.06+random()*.14,900+random()*3900,.014+random()*.034,.016)
 }
 function flood(){
- if(g.room!==4||!imgs['r4'+rev].naturalWidth)return
+ if(g.room!==12||!imgs['r12'+rev].naturalWidth)return
  let edge=[]
  for(let side of [1,-1])for(let j=-94;j<=94;j++){
   let y=j*.05*side,x=.27*sin(y)+side*widthAt(y)*Math.min(1,Math.sqrt(Math.max(0,4.7-abs(y))))
   edge.push(project(x,y,.025))
  }
  c.save();c.beginPath();for(let [x,y] of edge)c.lineTo(x,y);c.closePath();c.clip()
- c.globalAlpha=.34;c.translate(0,485);c.scale(1,-1);c.drawImage(imgs['r4'+rev],0,0,640,480);c.scale(1,-1);c.translate(0,-485);c.globalAlpha=1
+ c.globalAlpha=.34;c.translate(0,485);c.scale(1,-1);c.drawImage(imgs['r12'+rev],0,0,640,480);c.scale(1,-1);c.translate(0,-485);c.globalAlpha=1
  rect(0,0,640,480,'#183a4d65')
  for(let j=0;j<108;j++){
   let x=.32*sin(j*15.1)+.07*sin(time*2+j),y=4.7*sin(51*j+.73)
