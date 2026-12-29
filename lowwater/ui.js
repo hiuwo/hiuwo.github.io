@@ -14,12 +14,12 @@ function restore(k){let data=read(k);reset(data);enter(true)}
 function audioStart(cb){clear('sound');panel('Play with sound?','<p>Quiet music, footsteps, thunder and sudden sounds. Contains brief lightning flashes.</p>'+btn('Play with sound',()=>{sound(true);cb()},'audio')+btn('Play silently',()=>{sound(false);cb()},'play'),title)}
 function title(){
  clear('title');sound(false);reset();draw()
- ui.innerHTML='<main style="background:linear-gradient(#02091320,#02090dc4 48%,#02090ef5)"><section style="margin-bottom:3vh"><small>Pok Fu Lam   /   Hong Kong</small><h1>RESOLUTION</h1><b style="display:block;letter-spacing:.46em;margin:0 0 4vh">Low water</b>'+btn('New game',()=>audioStart(()=>{reset();movie('dinner',()=>enter())}),'play')+(read('checkpoint')?btn('Continue',()=>audioStart(()=>restore('checkpoint')),'load'):'')+(read('manual')?btn('Load save',()=>audioStart(()=>restore('manual')),'load'):'')+btn('Controls',()=>controls(title),'gear')+'<a href="../games/">← Game library</a></section></main>'
+ ui.innerHTML='<main id=front><section><header><small>HIUWO　 /　039</small><h1>RESOLUTION</h1><b>LOW WATER</b></header><nav>'+btn('New game',()=>audioStart(()=>{reset();movie('dinner',()=>enter())}),'play')+(read('checkpoint')?btn('Continue',()=>audioStart(()=>restore('checkpoint')),'load'):'')+(read('manual')?btn('Load save',()=>audioStart(()=>restore('manual')),'load'):'')+btn('Controls',()=>controls(title),'gear')+'<a href="../games/">Return to Games</a></nav></section></main>'
 }
 function controls(fn){clear('controls');panel('Controls','<table>'+[['Drag anywhere','Move in screen direction. Drag further to run.'],['Tap a door or item','Walk over and interact.'],['Tap a threat','Aim and fire. Move to lower your arm.'],['Act · E / Space','Interact nearby. Hold to move forward.'],['Down + Act','Turn around.'],['Options · Esc','Pause or cancel.'],['WASD / arrows','Move. In menus use arrows and Enter.']].map(a=>'<tr><td>'+a[0]+'</td><td>'+a[1]+'</td></tr>').join('')+'</table>',fn)}
 function hud(){
  clear('play')
- ui.innerHTML='<div id=top><div><b>'+places[S.room].code+' · '+places[S.room].name+'</b><br>'+goal()+(S.step>=8&&S.step<=12&&(!S.lea||!S.yuki)?'<br><small>Help · '+[!S.yuki?'406':'',!S.lea?'402':''].join(' ')+'</small>':'')+'</div>'+btn(places[S.room].code,()=>atlas(hud),'map')+'</div><div id=tip></div><footer>'+btn('Options',options)+'<small style="color:'+(S.health<3?'#fa8f76':'#98d0bf')+'">'+'▮'.repeat(S.health)+'▯'.repeat(5-S.health)+'</small><button id=act>Act <small>hold run</small></button></footer>'
+ ui.innerHTML='<div id=top><div><b>'+places[S.room].code+' · '+places[S.room].name+'</b><br>'+goal()+(S.step>=8&&S.step<=12&&(!S.lea||!S.yuki)?'<br><small>Help · '+[!S.yuki?'406':'',!S.lea?'402':''].join(' ')+'</small>':'')+'</div>'+btn('<canvas id=plan width=128 height=128></canvas>',()=>atlas(hud)).replace('<button','<button aria-label="Map"')+'</div><div id=tip></div><footer>'+btn('Options',options)+'<small id=condition style="color:'+(S.health<3?'#fa8f76':'#98d0bf')+'">HP <i>'+'▮'.repeat(S.health)+'▯'.repeat(5-S.health)+'</i></small><button id=act>Act <small>hold run</small></button></footer>'
  let el=$('#act')
  el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);act={start:now}}
  el.onpointerup=endAct;el.onpointercancel=()=>act=null;el.oncontextmenu=e=>e.preventDefault()
@@ -41,7 +41,7 @@ function talk(lines,finish=()=>{}){
 }
 function movie(key,cb){
  clear('cinema');let layer=$('#cin'),v=$('video'),capt=$('#cap'),skip=$('#skip'),end=false,secs=0,start=performance.now(),manual=false
- layer.style.display='flex';v.src=key+'.mp4';v.muted=true;capt.style.whiteSpace='pre-line';capt.textContent=films[key][0]
+ layer.style.display='flex';v.src=key+'.mp4?v=2';v.muted=true;capt.style.whiteSpace='pre-line';capt.textContent=films[key][0]
  function done(){if(end)return;end=true;clearInterval(subtitle);v.onended=null;v.pause();layer.style.display='none';cb()}
  function requestSkip(){
  if(mode!=='cinema')return
