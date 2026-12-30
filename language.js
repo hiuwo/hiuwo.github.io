@@ -1,6 +1,7 @@
 // English originals map to Traditional and Simplified Chinese.
 const localise = (() => {
-  const strings = {"Howard HW Chan | Neuroscience & Research Management": ["Howard HW Chan | 神經科學與科研管理", "Howard HW Chan | 神经科学与科研管理"],
+  const strings = {"A storm cuts off North Pier Institute. Search the labs for missing colleagues and work out why the security log says you’ve already left.":["一場暴風雨令北碼頭研究所與外界失去聯絡。搜索實驗室，尋找失蹤的同事，查明為何保安紀錄顯示你早已離開。","一场暴风雨令北码头研究所与外界失去联络。搜索实验室，寻找失踪的同事，查明为何保安记录显示你早已离开。"],"A red warning light in the corridor at North Pier Institute":["北碼頭研究所走廊上的紅色警示燈","北码头研究所走廊上的红色警示灯"],"Play Dead Air":["玩 Dead Air","玩 Dead Air"],"Dead Air (WIP)":["Dead Air（開發中）","Dead Air（开发中）"],"Resolution: Low Water · Original cut":["Resolution: Low Water · 初版","Resolution: Low Water · 初版"],
+"Howard HW Chan | Neuroscience & Research Management": ["Howard HW Chan | 神經科學與科研管理", "Howard HW Chan | 神经科学与科研管理"],
     "hiuwo – play the gymnastics game": ["hiuwo – 玩體操小遊戲", "hiuwo – 玩体操小游戏"],
     "Click to play!": ["按一下開始玩！", "点击开始玩！"],
     "Home": ["首頁", "首页"],
