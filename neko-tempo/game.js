@@ -27,6 +27,8 @@ let prefs=store.get('prefs',{muted:false,volume:.85,offset:0}),best=store.get('b
 prefs.bluetoothMode=!!prefs.bluetoothMode;
 const bestKey=(id,bluetooth=prefs.bluetoothMode)=>bluetooth?id+':bluetooth':id;
 let screen='menu',run=null,paused=false,ctx=null,bus=null,modalKind=null,cal=null,perfStart=performance.now()/1000;
+// Per-visit confirmation is deliberately not persisted in localStorage.
+let audioModeConfirmed=false;
 const catReact=NOTES.map(()=>({until:0,type:'',start:0}));
 let audioEpoch=0,playerBuffers=[];
 function audioInit(){
@@ -116,7 +118,18 @@ function createRun(m,practice=false){
  events.sort((a,b)=>a.time-b.time);
  return {m,practice,bluetooth,spb,charts,events,phases,goals,visuals,beat,total:(beat+1.75)*spb,start:ctx.currentTime+.24,eventIndex:0,visIndex:0,idx:0,score:0,combo:0,bestCombo:0,perfect:0,good:0,miss:0,wrong:0,extras:0,lastPhase:'',lastRound:-1,phaseObj:phases[0],lastTime:0}
 }
+function confirmAudioOutput(practice){
+ showModal('audioConfirm','How are you listening?','<p>Choose your audio output for this visit.</p><button class="primary audioChoice" id="chooseSpeaker"><strong>Speakers / wired headphones</strong><small>Instant note feedback · recommended</small></button><button class="secondary audioChoice" id="chooseBluetooth"><strong>Bluetooth headphones / speakers</strong><small>Softer automatic melody · visual judgements</small></button><p class="details">Bluetooth may delay sound. You can adjust the mode or calibrate timing later in Audio &amp; timing.</p>');
+ const finishChoice=bluetooth=>{
+  if(audioModeConfirmed)return;
+  $('chooseSpeaker').disabled=true;$('chooseBluetooth').disabled=true;
+  setBluetoothMode(bluetooth);audioModeConfirmed=true;startGame(practice);
+ };
+ $('chooseSpeaker').onclick=()=>finishChoice(false);
+ $('chooseBluetooth').onclick=()=>finishChoice(true);
+}
 async function startGame(practice=false){
+ if(!audioModeConfirmed){confirmAudioOutput(practice);return}
  if(run)stopRun();
  try{await audioInit(); nextBus()}catch(e){showModal('error','Sound unavailable','<p>'+String(e.message||e)+'</p><p>Try allowing audio, then start again.</p>');return;}
  const m=practice?MODES[0]:MODES.find(x=>x.id===selected);run=createRun(m,practice);paused=false;show('game');hideModal();$('gameTitle').textContent='Ode to Joy';$('modeLabel').textContent=(practice?'Practice · Guided':m.name+' · '+m.bpm+' BPM')+(run.bluetooth?' · Bluetooth':'');$('instruction').textContent=run.bluetooth?'Bluetooth mode: soft echo plays automatically; taps give visual feedback.':'Use A S D F G or tap the bells.';$('score').textContent='0';$('combo').textContent='0';$('roundLabel').textContent='GET READY';$('feedback').className='feedback';$('progressFill').style.width='0%';$('meter').innerHTML=Array.from({length:10},()=>'<i class="on"></i>').join('');$('beatPips').innerHTML=Array.from({length:4},()=>'<i class="pip"></i>').join('');clearPads();document.activeElement?.blur();window.scrollTo(0,0)
