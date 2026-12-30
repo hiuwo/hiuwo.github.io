@@ -10,3 +10,24 @@ h1{position:relative}h1 .titleNote{position:absolute;left:72%;top:2%;font-size:.
 .audioNoticeCopy{display:grid;gap:4px}.bluetoothStatus{font-size:12px;font-weight:700;color:#b55b74}.audioControls{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0}.btToggle{display:flex;align-items:center;gap:6px;font-weight:800;font-size:13px;white-space:nowrap;color:#744d64;cursor:pointer}.btToggle input,.btSetting input{width:17px;height:17px;accent-color:#c86276;margin:0;flex-shrink:0}.modal .btSetting{display:flex;align-items:center;gap:8px;margin-bottom:7px}.btSetting input{width:19px;height:19px}
 @media(max-width:700px){.audioNotice{flex-wrap:wrap;gap:8px}.audioNoticeCopy{flex:1 1 100%}.audioControls{width:100%;flex-direction:row;align-items:center;justify-content:space-between}.audioNotice .plain{max-width:none}}
 .modal .audioChoice{width:100%;display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;padding:15px 12px;font-size:16px;line-height:1.25}.audioChoice small{font-size:12px;font-weight:normal;opacity:.9}.modal .audioChoice:disabled{opacity:.65}
+/* A musical phrase is shown as two separate, beat-segmented phase meters. */
+.performanceProgress{height:4px;margin:10px 4px 0;opacity:.8}
+.phraseTimeline{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 12px}
+.phasePanel{--phase-accent:#c8894e;--phase-soft:#f0d4a8;--phase-bg:#fff5db;min-width:0;border:1.5px solid #d9b9c0;border-radius:14px;background:#fff8ec9e;padding:9px 11px 8px;transition:background .15s,border-color .15s,box-shadow .15s}
+.phasePanel.playing{--phase-accent:#438e78;--phase-soft:#b8dfc6;--phase-bg:#e8f7e9}
+.phasePanel.active{border-color:var(--phase-accent);background:var(--phase-bg);box-shadow:0 3px 0 var(--phase-accent)}
+.phasePanel.done{border-color:#c5b4b5;background:#fff8edb0}
+.phasePanel.next{border-color:var(--phase-accent);background:var(--phase-bg);box-shadow:0 0 0 2px #a1d7b89e}
+.phasePanelHeader{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;letter-spacing:.035em;font-weight:900}
+.phasePanelHeader strong{color:#755169;white-space:nowrap}.phasePanel.active .phasePanelHeader strong,.phasePanel.next .phasePanelHeader strong{color:var(--phase-accent)}
+.phaseLength{font-size:12px;letter-spacing:0;color:#775969;font-weight:900;white-space:nowrap}
+.phaseMeasures{display:flex;gap:7px;margin-top:8px;height:16px}
+.phaseMeasure{flex:1;display:flex;gap:2px;min-width:0;padding:2px;border-radius:6px;border:1px solid #cdb2b5;background:#e0c3c7}
+.phaseBeat{flex:1;position:relative;min-width:0;overflow:hidden;border-radius:3px;background:#f9ebdf}
+.phaseBeat i{position:absolute;inset:0 auto 0 0;width:0;background:var(--phase-accent);border-radius:3px}
+.phaseBeat.current{outline:1px solid var(--phase-accent);outline-offset:0;background:var(--phase-soft)}
+.phasePanel.done .phaseBeat i{background:var(--phase-accent);opacity:.72}
+.phaseStatus{margin-top:7px;color:#8e7482;font-size:12px;font-weight:700;white-space:nowrap;line-height:1.1;min-height:13px}
+.phasePanel.active .phaseStatus,.phasePanel.next .phaseStatus{color:var(--phase-accent)}
+@media(max-width:700px){.phraseTimeline{gap:7px;margin:9px 0 10px}.phasePanel{padding:8px 7px 7px;border-radius:11px}.phasePanelHeader{font-size:10px;letter-spacing:0;gap:3px}.phaseLength{font-size:10px}.phaseMeasures{height:14px;gap:5px;margin-top:6px}.phaseStatus{font-size:10px;margin-top:6px;min-height:11px}.phaseMeasure{gap:2px;padding:1px}.performanceProgress{margin-top:7px}}
+@media(max-width:370px){.phasePanelHeader{flex-wrap:wrap;gap:2px}.phaseLength{font-weight:750}}

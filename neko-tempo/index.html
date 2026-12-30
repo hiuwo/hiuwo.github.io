@@ -11,15 +11,26 @@
 <section id="game" hidden>
 <div class="gameHeader"><div class="gameSong"><b id="gameTitle">Ode to Joy</b><small id="modeLabel">Recital</small></div><div class="scoreBox"><span>SCORE</span><b id="score">0</b></div><div class="scoreBox combo"><span>COMBO</span><b id="combo">0</b></div><button id="pauseBtn" class="iconBtn" aria-label="Pause">Ⅱ</button></div>
 <div id="gameStage"><canvas id="stage" aria-label="Animated cat performers"></canvas><div class="phaseWrap"><div id="phase" class="phase">GET READY</div><div id="phaseSub" class="phaseSub">Feel the beat</div></div><div class="feedback" id="feedback"></div><div id="roundLabel" class="roundLabel">PHRASE 1 / 4</div><div id="meter" class="meter"></div></div>
-<div class="progress"><div id="progressFill"></div></div>
-<div class="beatLine"><div id="beatPips"></div><span id="beatHelp">Count the beat</span></div>
+<div class="progress performanceProgress" aria-label="Overall performance progress"><div id="progressFill"></div></div>
+<div id="phraseTimeline" class="phraseTimeline" aria-label="Current phrase timing">
+  <div id="listenPanel" class="phasePanel listening">
+    <div class="phasePanelHeader"><strong>WATCH &amp; LISTEN</strong><span id="listenLength" class="phaseLength">1 bar</span></div>
+    <div id="listenMeasures" class="phaseMeasures" role="progressbar" aria-label="Listening phase" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+    <div id="listenStatus" class="phaseStatus">After count-in</div>
+  </div>
+  <div id="playPanel" class="phasePanel playing">
+    <div class="phasePanelHeader"><strong>YOUR TURN</strong><span id="playLength" class="phaseLength">1 bar</span></div>
+    <div id="playMeasures" class="phaseMeasures" role="progressbar" aria-label="Playing phase" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+    <div id="playStatus" class="phaseStatus">After listening</div>
+  </div>
+</div>
 <div id="pads" class="pads"></div>
 <p class="instruction" id="instruction">Use A S D F G or tap the bells.</p>
 </section>
 <section class="results" id="results" hidden>
 <div class="resultArt"><canvas id="resultCanvas"></canvas></div><div class="resultBody"><p class="eyebrow">PERFORMANCE COMPLETE</p><div id="rank" class="rank">A</div><h2 id="resultTitle">Great performance!</h2><p id="newBest" class="newBest" hidden>NEW PERSONAL BEST!</p><div class="numbers"><div><span>Score</span><b id="finalScore"></b></div><div><span>Accuracy</span><b id="accuracy"></b></div><div><span>Best combo</span><b id="bestCombo"></b></div></div><div id="breakdown" class="breakdown"></div><div class="actionRow"><button class="primary" id="retryBtn">Play again</button><button class="secondary" id="resultsHome">Menu</button></div></div>
 </section>
-<footer>Original game by hiuwo <span>·</span> <button id="creditsBtn" class="plain">Music & credits</button> <span>·</span> v0.1.4</footer>
+<footer>Original game by hiuwo <span>·</span> <button id="creditsBtn" class="plain">Music & credits</button> <span>·</span> v0.1.5</footer>
 </main>
 <div class="modalBack" id="modalBack" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button id="closeModal" class="close" aria-label="Close">×</button><h2 id="modalTitle"></h2><div id="modalBody"></div></div></div>
 <script src="game.js?v=0.1.2"></script></body></html>

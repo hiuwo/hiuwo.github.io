@@ -118,6 +118,41 @@ function createRun(m,practice=false){
  events.sort((a,b)=>a.time-b.time);
  return {m,practice,bluetooth,spb,charts,events,phases,goals,visuals,beat,total:(beat+1.75)*spb,start:ctx.currentTime+.24,eventIndex:0,visIndex:0,idx:0,score:0,combo:0,bestCombo:0,perfect:0,good:0,miss:0,wrong:0,extras:0,lastPhase:'',lastRound:-1,phaseObj:phases[0],lastTime:0}
 }
+// Both phase meters are driven by the calibrated music clock, not frame count.
+function phraseTimeline(r,t){
+ const phase=r.phases.find(p=>t>=p.start*r.spb&&t<p.end*r.spb)||(t<0?r.phases[0]:r.phases.at(-1));
+ const round=Math.max(0,phase.round);
+ const measure=type=>{
+  const p=r.phases.find(x=>x.round===round&&x.type===type);
+  const length=p.end-p.start,elapsed=clamp((t-p.start*r.spb)/r.spb,0,length);
+  const bars=Math.ceil(length/4),bar=clamp(Math.floor((elapsed+1e-7)/4)+1,1,bars);
+  const beat=clamp(Math.floor((elapsed+1e-7)%4)+1,1,4);
+  const state=phase.type===type?'active':elapsed>=length-1e-7?'done':'queued';
+  return {length,elapsed,bars,bar,beat,state};
+ };
+ return {phase,round,listen:measure('listen'),play:measure('play')};
+}
+function renderPhraseTimeline(r,info){
+ const waiting=info.listen.state==='active'&&info.listen.length-info.listen.elapsed<=1.00001;
+ for(const [name,data] of [['listen',info.listen],['play',info.play]]){
+  const panel=$(name+'Panel'),measures=$(name+'Measures');
+  if(r.timelineRound!==info.round||!r.timelineCells?.[name]){
+   measures.innerHTML=Array.from({length:data.bars},(_,i)=>'<div class="phaseMeasure" title="Bar '+(i+1)+'" aria-hidden="true">'+Array.from({length:Math.min(4,data.length-i*4)},()=>'<span class="phaseBeat"><i></i></span>').join('')+'</div>').join('');
+   r.timelineCells??={};
+   r.timelineCells[name]=Array.from(measures.querySelectorAll('.phaseBeat i'));
+   $(name+'Length').textContent=data.bars+' '+(data.bars===1?'bar':'bars');
+  }
+  panel.classList.toggle('active',data.state==='active');
+  panel.classList.toggle('done',data.state==='done');
+  panel.classList.toggle('next',name==='play'&&waiting);
+  const status=data.state==='active'?'Bar '+data.bar+' of '+data.bars+' · Beat '+data.beat+'/4':data.state==='done'?'Complete':name==='listen'?'After count-in':waiting?'Get ready!':'After listening';
+  if($(name+'Status').textContent!==status)$(name+'Status').textContent=status;
+  const percent=Math.floor(data.elapsed/data.length*100);
+  if(measures.getAttribute('aria-valuenow')!==String(percent))measures.setAttribute('aria-valuenow',String(percent));
+  r.timelineCells[name].forEach((fill,i)=>{fill.style.width=clamp(data.elapsed-i,0,1)*100+'%';fill.parentElement.classList.toggle('current',data.state==='active'&&i===Math.min(data.length-1,Math.floor(data.elapsed+1e-7)))});
+ }
+ r.timelineRound=info.round;
+}
 function confirmAudioOutput(practice){
  showModal('audioConfirm','How are you listening?','<p>Choose your audio output for this visit.</p><button class="primary audioChoice" id="chooseSpeaker"><strong>Speakers / wired headphones</strong><small>Instant note feedback · recommended</small></button><button class="secondary audioChoice" id="chooseBluetooth"><strong>Bluetooth headphones / speakers</strong><small>Softer automatic melody · visual judgements</small></button><p class="details">Bluetooth may delay sound. You can adjust the mode or calibrate timing later in Audio &amp; timing.</p>');
  const finishChoice=bluetooth=>{
@@ -132,7 +167,7 @@ async function startGame(practice=false){
  if(!audioModeConfirmed){confirmAudioOutput(practice);return}
  if(run)stopRun();
  try{await audioInit(); nextBus()}catch(e){showModal('error','Sound unavailable','<p>'+String(e.message||e)+'</p><p>Try allowing audio, then start again.</p>');return;}
- const m=practice?MODES[0]:MODES.find(x=>x.id===selected);run=createRun(m,practice);paused=false;show('game');hideModal();$('gameTitle').textContent='Ode to Joy';$('modeLabel').textContent=(practice?'Practice · Guided':m.name+' · '+m.bpm+' BPM')+(run.bluetooth?' · Bluetooth':'');$('instruction').textContent=run.bluetooth?'Bluetooth mode: soft echo plays automatically; taps give visual feedback.':'Use A S D F G or tap the bells.';$('score').textContent='0';$('combo').textContent='0';$('roundLabel').textContent='GET READY';$('feedback').className='feedback';$('progressFill').style.width='0%';$('meter').innerHTML=Array.from({length:10},()=>'<i class="on"></i>').join('');$('beatPips').innerHTML=Array.from({length:4},()=>'<i class="pip"></i>').join('');clearPads();document.activeElement?.blur();window.scrollTo(0,0)
+ const m=practice?MODES[0]:MODES.find(x=>x.id===selected);run=createRun(m,practice);paused=false;show('game');hideModal();$('gameTitle').textContent='Ode to Joy';$('modeLabel').textContent=(practice?'Practice · Guided':m.name+' · '+m.bpm+' BPM')+(run.bluetooth?' · Bluetooth':'');$('instruction').textContent=run.bluetooth?'Bluetooth mode: soft echo plays automatically; taps give visual feedback.':'Use A S D F G or tap the bells.';$('score').textContent='0';$('combo').textContent='0';$('roundLabel').textContent='GET READY';$('feedback').className='feedback';$('progressFill').style.width='0%';$('meter').innerHTML=Array.from({length:10},()=>'<i class="on"></i>').join('');renderPhraseTimeline(run,phraseTimeline(run,-.24));clearPads();document.activeElement?.blur();window.scrollTo(0,0)
 }
 function clearPads(){document.querySelectorAll('.pad').forEach(p=>p.classList.remove('lit','guide','hit','wrong','locked'))}
 const pads=$('pads');NOTES.forEach((note,i)=>{const b=document.createElement('button');b.className='pad';b.dataset.note=i;b.style.setProperty('--light',note.light);b.style.setProperty('--dark',note.dark);b.setAttribute('aria-label',note.name+' '+note.cat+' bell, key '+note.key);b.innerHTML='<span class="note">'+note.name+'</span><span class="little">'+note.cat+'</span><span class="key">'+note.key+'</span>';b.addEventListener('pointerdown',e=>{e.preventDefault();if(e.button!==0&&e.pointerType==='mouse')return;playInput(i,e.timeStamp)});b.addEventListener('click',e=>{if(e.detail===0)playInput(i,e.timeStamp)});pads.append(b)});
@@ -162,17 +197,25 @@ function playFrame(){
  while(r.eventIndex<r.events.length&&r.events[r.eventIndex].time<t+.15){const ev=r.events[r.eventIndex++],at=Math.max(ctx.currentTime+.003,r.start+ev.time);if(ev.kind==='lead')tone(NOTES[ev.n].midi,at,Math.min(.5,r.spb*.92),.17);if(ev.kind==='echo')tone(NOTES[ev.n].midi,at,Math.min(.42,r.spb*.77),.108,'masked');if(ev.kind==='tick')tick(at,ev.beat%4===0,ev.beat>=4);if(ev.kind==='back')accompaniment(at,ev.beat,r.spb,ev.response)}
  while(r.visIndex<r.visuals.length&&r.visuals[r.visIndex].time<=judgeT+.012){const ev=r.visuals[r.visIndex++];react(ev.n,'cue');flashPad(ev.n,'lit',Math.min(200,r.spb*800))}
  for(const g of r.goals){if(g.status)continue;if(g.time>judgeT)break;if(judgeT-g.time>r.m.good+.035){g.status='miss';r.miss++;r.combo=0;feedback('MISS',true);react(g.n,'miss');updateScore()}}
- const phase=r.phases.find(p=>judgeT>=p.start*r.spb&&judgeT<p.end*r.spb)||(judgeT<0?r.phases[0]:r.phases.at(-1));r.phaseObj=phase;
+ const timeline=phraseTimeline(r,judgeT),phase=timeline.phase;r.phaseObj=phase;renderPhraseTimeline(r,timeline);
  if(phase.type!==r.lastPhase||phase.round!==r.lastRound){r.lastPhase=phase.type;r.lastRound=phase.round;const phaseEl=$('phase');phaseEl.className='phase '+phase.type;
-  if(phase.type==='count'){phaseEl.textContent='GET READY';$('phaseSub').textContent='Feel the beat';$('beatHelp').textContent='Count the beat'}
-  if(phase.type==='listen'){phaseEl.textContent='LISTEN';$('phaseSub').textContent='Remember their notes and rhythm';$('beatHelp').textContent='Watch and listen'}
-  if(phase.type==='play'){phaseEl.textContent='YOUR TURN!';$('phaseSub').textContent=r.bluetooth?(r.m.guide?'Follow the glowing bells':'Play along with the softer echo'):(r.m.guide?'Follow the glowing bells':'Echo the phrase');$('beatHelp').textContent='Keep the rhythm'}
-  if(phase.type==='end'){phaseEl.textContent='BRAVO!';$('phaseSub').textContent='Performance complete';$('beatHelp').textContent=''}
+  if(phase.type==='count'){phaseEl.textContent='GET READY';$('phaseSub').textContent='Feel the beat · '+timeline.listen.bars+' '+(timeline.listen.bars===1?'bar':'bars')+' to listen to'}
+  if(phase.type==='listen'){phaseEl.textContent='WATCH & LISTEN'}
+  if(phase.type==='play'){phaseEl.textContent='YOUR TURN!'}
+  if(phase.type==='end'){phaseEl.textContent='BRAVO!';$('phaseSub').textContent='Performance complete'}
   $('roundLabel').textContent=phase.round<0?'GET READY':'PHRASE '+(phase.round+1)+' / '+r.charts.length;
   document.querySelectorAll('.pad').forEach(x=>x.classList.toggle('locked',phase.type!=='play'));
  }
  if(phase.type==='count')$('phase').textContent=judgeT<0?'GET READY':String(4-Math.floor(judgeT/r.spb));
- const pips=$('beatPips').children;for(let i=0;i<4;i++)pips[i].classList.toggle('on',judgeT>=0&&Math.floor(judgeT/r.spb)%4===i);
+ if(phase.type==='listen'){
+  const lead=timeline.listen,left=lead.length-lead.elapsed;
+  const sub=left<=1.00001?'Your turn next!':'Bar '+lead.bar+' of '+lead.bars+' · Remember the phrase';
+  if($('phaseSub').textContent!==sub)$('phaseSub').textContent=sub;
+ }
+ if(phase.type==='play'){
+  const p=timeline.play,sub='Bar '+p.bar+' of '+p.bars+' · '+(r.m.guide?'Follow the bells':r.bluetooth?'Play with the soft echo':'Echo the phrase');
+  if($('phaseSub').textContent!==sub)$('phaseSub').textContent=sub;
+ }
  const guide=r.m.guide&&phase.type==='play'?r.goals.find(g=>!g.status&&g.time-judgeT<.19&&g.time-judgeT>-.10):null;for(let i=0;i<5;i++)pads.children[i].classList.toggle('guide',!!guide&&guide.n===i);
  $('progressFill').style.width=clamp(judgeT/r.total*100,0,100)+'%';
  if(t>r.total&&judgeT>r.total)finish()
@@ -192,7 +235,7 @@ async function resume(){if(!run)return;hideModal();await ctx.resume();paused=fal
 function showModal(kind,title,body){modalKind=kind;$('modalTitle').textContent=title;$('modalBody').innerHTML=body;$('modalBack').hidden=false;$('closeModal').focus()}
 function hideModal(){if((cal||modalKind==='bellTest')&&ctx){nextBus()}modalKind=null;$('modalBack').hidden=true;cal=null}
 function closeModal(){if(modalKind==='pause'){resume();return}hideModal()}
-function howTo(){showModal('help','How to play','<ol><li><strong>Listen:</strong> the five cats play the phrase. Each bell has a different pitch.</li><li><strong>Echo:</strong> when YOUR TURN appears, use the same notes at the same moment in the beat. Use A S D F G (or 1–5), or tap the bells.</li><li>Rehearsal shows glowing hints. Recital and Night Encore do not. Wrong notes and stray taps break your combo.</li></ol><p><b>Tip:</b> practise short phrases first, then aim for S rank. Use speakers or wired headphones for the best timing. If you use Bluetooth, switch on Bluetooth mode: the softer echo plays automatically and taps are judged visually.</p><button class="primary" id="helpPractice">Try guided practice</button>');$('helpPractice').onclick=()=>startGame(true)}
+function howTo(){showModal('help','How to play','<ol><li><strong>Listen:</strong> the five cats play the phrase. Each bell has a different pitch.</li><li><strong>Echo:</strong> when YOUR TURN appears, use the same notes at the same moment in the beat. Use A S D F G (or 1–5), or tap the bells.</li><li>The two phase bars show how many bars to listen to and how many to play. Each block is one beat; four beats make one bar. Rehearsal shows glowing hints. Recital and Night Encore do not. Wrong notes and stray taps break your combo.</li></ol><p><b>Tip:</b> practise short phrases first, then aim for S rank. Use speakers or wired headphones for the best timing. If you use Bluetooth, switch on Bluetooth mode: the softer echo plays automatically and taps are judged visually.</p><button class="primary" id="helpPractice">Try guided practice</button>');$('helpPractice').onclick=()=>startGame(true)}
 function settings(){if(run&&!paused){pause();return}showModal('settings','Audio & timing','<label class="btSetting"><input type="checkbox" id="btSetting" '+(prefs.bluetoothMode?'checked':'')+'> Bluetooth mode</label><p class="details">In Bluetooth mode, the response melody always plays with a softer sound. Your taps affect only visual judgements and scores, not audio. Personal bests are kept separately.</p><label>Audio volume <span id="volTxt">'+Math.round(prefs.volume*100)+'%</span></label><input type="range" id="volume" min="0" max="100" value="'+Math.round(prefs.volume*100)+'"><label>Audio sync offset <span id="offsetTxt">'+prefs.offset+' ms</span></label><input type="range" id="offset" min="-400" max="400" step="5" value="'+prefs.offset+'"><p class="details">Bluetooth can introduce substantial sound delay. Speakers or wired headphones are recommended. Positive offsets align visual cues and scoring to delayed audio; they cannot remove the physical playback lag. Recalibrate if you change audio devices.</p><button class="primary" id="calibrate">Tap calibration</button><button class="secondary" id="testBells">Test my input sound</button><button class="secondary" id="resetOffset">Reset sync offset</button><button class="secondary" id="resetScores">Reset personal bests</button>');$('btSetting').onchange=e=>{setBluetoothMode(e.target.checked);settings()};$('volume').oninput=e=>{prefs.volume=+e.target.value/100;$('volTxt').textContent=e.target.value+'%';setVolume()};$('offset').oninput=e=>{prefs.offset=+e.target.value;$('offsetTxt').textContent=prefs.offset+' ms';store.set('prefs',prefs)};$('calibrate').onclick=startCalibration;$('testBells').onclick=showBellTest;$('resetOffset').onclick=()=>{prefs.offset=0;store.set('prefs',prefs);$('offset').value='0';$('offsetTxt').textContent='0 ms'};$('resetScores').onclick=()=>{if(confirm('Reset all personal bests?')){best={};store.set('best',best);renderModes();settings()}}}
 async function showBellTest(){
  if(prefs.muted||prefs.volume===0){showModal('calError','Audio is muted','<p>Unmute the sound and set a comfortable volume first.</p><button class="secondary" id="backSettings">Settings</button>');$('backSettings').onclick=settings;return}
