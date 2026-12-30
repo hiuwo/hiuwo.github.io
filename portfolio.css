@@ -254,3 +254,20 @@ html:lang(zh) .tiles span{white-space:nowrap}
  #jump:disabled #tip{left:0;transform:none;top:10px}
  #run-restart{left:auto;right:48px}
 }
+
+/* Games archive */
+details.wip{padding-top:0}
+.wip summary{cursor:pointer;display:flex;align-items:center;gap:14px;list-style:none;min-height:52px;padding:18px 0}
+.wip summary::-webkit-details-marker{display:none}
+.wip summary:hover,.wip summary:focus-visible{color:var(--blue)}
+.wip summary:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+.wip summary::after{content:'+';margin-left:auto;flex:none;border:1.5px solid;border-radius:50%;display:grid;place-content:center;width:1.25em;height:1.25em;font:normal 22px/1 Arial;color:var(--blue)}
+details.wip[open]>summary::after,.draft-group[open]>summary::after{content:'−'}
+.wip>summary{padding-block:clamp(20px,3vw,36px)}
+.wip>summary::after{font-size:clamp(26px,2.8vw,38px)}
+.wip summary h2{margin:0}
+.wip summary small{font:600 14px/1 Arial;color:#55554f;background:#eae8df;border-radius:20px;padding:5px 9px}
+.draft-group{border-top:1px solid #bbb}
+.draft-group summary{font-size:clamp(21px,2.1vw,30px);letter-spacing:-.035em}
+.draft-group a{margin-left:clamp(14px,3vw,42px);padding:15px 0;border-color:#d8d6cd;font-size:clamp(17px,1.5vw,22px);letter-spacing:-.02em}
+.draft-group a strong{font-weight:500}
