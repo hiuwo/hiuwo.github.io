@@ -1,6 +1,11 @@
 // English originals map to Traditional and Simplified Chinese.
 const localise = (() => {
-  const strings = {"A storm cuts off North Pier Institute. Search the labs for missing colleagues and work out why the security log says you’ve already left.":["一場暴風雨令北碼頭研究所與外界失去聯絡。搜索實驗室，尋找失蹤的同事，查明為何保安紀錄顯示你早已離開。","一场暴风雨令北码头研究所与外界失去联络。搜索实验室，寻找失踪的同事，查明为何保安记录显示你早已离开。"],"A red warning light in the corridor at North Pier Institute":["北碼頭研究所走廊上的紅色警示燈","北码头研究所走廊上的红色警示灯"],"Play Dead Air":["玩 Dead Air","玩 Dead Air"],"Dead Air (WIP)":["Dead Air（開發中）","Dead Air（开发中）"],"Resolution: Low Water · Original cut":["Resolution: Low Water · 初版","Resolution: Low Water · 初版"],
+  const strings = {
+    "Rhythm · Musical memory": ["節奏 · 音樂記憶","节奏 · 音乐记忆"],
+    "Five cats playing bells beneath cherry blossoms": ["五隻貓咪在櫻花下演奏鈴音","五只猫咪在樱花下演奏铃音"],
+    "Listen to five cats perform a classical melody, then echo the notes and rhythm. Three difficulty levels, guided practice and audio calibration.": ["聆聽五隻貓咪演奏古典旋律，再重現音符和節奏。設有三種難度、引導練習和音訊校準。","聆听五只猫咪演奏古典旋律，再重现音符和节奏。设有三种难度、引导练习和音频校准。"],
+    "Play Neko Tempo": ["玩 Neko Tempo","玩 Neko Tempo"],
+"A storm cuts off North Pier Institute. Search the labs for missing colleagues and work out why the security log says you’ve already left.":["一場暴風雨令北碼頭研究所與外界失去聯絡。搜索實驗室，尋找失蹤的同事，查明為何保安紀錄顯示你早已離開。","一场暴风雨令北码头研究所与外界失去联络。搜索实验室，寻找失踪的同事，查明为何保安记录显示你早已离开。"],"A red warning light in the corridor at North Pier Institute":["北碼頭研究所走廊上的紅色警示燈","北码头研究所走廊上的红色警示灯"],"Play Dead Air":["玩 Dead Air","玩 Dead Air"],"Dead Air (WIP)":["Dead Air（開發中）","Dead Air（开发中）"],"Resolution: Low Water · Original cut":["Resolution: Low Water · 初版","Resolution: Low Water · 初版"],
 "Howard HW Chan | Neuroscience & Research Management": ["Howard HW Chan | 神經科學與科研管理", "Howard HW Chan | 神经科学与科研管理"],
     "hiuwo – play the gymnastics game": ["hiuwo – 玩體操小遊戲", "hiuwo – 玩体操小游戏"],
     "Click to play!": ["按一下開始玩！", "点击开始玩！"],
