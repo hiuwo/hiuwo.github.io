@@ -26,12 +26,42 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem('nekoTempo_'+k)
 let prefs=store.get('prefs',{muted:false,volume:.85,offset:0}),best=store.get('best',{}),selected=store.get('mode','recital');if(!MODES.some(m=>m.id===selected))selected='recital';
 let screen='menu',run=null,paused=false,ctx=null,bus=null,modalKind=null,cal=null,perfStart=performance.now()/1000;
 const catReact=NOTES.map(()=>({until:0,type:'',start:0}));
-let audioEpoch=0;
+let audioEpoch=0,playerBuffers=[];
 function audioInit(){
- if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('Audio is unavailable in this browser.');ctx=new AC();bus=ctx.createGain();bus.gain.value=prefs.muted?0:prefs.volume;bus.connect(ctx.destination)}
+ if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('Audio is unavailable in this browser.');try{ctx=new AC({latencyHint:0.005})}catch{ctx=new AC({latencyHint:'interactive'})}bus=ctx.createGain();bus.gain.value=prefs.muted?0:prefs.volume;bus.connect(ctx.destination);preparePlayerBuffers()}
  return ctx.resume();
 }
 function nextBus(){audioEpoch++;if(bus){try{bus.gain.cancelScheduledValues(ctx.currentTime);bus.gain.setValueAtTime(0,ctx.currentTime);bus.disconnect()}catch{}}bus=ctx.createGain();bus.gain.value=prefs.muted?0:prefs.volume;bus.connect(ctx.destination);}
+// Pre-bake the five player bells once; starting a one-shot PCM source requires
+// far less main-thread work than building four oscillators and envelopes per tap.
+function preparePlayerBuffers(){
+ const rate=ctx.sampleRate,frames=Math.ceil(.34*rate);
+ playerBuffers=NOTES.map(({midi})=>{
+  const b=ctx.createBuffer(1,frames,rate),data=b.getChannelData(0),hz=440*Math.pow(2,(midi-69)/12);
+  for(let i=0;i<frames;i++){
+   const t=i/rate;
+   const attack=Math.min(1,t/.00075),tail=Math.min(1,(frames-i)/(rate*.012));
+   // Short, audible mallet transient; the pitched body is the same bell timbre.
+   const fundamental=Math.sin(2*Math.PI*hz*t)*Math.exp(-t*12);
+   const harmonics=.20*Math.sin(2*Math.PI*hz*2*t)*Math.exp(-t*21)+.09*Math.sin(2*Math.PI*hz*3.01*t)*Math.exp(-t*28)+.055*Math.sin(2*Math.PI*hz*4.04*t)*Math.exp(-t*42);
+   data[i]=.24*(fundamental+harmonics)*attack*tail;
+  }
+  return b;
+ });
+}
+function playPlayerNote(n){
+ if(!ctx||!bus||prefs.muted||!playerBuffers[n])return;
+ const source=ctx.createBufferSource();source.buffer=playerBuffers[n];source.connect(bus);
+ source.onended=()=>{try{source.disconnect()}catch{}};
+ // Start immediately, not on a scheduled beat; timing correction is scoring-only.
+ source.start(0);
+}
+function inputClock(stamp){
+ // Convert a keyboard/pointer timestamp to the audio clock without charging
+ // the player for a delayed browser callback or slow canvas frame.
+ const lag=Number.isFinite(stamp)?performance.now()-stamp:0;
+ return ctx.currentTime-(lag>=0&&lag<250?lag/1000:0);
+}
 function tone(midi,time,duration=.38,amp=.15,voice='bell'){
  if(!ctx||!bus)return;
  const hz=440*Math.pow(2,(midi-69)/12),target=bus;
@@ -71,21 +101,21 @@ async function startGame(practice=false){
  const m=practice?MODES[0]:MODES.find(x=>x.id===selected);run=createRun(m,practice);paused=false;show('game');hideModal();$('gameTitle').textContent='Ode to Joy';$('modeLabel').textContent=practice?'Practice · Guided':m.name+' · '+m.bpm+' BPM';$('score').textContent='0';$('combo').textContent='0';$('roundLabel').textContent='GET READY';$('feedback').className='feedback';$('progressFill').style.width='0%';$('meter').innerHTML=Array.from({length:10},()=>'<i class="on"></i>').join('');$('beatPips').innerHTML=Array.from({length:4},()=>'<i class="pip"></i>').join('');clearPads();document.activeElement?.blur();window.scrollTo(0,0)
 }
 function clearPads(){document.querySelectorAll('.pad').forEach(p=>p.classList.remove('lit','guide','hit','wrong','locked'))}
-const pads=$('pads');NOTES.forEach((note,i)=>{const b=document.createElement('button');b.className='pad';b.dataset.note=i;b.style.setProperty('--light',note.light);b.style.setProperty('--dark',note.dark);b.setAttribute('aria-label',note.name+' '+note.cat+' bell, key '+note.key);b.innerHTML='<span class="note">'+note.name+'</span><span class="little">'+note.cat+'</span><span class="key">'+note.key+'</span>';b.addEventListener('pointerdown',e=>{e.preventDefault();if(e.button!==0&&e.pointerType==='mouse')return;playInput(i)});b.addEventListener('click',e=>{if(e.detail===0)playInput(i)});pads.append(b)});
+const pads=$('pads');NOTES.forEach((note,i)=>{const b=document.createElement('button');b.className='pad';b.dataset.note=i;b.style.setProperty('--light',note.light);b.style.setProperty('--dark',note.dark);b.setAttribute('aria-label',note.name+' '+note.cat+' bell, key '+note.key);b.innerHTML='<span class="note">'+note.name+'</span><span class="little">'+note.cat+'</span><span class="key">'+note.key+'</span>';b.addEventListener('pointerdown',e=>{e.preventDefault();if(e.button!==0&&e.pointerType==='mouse')return;playInput(i,e.timeStamp)});b.addEventListener('click',e=>{if(e.detail===0)playInput(i,e.timeStamp)});pads.append(b)});
 function flashPad(n,type='lit',ms=160){const el=pads.children[n];el.classList.remove('hit','wrong');el.classList.add('lit',type);clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('lit','hit','wrong'),ms)}
 function feedback(text,bad=false){const f=$('feedback');f.textContent=text;f.className='feedback'+(bad?' bad':'');void f.offsetWidth;f.classList.add('pop')}
 function updateScore(){if(!run)return;$('score').textContent=run.score.toLocaleString();$('combo').textContent=run.combo;$('meter').querySelectorAll('i').forEach((x,i)=>x.classList.toggle('on',i<Math.max(0,10-Math.floor((run.miss+run.wrong+run.extras)/2))))}
-function playInput(n){
- if(cal){calibrateTap();return}
+function playInput(n,stamp){
+ if(cal){calibrateTap(stamp);return}
  if(screen!=='game'||!run||paused)return;
- const r=run,t=ctx.currentTime-r.start-prefs.offset/1000;
+ const r=run,t=inputClock(stamp)-r.start-prefs.offset/1000;
  if(t<0)return;
  // Nearest unjudged target, including a small lookahead into response.
  let goal=null,diff=Infinity;
  for(const g of r.goals){if(g.status)continue;const d=Math.abs(t-g.time);if(d<=r.m.good&&d<diff){goal=g;diff=d}if(g.time>t+r.m.good)break}
  const phase=r.phases.find(p=>t>=p.start*r.spb&&t<p.end*r.spb);
  if(!goal&&phase?.type!=='play'){return}
- tone(NOTES[n].midi,ctx.currentTime+.005,.33,.15,'bell');react(n,'hit');flashPad(n,'lit');
+ playPlayerNote(n);react(n,'hit');flashPad(n,'lit');
  if(!goal){r.extras++;r.combo=0;feedback('EXTRA!',true);flashPad(n,'wrong');react(n,'wrong');updateScore();return}
  if(goal.n!==n){goal.status='wrong';r.wrong++;r.combo=0;feedback('WRONG NOTE',true);react(n,'wrong');flashPad(n,'wrong');updateScore();return}
  const perfect=diff<=r.m.perfect;goal.status=perfect?'perfect':'good';r[goal.status]++;r.combo++;r.bestCombo=Math.max(r.bestCombo,r.combo);r.score+=Math.round((perfect?1000:650)*(1+Math.min(20,r.combo-1)*.02));flashPad(n,'hit');react(n,'hit');
@@ -98,7 +128,7 @@ function playFrame(){
  while(r.eventIndex<r.events.length&&r.events[r.eventIndex].time<t+.15){const ev=r.events[r.eventIndex++],at=Math.max(ctx.currentTime+.003,r.start+ev.time);if(ev.kind==='lead')tone(NOTES[ev.n].midi,at,Math.min(.5,r.spb*.92),.17);if(ev.kind==='tick')tick(at,ev.beat%4===0,ev.beat>=4);if(ev.kind==='back')accompaniment(at,ev.beat,r.spb)}
  while(r.visIndex<r.visuals.length&&r.visuals[r.visIndex].time<=t+.012){const ev=r.visuals[r.visIndex++];react(ev.n,'cue');flashPad(ev.n,'lit',Math.min(200,r.spb*800))}
  const judgeT=t-prefs.offset/1000;
- for(const g of r.goals){if(g.status)continue;if(g.time>judgeT)break;if(judgeT-g.time>r.m.good){g.status='miss';r.miss++;r.combo=0;feedback('MISS',true);react(g.n,'miss');updateScore()}}
+ for(const g of r.goals){if(g.status)continue;if(g.time>judgeT)break;if(judgeT-g.time>r.m.good+.035){g.status='miss';r.miss++;r.combo=0;feedback('MISS',true);react(g.n,'miss');updateScore()}}
  const phase=r.phases.find(p=>t>=p.start*r.spb&&t<p.end*r.spb)||r.phases[0];r.phaseObj=phase;
  if(phase.type!==r.lastPhase||phase.round!==r.lastRound){r.lastPhase=phase.type;r.lastRound=phase.round;const phaseEl=$('phase');phaseEl.className='phase '+phase.type;
   if(phase.type==='count'){phaseEl.textContent='GET READY';$('phaseSub').textContent='Feel the beat';$('beatHelp').textContent='Count the beat'}
@@ -131,11 +161,11 @@ function hideModal(){if(cal&&ctx){nextBus()}modalKind=null;$('modalBack').hidden
 function closeModal(){if(modalKind==='pause'){resume();return}hideModal()}
 function howTo(){showModal('help','How to play','<ol><li><strong>Listen:</strong> the five cats play the phrase. Each bell has a different pitch.</li><li><strong>Echo:</strong> when YOUR TURN appears, use the same notes at the same moment in the beat. Use A S D F G (or 1–5), or tap the bells.</li><li>Rehearsal shows glowing hints. Recital and Night Encore do not. Wrong notes and stray taps break your combo.</li></ol><p><b>Tip:</b> practise short phrases first, then aim for S rank. Headphones help.</p><button class="primary" id="helpPractice">Try guided practice</button>');$('helpPractice').onclick=()=>startGame(true)}
 function settings(){if(run&&!paused){pause();return}showModal('settings','Audio & timing','<label>Music volume <span id="volTxt">'+Math.round(prefs.volume*100)+'%</span></label><input type="range" id="volume" min="0" max="100" value="'+Math.round(prefs.volume*100)+'"><label>Input offset <span id="offsetTxt">'+prefs.offset+' ms</span></label><input type="range" id="offset" min="-150" max="150" step="5" value="'+prefs.offset+'"><p class="details">Positive values compensate for delayed taps (e.g. Bluetooth headphones). Tap calibration can suggest an offset.</p><button class="secondary" id="calibrate">Tap calibration</button><button class="secondary" id="resetScores">Reset personal bests</button>');$('volume').oninput=e=>{prefs.volume=+e.target.value/100;$('volTxt').textContent=e.target.value+'%';setVolume()};$('offset').oninput=e=>{prefs.offset=+e.target.value;$('offsetTxt').textContent=prefs.offset+' ms';store.set('prefs',prefs)};$('calibrate').onclick=startCalibration;$('resetScores').onclick=()=>{if(confirm('Reset all personal bests?')){best={};store.set('best',best);renderModes();settings()}}}
-async function startCalibration(){if(prefs.muted||prefs.volume===0){showModal('calError','Audio is muted','<p>Unmute the audio and set a comfortable volume before calibrating.</p><button class="secondary" id="backSettings">Settings</button>');$('backSettings').onclick=settings;return}try{await audioInit();nextBus()}catch{return}showModal('cal','Tap calibration','<p>Listen to the first two clicks. Tap with each of the next six, using the button or SPACE.</p><button class="primary" id="calTap">TAP ON THE CLICK</button><p id="calStatus">Waiting for count-in…</p>');const start=ctx.currentTime+.8;cal={start,spb:.65,used:new Set(),errors:[]};for(let i=0;i<8;i++)tick(start+i*.65,i<2,false);$('calTap').onclick=calibrateTap;const activeCal=cal;setTimeout(()=>{if(cal!==activeCal)return;finishCalibration()},(start-ctx.currentTime+8*.65)*1000+250)}
-function calibrateTap(){if(!cal)return;const delta=ctx.currentTime-cal.start,i=Math.round(delta/cal.spb);if(i<2||i>=8||cal.used.has(i)||Math.abs(delta-i*cal.spb)>.25)return;cal.used.add(i);cal.errors.push((delta-i*cal.spb)*1000);$('calStatus').textContent=cal.errors.length+' / 6 taps';if(cal.errors.length===6)finishCalibration()}
-function finishCalibration(){if(!cal)return;const errors=cal.errors.sort((a,b)=>a-b);cal=null;if(errors.length<3){$('calStatus').textContent='Not enough taps. Try again.';$('calTap').textContent='Retry';$('calTap').onclick=startCalibration;return}const median=(errors[Math.floor((errors.length-1)/2)]+errors[Math.ceil((errors.length-1)/2)])/2;prefs.offset=clamp(Math.round(median/5)*5,-150,150);store.set('prefs',prefs);$('calStatus').textContent='Saved offset: '+prefs.offset+' ms';$('calTap').textContent='Back to settings';$('calTap').onclick=settings}
+async function startCalibration(){if(prefs.muted||prefs.volume===0){showModal('calError','Audio is muted','<p>Unmute the audio and set a comfortable volume before calibrating.</p><button class="secondary" id="backSettings">Settings</button>');$('backSettings').onclick=settings;return}try{await audioInit();nextBus()}catch{return}showModal('cal','Tap calibration','<p>Listen to the first two clicks. Tap with each of the next six, using the button or SPACE.</p><button class="primary" id="calTap">TAP ON THE CLICK</button><p id="calStatus">Waiting for count-in…</p>');const start=ctx.currentTime+.8;cal={start,spb:.65,used:new Set(),errors:[]};for(let i=0;i<8;i++)tick(start+i*.65,i<2,false);$('calTap').onpointerdown=e=>{e.preventDefault();calibrateTap(e.timeStamp)};$('calTap').onclick=e=>{if(e.detail===0)calibrateTap(e.timeStamp)};const activeCal=cal;setTimeout(()=>{if(cal!==activeCal)return;finishCalibration()},(start-ctx.currentTime+8*.65)*1000+250)}
+function calibrateTap(stamp){if(!cal)return;const delta=inputClock(stamp)-cal.start,i=Math.round(delta/cal.spb);if(i<2||i>=8||cal.used.has(i)||Math.abs(delta-i*cal.spb)>.25)return;cal.used.add(i);cal.errors.push((delta-i*cal.spb)*1000);$('calStatus').textContent=cal.errors.length+' / 6 taps';if(cal.errors.length===6)finishCalibration()}
+function finishCalibration(){if(!cal)return;const errors=cal.errors.sort((a,b)=>a-b);cal=null;$('calTap').onpointerdown=null;if(errors.length<3){$('calStatus').textContent='Not enough taps. Try again.';$('calTap').textContent='Retry';$('calTap').onclick=startCalibration;return}const median=(errors[Math.floor((errors.length-1)/2)]+errors[Math.ceil((errors.length-1)/2)])/2;prefs.offset=clamp(Math.round(median/5)*5,-150,150);store.set('prefs',prefs);$('calStatus').textContent='Saved offset: '+prefs.offset+' ms';$('calTap').textContent='Back to settings';$('calTap').onclick=settings}
 $('homeBtn').onclick=()=>{if(run){pause();}else home()};$('startBtn').onclick=()=>startGame(false);$('practiceBtn').onclick=()=>startGame(true);$('retryBtn').onclick=()=>startGame(lastPractice);$('resultsHome').onclick=home;$('pauseBtn').onclick=pause;$('howBtn').onclick=howTo;$('closeModal').onclick=closeModal;$('settingsBtn').onclick=settings;$('soundBtn').onclick=()=>{prefs.muted=!prefs.muted;setVolume()};$('creditsBtn').onclick=()=>{if(run){pause();return}showModal('credits','Music & credits','<p><strong>Neko Tempo</strong> · Original game and illustrations by hiuwo.</p><p>“Ode to Joy” theme from Beethoven’s Symphony No. 9, Op. 125 (1824); public-domain first edition, Schott, Mainz (1826), plate 2322. <a href="https://imslp.org/wiki/Symphony_No.9,_Op.125_(Beethoven,_Ludwig_van)" target="_blank" rel="noopener">Score reference</a>.</p><p>Rhythmic variations, accompaniment, and bell sounds are synthesised in the browser. No commercial recordings or samples are used.</p><p>Original artwork, characters, and gameplay. Inspired by listening-and-response rhythm games.</p>')};
-document.addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='Escape'){e.preventDefault();if(modalKind)closeModal();else if(run)pause();return}if(cal&&e.code==='Space'){e.preventDefault();calibrateTap();return}if(screen==='game'&&!paused){let index=['KeyA','KeyS','KeyD','KeyF','KeyG'].indexOf(e.code);if(index<0)index=['Digit1','Digit2','Digit3','Digit4','Digit5'].indexOf(e.code);if(index>=0){e.preventDefault();playInput(index)}}});document.addEventListener('visibilitychange',()=>{if(document.hidden&&run&&!paused)pause()});setVolume();renderModes();
+document.addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='Escape'){e.preventDefault();if(modalKind)closeModal();else if(run)pause();return}if(cal&&e.code==='Space'){e.preventDefault();calibrateTap(e.timeStamp);return}if(screen==='game'&&!paused){let index=['KeyA','KeyS','KeyD','KeyF','KeyG'].indexOf(e.code);if(index<0)index=['Digit1','Digit2','Digit3','Digit4','Digit5'].indexOf(e.code);if(index>=0){e.preventDefault();playInput(index,e.timeStamp)}}});document.addEventListener('visibilitychange',()=>{if(document.hidden&&run&&!paused)pause()});setVolume();renderModes();
 // Original vector-like cartoon animation drawn to a high-DPI canvas.
 const PI=Math.PI,TAU=PI*2;
 function ellipse(c,x,y,rx,ry,color,stroke=null,lw=3){c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);if(color){c.fillStyle=color;c.fill()}if(stroke){c.lineWidth=lw;c.strokeStyle=stroke;c.stroke()}}
@@ -176,6 +206,8 @@ function background(c,w,h,time){
  path(c,k=>{k.moveTo(0,426);k.quadraticCurveTo(450,456,900,426)},null,'#e5b983',3);
  c.fillStyle='#694961';c.fillRect(0,447,w,50);
  for(let i=0;i<16;i++){let x=i*58-10;path(c,k=>{k.moveTo(x,474);k.quadraticCurveTo(x+26,446,x+52,474)},null,'#9b7185',2)}
+}
+function floatingPetals(c,time){
  // Floating petals, deterministic trajectories.
  for(let i=0;i<12;i++){let x=((i*97+time*(10+i%3*4))%940)-20,y=((i*31+time*(7+i%4))%395)+6;petal(c,x,y,.45+i%3*.11,Math.sin(time+i),'#ffe0d8a0')}
 }
@@ -219,8 +251,16 @@ function cat(c,x,y,s,index,t,anim=0,state='',beatPulse=0){const n=NOTES[index],o
  c.restore();
 }
 function fitCanvas(canvas){const r=canvas.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);if(!r.width||!r.height)return null;const w=Math.round(r.width*d),h=Math.round(r.height*d);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}return canvas.getContext('2d')}
+let backdrop=null;
+function drawBackdrop(c,t){
+ if(!backdrop){
+  backdrop=document.createElement('canvas');backdrop.width=1800;backdrop.height=960;
+  const b=backdrop.getContext('2d');b.scale(2,2);background(b,900,480,0);
+ }
+ c.drawImage(backdrop,0,0,900,480);floatingPetals(c,t);
+}
 function drawScene(canvas,t,kind){
- const c=fitCanvas(canvas);if(!c)return;const w=canvas.width,h=canvas.height,scale=Math.min(w/900,h/480);c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);c.fillStyle='#786c9a';c.fillRect(0,0,w,h);c.translate((w-900*scale)/2,(h-480*scale)/2);c.scale(scale,scale);background(c,900,480,t);
+ const c=fitCanvas(canvas);if(!c)return;const w=canvas.width,h=canvas.height,scale=Math.min(w/900,h/480);c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);c.fillStyle='#786c9a';c.fillRect(0,0,w,h);c.translate((w-900*scale)/2,(h-480*scale)/2);c.scale(scale,scale);drawBackdrop(c,t);
  if(kind==='results'){for(let i=0;i<30;i++){let x=(i*91+t*12)%900,y=(i*29+t*28)%470;petal(c,x,y,.55+(i%4)*.18,i+t,'#ffe9a9')}}
  let beatPulse=run&&screen==='game'?Math.exp(-Math.max(0,(run.lastTime%run.spb))*14):0;
  for(let i=0;i<5;i++){let x=150+i*150,y=391;const r=catReact[i],now=performance.now()/1000,active=now<r.until;let anim=active?1-(now-r.start)/(r.until-r.start):0;
