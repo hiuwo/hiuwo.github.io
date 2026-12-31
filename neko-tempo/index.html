@@ -50,6 +50,14 @@ html,body{overscroll-behavior-x:none}
 <script src="clock.js?v=0.6.0"></script><script src="game.js?v=0.12.1"></script>
 <script>
 const nightView=$('nightView');
+const classicPath='/neko-tempo/',nightPath=classicPath+'hardcore/';
+const classicTitle=document.title;
+function setModeAddress(night,push=false){
+ const path=(night?nightPath:classicPath)+location.search;
+ document.title=night?'Neko Tempo Hardcore':classicTitle;
+ if(location.pathname+location.search+location.hash!==path)
+  history[push?'pushState':'replaceState'](null,'',path)
+}
 function warnRunExit(e){e.preventDefault();e.returnValue=true}
 function protectRun(active){
  if(active)window.addEventListener('beforeunload',warnRunExit);
@@ -85,15 +93,15 @@ function openNight(){
  if(screen!=='menu'||modalKind){
   if(run&&!paused)pause();
   if(!confirm(screen==='game'?'Switch to Hardcore? Your current run will end.':'Leave this screen and switch to Hardcore?')){
-   if(location.hash==='#hardcore')history.replaceState(null,'',location.pathname+location.search);
+   setModeAddress(false);
    return
   }
  }
  parkClassic();
- if(location.hash!=='#hardcore')location.hash='hardcore';
+ setModeAddress(true,location.hash!=='#hardcore'&&location.pathname!==nightPath);
  const frame=document.createElement('iframe');
  frame.title='Neko Tempo Hardcore';
- frame.src='hardcore.html?v=0.12.1';
+ frame.src=classicPath+'hardcore.html?v=0.12.2';
  nightView.replaceChildren(frame);
  nightView.showModal();settleNight();
  frame.focus({preventScroll:true});
@@ -103,10 +111,10 @@ $('resultNight').onclick=openNight;
 function leaveNight(){
  const child=nightView.querySelector('iframe')?.contentWindow;
  if(child?.canLeaveNight&&!child.canLeaveNight()){
-  if(location.hash!=='#hardcore')history.replaceState(null,'','#hardcore');
+  setModeAddress(true);
   return
  }
- if(location.hash==='#hardcore')history.replaceState(null,'',location.pathname+location.search);
+ setModeAddress(false);
  if(!nightView.open)return;
  clearTimeout(settleTimer);
  child?.disposeNight?.();
@@ -118,7 +126,12 @@ function leaveNight(){
 nightView.oncancel=e=>{e.preventDefault();leaveNight()};
 function nightAudio(choice){setBluetoothMode(choice);audioModeConfirmed=true}
 function nightConfirmed(){return audioModeConfirmed}
-function syncTab(){if(location.hash==='#hardcore')openNight();else leaveNight()}
+function syncTab(){
+ if(location.hash==='#hardcore'||location.pathname===nightPath){
+  if(nightView.open)setModeAddress(true);else openNight()
+ }else if(nightView.open)leaveNight()
+}
+window.addEventListener('popstate',syncTab);
 window.addEventListener('hashchange',syncTab);
 $('pads').addEventListener('touchstart',e=>{
  if(run&&e.cancelable&&Array.from(e.changedTouches).some(p=>p.clientX<30||p.clientX>innerWidth-30))e.preventDefault()

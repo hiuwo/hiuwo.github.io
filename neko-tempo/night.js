@@ -388,7 +388,7 @@ function showCard(i,r,archive=false,improved=false,achievement=false){
  '<section class="recap"><h2>'+title.replace(' (remixed)','')+'</h2><div class="artist">'+by+' · Remixed</div><small>'+r.lanes+' KEYS'+(r.legacy?'':'　/　'+r.speed+'×　/　'+(r.bt?'BLUETOOTH':'WIRED · SPEAKER'))+'</small>'+
  '<div class="numbers"><div>SCORE<strong>'+num+'</strong></div><div>ACCURACY<strong>'+accuracy(r.p)+'</strong></div></div>'+
  '<div class="award">'+award+(r.legacy?'':'　'+r.max+' / '+r.total)+'</div>'+rows+
- '<div class="signature">hiuwo.github.io/neko-tempo/#hardcore</div></section></article>'
+ '<div class="signature">hiuwo.github.io/neko-tempo/hardcore/</div></section></article>'
 }
 function finish(){
  state='results';protectNight(false);stop();
