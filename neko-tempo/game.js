@@ -361,5 +361,6 @@ function drawScene(canvas,t,kind){
  // A few foreground blossoms at the stage edges.
  blossom(c,40,432,11);blossom(c,861,433,11);
 }
-function loop(ms){const t=ms/1000-perfStart;if(screen==='game'){playFrame();drawScene($('stage'),t,'game')}else if(screen==='menu')drawScene($('heroCanvas'),t,'menu');else drawScene($('resultCanvas'),t,'results');requestAnimationFrame(loop)}
+function loop(ms){if($('nightView')?.open){requestAnimationFrame(loop);return}const t=ms/1000-perfStart;if(screen==='game'){playFrame();drawScene($('stage'),t,'game')}else if(screen==='menu')drawScene($('heroCanvas'),t,'menu');else drawScene($('resultCanvas'),t,'results');requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
+

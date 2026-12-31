@@ -7,7 +7,7 @@ const tracks=[
  ['Prelude in C','J. S. Bach','gravity',144,'Gravity works. I checked.'],
  ['Rondo alla turca','W. A. Mozart','heist',168,'The fish came willingly.']
 ];
-let song=0,bt=!!prefs.bluetoothMode,confirmed=false,ac,bus,source,state='menu',chart,beat,end,origin,delay,travel,frame;
+let song=0,bt=!!prefs.bluetoothMode,confirmed=window.parent!==window&&parent.nightConfirmed?.(),ac,bus,source,state='menu',chart,beat,end,origin,delay,travel,frame;
 function select(i){
  song=i;const [name,author,img,bpm,line]=tracks[i];
  $('#art').src=img+'.webp';$('#chapter').textContent='CASE 0'+(i+1)+'　/　'+img.toUpperCase();$('#quip').textContent='“'+line+'”';
@@ -26,10 +26,16 @@ function dialog(title,body,buttons){
  modal.innerHTML='<h2>'+title+'</h2><p>'+body+'</p>';
  buttons.forEach(([label,fn],i)=>{let el=document.createElement('button');el.textContent=label;el.className=i?'box':'go';el.onclick=()=>{modal.close();fn()};modal.append(el)});modal.showModal()
 }
-function choose(play){function pick(b){confirmed=true;output(b);if(play)start()}
+function choose(play){function pick(b){confirmed=true;output(b);if(parent!==window)parent.nightAudio(b);if(play)start()}
  dialog('Audio output','Bluetooth uses visual feedback only. Both modes play the full track.',[['Speaker / wired',()=>pick(false)],['Bluetooth',()=>pick(true)]])}
 $('#audio').onclick=()=>choose(false);$('#start').onclick=()=>confirmed?start():choose(true);
 select(0);output(bt);
+if(parent!==window){
+ const back=$('header a');
+ back.textContent='‹ Back to Neko Tempo';
+ back.onclick=e=>{e.preventDefault();parent.leaveNight()};
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&state==='menu'&&!modal.open)parent.leaveNight()});
+}
 
 // Each step is a sixteenth. Lead and playable notes share the same timeline.
 function score(i){

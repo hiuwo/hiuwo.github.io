@@ -1,11 +1,18 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f9e7db"><meta name="description" content="Listen, remember, and play back melodic rhythms in Neko Tempo, a five-cat classical music game."><meta property="og:type" content="website"><meta property="og:title" content="Neko Tempo — 猫拍子"><meta property="og:description" content="Listen to five cats perform a classical melody, then echo the notes and rhythm."><meta property="og:url" content="https://hiuwo.github.io/neko-tempo/"><meta property="og:image" content="https://hiuwo.github.io/neko-tempo/share-preview.jpg"><meta property="og:image:width" content="960"><meta property="og:image:height" content="540"><meta name="twitter:card" content="summary_large_image"><title>Neko Tempo — 猫拍子</title><link rel="stylesheet" href="style.css?v=0.1.2"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f9e7db"><meta name="description" content="Listen, remember, and play back melodic rhythms in Neko Tempo, a five-cat classical music game."><meta property="og:type" content="website"><meta property="og:title" content="Neko Tempo — 猫拍子"><meta property="og:description" content="Listen to five cats perform a classical melody, then echo the notes and rhythm."><meta property="og:url" content="https://hiuwo.github.io/neko-tempo/"><meta property="og:image" content="https://hiuwo.github.io/neko-tempo/share-preview.jpg"><meta property="og:image:width" content="960"><meta property="og:image:height" content="540"><meta name="twitter:card" content="summary_large_image"><title>Neko Tempo — 猫拍子</title><link rel="stylesheet" href="style.css?v=0.1.2"><style>
+#nightBtn{position:absolute;right:9px;bottom:10px;border:1px solid #ffaac9;border-radius:30px;background:#241936;color:#fff5fa;padding:7px 13px;font:bold italic 14px Arial;box-shadow:0 2px 0 #d3337b}
+#nightBtn:after{content:"";display:inline-block;margin-left:7px;border:4px solid transparent;border-left:6px solid #ff83bc;border-right:0}#nightBtn:hover{background:#512655}
+#nightView{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:none;overflow:hidden;background:#080716}
+#nightView iframe{width:100%;height:100%;border:0;display:block}
+html:has(#nightView[open]){overflow:hidden}
+@media(max-width:540px){#nightBtn{right:6px;bottom:6px;font-size:12px;padding:7px 10px}}
+</style></head>
 <body>
 <main id="app">
-<header class="top"><button class="brand" id="homeBtn" aria-label="Home"><span class="brandMark">♪</span><span>NEKO <b>TEMPO</b></span></button><div class="topright"><a href="hardcore.html" style="display:grid;place-items:center;background:linear-gradient(100deg,#0e0616 15%,#10001788),url(gravity.webp) right 32%/cover;color:white;text-decoration:none;border-radius:12px;padding:0 10px;font:italic 900 12px Arial;box-shadow:0 3px #de236f">HARDCORE</a><button class="iconBtn" id="soundBtn" aria-label="Toggle sound">♫</button><button class="iconBtn" id="settingsBtn" aria-label="Settings">⚙</button></div></header>
+<header class="top"><button class="brand" id="homeBtn" aria-label="Home"><span class="brandMark">♪</span><span>NEKO <b>TEMPO</b></span></button><div class="topright"><button class="iconBtn" id="soundBtn" aria-label="Toggle sound">♫</button><button class="iconBtn" id="settingsBtn" aria-label="Settings">⚙</button></div></header>
 <section id="menu" class="menu">
 <div class="intro"><div class="tiny">猫拍子 <span>·</span> A CAT RHYTHM GAME</div><h1>Neko<br> <em>Tempo</em><span class="titleNote">♪</span></h1><p>Listen to the cats. Remember their notes. Play them back <strong>right on the beat.</strong></p><div class="songLabel"><span class="record">♫</span><div><strong>Ode to Joy</strong><small>Ludwig van Beethoven · Classical arrangement</small></div></div><div class="desktopHint">Keyboard or touch</div></div>
-<div class="hero"><canvas id="heroCanvas" aria-label="Five illustrated cats performing in a Japanese festival theatre"></canvas><div class="heroTag"><span></span> THE PAW-DOJO ENSEMBLE</div></div>
+<div class="hero"><canvas id="heroCanvas" aria-label="Five illustrated cats performing in a Japanese festival theatre"></canvas><div class="heroTag"><span></span> THE PAW-DOJO ENSEMBLE</div><button id="nightBtn" aria-label="Hardcore · four-lane rhythm mode">Hardcore</button></div>
 <div class="difficulty"><div class="sectionHead"><h2>Choose your performance</h2><button class="plain" id="howBtn">How to play <span>?</span></button></div><div id="modes" class="modes"></div><div class="actionRow"><button id="startBtn" class="primary">Start performance <span>♫</span></button><button id="practiceBtn" class="secondary">Practice</button></div><div class="audioNotice"><div class="audioNoticeCopy"><span><strong>Audio tip:</strong> Bluetooth can delay sound. Use speakers or wired headphones for precise rhythm.</span><span id="bluetoothStatus" class="bluetoothStatus">Normal mode · notes sound when tapped</span></div><div class="audioControls"><label class="btToggle"><input id="bluetoothMode" type="checkbox"> Bluetooth mode</label><button id="audioHelp" class="plain">Test &amp; calibrate</button></div></div></div>
 </section>
 <section id="game" hidden>
@@ -33,5 +40,25 @@
 <footer>Original game by hiuwo <span>·</span> <button id="creditsBtn" class="plain">Music & credits</button> <span>·</span> v0.2.0</footer>
 </main>
 <div class="modalBack" id="modalBack" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button id="closeModal" class="close" aria-label="Close">×</button><h2 id="modalTitle"></h2><div id="modalBody"></div></div></div>
-<script src="game.js?v=0.1.2"></script></body></html>
+<dialog id="nightView" aria-label="Neko Tempo Hardcore"></dialog>
+<script src="game.js?v=0.2.0"></script>
+<script>
+const nightView=$('nightView');
+$('nightBtn').onclick=()=>{
+ const frame=document.createElement('iframe');
+ frame.title='Neko Tempo Hardcore';
+ frame.src='hardcore.html?v=0.2.0';
+ nightView.replaceChildren(frame);
+ nightView.showModal();
+ frame.focus();
+};
+function leaveNight(){
+ nightView.close();
+ nightView.replaceChildren();
+ $('nightBtn').focus({preventScroll:true});
+}
+nightView.oncancel=e=>{e.preventDefault();leaveNight()};
+function nightAudio(choice){setBluetoothMode(choice);audioModeConfirmed=true}
+function nightConfirmed(){return audioModeConfirmed}
+</script></body></html>
 
