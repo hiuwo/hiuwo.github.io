@@ -41,22 +41,26 @@ html:has(#nightView[open]){overflow:hidden}
 <section class="results" id="results" hidden>
 <div class="resultArt"><canvas id="resultCanvas"></canvas></div><div class="resultBody"><p class="eyebrow">PERFORMANCE COMPLETE</p><div id="rank" class="rank">A</div><h2 id="resultTitle">Great performance!</h2><p id="newBest" class="newBest" hidden>NEW PERSONAL BEST!</p><div class="numbers"><div><span>Score</span><b id="finalScore"></b></div><div><span>Accuracy</span><b id="accuracy"></b></div><div><span>Best combo</span><b id="bestCombo"></b></div></div><div id="breakdown" class="breakdown"></div><div class="actionRow"><button class="primary" id="retryBtn">Play again</button><button class="secondary" id="resultsHome">Menu</button></div></div>
 </section>
-<footer>Original game by hiuwo <span>·</span> <button id="creditsBtn" class="plain">Music & credits</button> <span>·</span> v0.7.0</footer>
+<footer>Original game by hiuwo <span>·</span> <button id="creditsBtn" class="plain">Music & credits</button> <span>·</span> v0.8.0</footer>
 </main>
 <div class="modalBack" id="modalBack" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button id="closeModal" class="close" aria-label="Close">×</button><h2 id="modalTitle"></h2><div id="modalBody"></div></div></div>
 <dialog id="nightView" aria-label="Neko Tempo Hardcore"></dialog>
 <script src="clock.js?v=0.6.0"></script><script src="game.js?v=0.6.0"></script>
 <script>
 const nightView=$('nightView');
-$('nightBtn').onclick=()=>{
+function openNight(){
+ if(nightView.open)return;
  const frame=document.createElement('iframe');
  frame.title='Neko Tempo Hardcore';
- frame.src='hardcore.html?v=0.7.0';
+ frame.src='hardcore.html?v=0.8.0';
  nightView.replaceChildren(frame);
  nightView.showModal();
  frame.focus();
 };
+$('nightBtn').onclick=()=>{location.hash='hardcore';openNight()};
 function leaveNight(){
+ if(location.hash==='#hardcore')history.replaceState(null,'',location.pathname+location.search);
+ if(!nightView.open)return;
  nightView.close();
  nightView.replaceChildren();
  $('nightBtn').focus({preventScroll:true});
@@ -64,5 +68,8 @@ function leaveNight(){
 nightView.oncancel=e=>{e.preventDefault();leaveNight()};
 function nightAudio(choice){setBluetoothMode(choice);audioModeConfirmed=true}
 function nightConfirmed(){return audioModeConfirmed}
+function syncTab(){if(location.hash==='#hardcore')openNight();else leaveNight()}
+window.addEventListener('hashchange',syncTab);
+syncTab();
 </script></body></html>
 

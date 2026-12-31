@@ -37,6 +37,25 @@ figure{height:clamp(125px,22svh,250px)}#list{max-height:clamp(154px,27svh,290px)
 .star:hover{color:#ffe29a}#previewStatus{color:var(--ice);font-size:12px;min-height:28px}#previewStatus:before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;background:currentColor}#previewStatus:not([hidden])+small{display:none}
 .library{height:37px;padding:0}.track span{min-width:0}.track strong{flex-shrink:0}
 @media(max-width:410px){.track{gap:6px;padding-left:8px}.track small{font-size:9px}.track i{font-size:16px}.track span{font-size:14px}.track strong{font-size:12px}}
+.trackRow:has(.record) .track{padding-bottom:38px}
+.record{position:absolute;left:9px;bottom:4px;min-height:31px;color:#fff;padding:4px 10px;font-size:12px;letter-spacing:.3px;border-radius:9px;background:#07071b99}
+.record span{font-size:10px;color:#ff9abd}.record b{margin-left:6px}
+dialog.result{padding:0 0 13px;max-height:96dvh;overflow:auto;width:min(94%,388px);border:1px solid #755694}
+.ticket{background:linear-gradient(145deg,#2e123b,#100d24 60%,#1a1841);text-align:left}
+.cover{height:clamp(106px,23svh,188px);position:relative;overflow:hidden;background:#0c0920}
+.portrait{position:absolute;right:0;top:0;height:100%;width:70%;background-size:cover;background-position:70% 35%;mask-image:linear-gradient(90deg,transparent,black 27%)}
+.cover:after{content:'';position:absolute;inset:0;background:linear-gradient(#0a061aaa,transparent 32%,transparent 78%,#211330)}
+.brand,.cover small,.grade{position:absolute;left:19px;z-index:1;font-weight:1000;font-style:italic;text-shadow:0 2px 5px #180722}
+.brand{top:12px;font-size:13px}.brand b{color:#ff5398}.cover small{bottom:12px;color:#ffe292;font-size:10px}
+.grade{top:50%;transform:translateY(-50%);font-size:clamp(58px,11svh,104px);color:#fff5bd;text-shadow:3px 3px #f43280}
+.recap{padding:12px 17px 14px}.recap h2{font-size:clamp(19px,5vw,25px);margin:0}.artist{color:#dfbfeb;font-size:13px;margin:4px 0 8px}
+.recap small{font-size:10px;letter-spacing:.9px}.numbers,.breakdown{display:flex;justify-content:space-between;text-align:center;color:#bdb2d1;font-size:11px}
+.numbers{margin:14px 0 10px;text-align:left;letter-spacing:1px}.numbers div:last-child{text-align:right}
+.numbers strong,.breakdown strong{display:block;color:white;font:bold italic 24px Arial;letter-spacing:0;margin-top:3px}
+.numbers div:last-child strong{color:#60f3ff}.breakdown strong{font-size:17px}
+.award{background:#f72d7229;color:#ff96bf;padding:8px;text-align:center;font:bold italic 14px Arial;margin-bottom:13px}
+.signature{color:#aca0bf;text-align:center;margin-top:15px;font-size:11px}
+dialog.result button{width:42%;margin:12px 4px 0;font-size:14px;height:42px;padding:6px}
 </style>
 <main><header class="editions"><a href="./">Neko Tempo</a><button id="nightBtn" aria-current="page">Neko Tempo Hardcore</button></header>
 <figure><img id=art src=gravity.webp alt=""><i aria-hidden="true" class="spark" style="--x:-10%;--d:3.0s;--delay:-0.0s"></i><i aria-hidden="true" class="spark" style="--x:33%;--d:3.65s;--delay:-0.81s"></i><i aria-hidden="true" class="spark" style="--x:76%;--d:4.3s;--delay:-1.62s"></i><i aria-hidden="true" class="spark" style="--x:14%;--d:4.95s;--delay:-2.43s"></i><i aria-hidden="true" class="spark" style="--x:57%;--d:5.6s;--delay:-3.24s"></i><i aria-hidden="true" class="spark" style="--x:-5%;--d:3.0s;--delay:-4.050000000000001s"></i><i aria-hidden="true" class="spark" style="--x:38%;--d:3.65s;--delay:-4.86s"></i><i aria-hidden="true" class="spark" style="--x:81%;--d:4.3s;--delay:-5.67s"></i><i aria-hidden="true" class="spark" style="--x:19%;--d:4.95s;--delay:-6.48s"></i><i aria-hidden="true" class="spark" style="--x:62%;--d:5.6s;--delay:-7.290000000000001s"></i><i aria-hidden="true" class="spark" style="--x:0%;--d:3.0s;--delay:-8.100000000000001s"></i><i aria-hidden="true" class="spark" style="--x:43%;--d:3.65s;--delay:-8.91s"></i><i aria-hidden="true" class="spark" style="--x:86%;--d:4.3s;--delay:-9.72s"></i><i aria-hidden="true" class="spark" style="--x:24%;--d:4.95s;--delay:-10.530000000000001s"></i><i aria-hidden="true" class="spark" style="--x:67%;--d:5.6s;--delay:-11.34s"></i><i aria-hidden="true" class="spark" style="--x:5%;--d:3.0s;--delay:-12.15s"></i><i aria-hidden="true" class="spark" style="--x:48%;--d:3.65s;--delay:-12.96s"></i><i aria-hidden="true" class="spark" style="--x:91%;--d:4.3s;--delay:-13.770000000000001s"></i><i aria-hidden="true" class="spark" style="--x:29%;--d:4.95s;--delay:-14.580000000000002s"></i><i aria-hidden="true" class="spark" style="--x:72%;--d:5.6s;--delay:-15.39s"></i><i aria-hidden="true" class="spark" style="--x:10%;--d:3.0s;--delay:-16.200000000000003s"></i><figcaption><small id=chapter></small><h1>HARDCORE</h1><div id=quip></div></figcaption><button id="how" aria-label="How to play" aria-haspopup="dialog" title="How to play">?</button></figure>
@@ -46,9 +65,9 @@ figure{height:clamp(125px,22svh,250px)}#list{max-height:clamp(154px,27svh,290px)
 <details><summary>Timing &amp; music credits</summary><p>Input offset shifts the scoring window later without moving the music or notes. Default +8 ms.</p><label>INPUT <input id=lateMs type=range min=0 max=20 step=1 value=8><output id=lateValue></output></label><p>Timing follows the audio output. If sound comes early, lower SYNC. If it comes late, raise SYNC. Bluetooth plays the melody automatically. Tap for visual judgements and points.</p><label>SYNC <input id=sync type=range min=-200 max=500 step=5><output id=ms></output></label>
 <p>Arcade arrangements of excerpts from J. S. Bach, BWV 846 (Bach-Gesellschaft XIV, ed. Kroll, 1866) and W. A. Mozart, K. 331, III (Mozarts Werke, XX, 1878). Additional themes and variations from Beethoven, WoO 59 (Nohl, 1867) and Op. 27 No. 2, III (Cappi, 1802), Pachelbel, Canon in D (Beckmann, 1919), Mozart, K. 525, I (Mozarts Werke XIII, 1883), and Grieg, Op. 46 No. 4 (1888). Synthesised in your browser. Game by hiuwo.</p></details></main>
 <canvas hidden></canvas><button id=pause hidden aria-label=Pause><svg width="16" height="16" viewBox="0 0 16 16"><path stroke="white" stroke-width="4" d="M4 1v14M12 1v14"/></svg></button><dialog></dialog>
-<script src="clock.js?v=0.6.0"></script><script src="night.js?v=0.7.0"></script>
+<script src="clock.js?v=0.6.0"></script><script src="night.js?v=0.8.0"></script>
 <script>
 document.getElementById('how').onclick=()=>dialog('How to play',
- 'Tap each note as it reaches the white line. Hit pairs together. Hold striped notes until the tail reaches the line.<br><br>Use one thumb per half. Lift and tap again to change lanes. Sliding won’t trigger another key.<br><br>Keyboard · <b>'+keys.toUpperCase().split('').join(' ')+'</b><br>Note drop speed changes how fast notes fall. The music stays at the same tempo.',
+ 'Tap each note as it reaches the white line. Hit pairs together. Hold striped notes until the tail reaches the line.<br><br>Use one thumb per half. Lift and tap again to change lanes. Sliding won’t trigger another key.<br><br>Keyboard · <b>'+keys.toUpperCase().split('').join(' ')+'</b><br>Four keys gives you fewer taps. Cats join as your score grows. Lightning builds every 50 hits until your combo breaks.<br><br>Perfect earns 100%, Great 75%, Good 40%. Misses earn zero. Extra taps deduct 25% of one note.<br><br>Note drop speed changes how fast notes fall. The music stays at the same tempo.',
  [['Got it',()=>{}]]);
 </script></html>

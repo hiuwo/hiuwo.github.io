@@ -51,15 +51,16 @@ async function audition(i){
   await readyAudio();
   if(token!==requestNumber||state!=='menu'||document.hidden)return;
   const bpm=60/tracks[i][3],duration=8;
-  if(!clips.has(i)){
+  const clipKey=i+'-'+lanes;
+  if(!clips.has(clipKey)){
    const full=arrange(score(i),bpm);
    const from=[0,0,0,128,0,0,0][i],step=Math.ceil(duration*4/bpm);
-   const excerpt={step,bass:full.bass.slice(from/8),notes:full.notes.filter(n=>n.s>=from&&n.s<from+step).map(n=>({...n,s:n.s-from}))};
-   clips.set(i,render(excerpt,bpm,step*bpm/4,true,i));
+   const excerpt={step,fills:full.fills.filter(n=>n.s>=from&&n.s<from+step).map(n=>({...n,s:n.s-from})),bass:full.bass.slice(from/8),notes:full.notes.filter(n=>n.s>=from&&n.s<from+step).map(n=>({...n,s:n.s-from}))};
+   clips.set(clipKey,render(excerpt,bpm,step*bpm/4,true,i));
    if(clips.size>3)clips.delete(clips.keys().next().value)
   }
   const src=ac.createBufferSource(),gain=ac.createGain(),t=ac.currentTime+.015;
-  src.buffer=clips.get(i);src.connect(gain).connect(bus);
+  src.buffer=clips.get(clipKey);src.connect(gain).connect(bus);
   gain.gain.setValueAtTime(0,t);
   gain.gain.linearRampToValueAtTime(.76,t+.45);
   gain.gain.setValueAtTime(.76,t+duration-1.1);
@@ -90,7 +91,11 @@ function select(i){
  art.src=(i%2?'heist':'gravity')+'.webp';
  art.style.filter='hue-rotate('+[0,0,-38,45,84,142,200][i]+'deg)';
  $('#chapter').textContent='CASE 0'+(order.indexOf(i)+1)+'　/　'+img.toUpperCase();$('#quip').textContent='“'+line+'”';
- const pos=$('#list').scrollTop;$('#list').innerHTML=order.map((j,pos)=>{const [title,by,file,b]=tracks[j];return '<div class=trackRow><button class=track aria-pressed="'+(i===j)+'"><i>0'+(pos+1)+'</i><span>'+title.replace('(remixed)','<em>(remixed)</em>')+'<small>'+by+' · '+b+' BPM</small></span><strong>LV '+levels[j]+'<small>'+(best[j]?'BEST '+best[j]:'—')+'</small></strong></button><button class=star><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 15 8.4 22 9.3 16.9 14.3 18.2 21.4 12 18 5.8 21.4 7 14.3 2 9.3 9 8.4Z"/></svg></button></div>'}).join('');
+ const pos=$('#list').scrollTop;$('#list').innerHTML=order.map((j,pos)=>{const [title,by,file,b]=tracks[j];return '<div class=trackRow><button class=track aria-pressed="'+(i===j)+'"><i>0'+(pos+1)+'</i><span>'+title.replace('(remixed)','<em>(remixed)</em>')+'<small>'+by+' · '+b+' BPM</small></span><strong>LV '+levels[j]+'</strong></button>'+recordButton(j)+'<button class=star><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 15 8.4 22 9.3 16.9 14.3 18.2 21.4 12 18 5.8 21.4 7 14.3 2 9.3 9 8.4Z"/></svg></button></div>'}).join('');
+ document.querySelectorAll('.trackRow').forEach((el,k)=>{
+  const button=el.querySelector('.record'),id=order[k];
+  if(button)button.onclick=()=>showCard(id,high(id),true)
+ });
  $('#list').scrollTop=pos;document.querySelectorAll('.track').forEach((el,j)=>el.onclick=()=>{select(order[j]);audition(order[j])});
  document.querySelectorAll('.star').forEach((el,j)=>starButton(el,order[j]));
  $('#start').textContent='PLAY　/　'+name+'　▶';
@@ -105,7 +110,7 @@ function output(b){
 $('#sync').oninput=e=>{offsets[bt?'bluetooth':'standard']=+e.target.value;save('nightTrimV6',offsets);$('#ms').value=e.target.value+' ms'};
 function dialog(title,body,buttons){
  stopPreview();
- modal.innerHTML='<h2>'+title+'</h2><p>'+body+'</p>';
+ modal.classList.remove('result');modal.innerHTML='<h2>'+title+'</h2><p>'+body+'</p>';
  buttons.forEach(([label,fn],i)=>{let el=document.createElement('button');el.textContent=label;el.className=i?'box':'go';el.onclick=()=>{modal.close();fn()};modal.append(el)});modal.showModal()
 }
 function choose(play){function pick(b){confirmed=true;output(b);if(parent!==window)parent.nightAudio(b);if(play)start()}
@@ -185,6 +190,7 @@ function render(data,beat=60/tracks[song][3],end=data.step*beat/4,shadow=bt,trac
  }
  function put(s,k,amp){let a=voice(k),start=Math.round((2+s*beat/4)*rate);for(let n=0;n<a.length;n++)mix[start+n]+=amp*a[n]}
  for(let j=-4;j<0;j++)put(4*j,'hat',.24);
+ for(const n of data.fills)put(n.s,n.p,.25);
  // Schedule the complete melody in the backing buffer only for wireless playback.
  for(const {p,duration,s} of data.notes)if(duration){
   const key=p+":"+duration;
@@ -262,10 +268,44 @@ function pause(){
 $('#pause').onclick=pause;document.onvisibilitychange=()=>{if(document.hidden){stopPreview();pause()}};
 modal.oncancel=e=>{if(state!=='menu')e.preventDefault()};
 function points(){return Math.max(0,Math.round(1e6*(stats.perfect+.75*stats.great+.4*stats.good-.25*stats.extra)/chart.length))}
+function accuracy(p){return (p/10000).toFixed(2)+'%'}
+function grade(p){return p>=980000?'S':p>=900000?'A':p>=800000?'B':p>=650000?'C':'D'}
+function high(i){
+ const saved=read('nightCards'+lanes,{})[i];
+ const legacy=best[i];
+ if(saved&&saved.p>=Number(legacy||0))return saved;
+ return legacy==null?null:{p:legacy,lanes,legacy:true}
+}
+function recordButton(i){
+ const r=high(i);
+ if(!r)return '';
+ return '<button class="record" aria-label="Best play for '+tracks[i][0]+'"><span>BEST</span> '+r.p.toLocaleString('en-US')+' <b>'+accuracy(r.p)+'</b> ›</button>'
+}
+function showCard(i,r,archive=false,improved=false){
+ const [title,by]=tracks[i],num=r.p.toLocaleString('en-US');
+ const award=r.p===1000000?'ALL PERFECT':r.legacy?'EARLIER CHART':r.max===r.total?'FULL COMBO':'MAX COMBO';
+ const art=r.legacy||r.max<50?'background-image:url('+(i%2?'heist':'gravity')+'.webp)':'background-image:url(hype.webp);background-size:200% 300%;background-position:'+((Math.floor(r.max/50)-1)%2*100)+'% '+(Math.floor((Math.floor(r.max/50)-1)/2)*50)+'%';
+ const rows=r.legacy?'<p>Only the score was saved for this earlier play.</p>':
+ '<section class="breakdown">'+[['Perfect',r.perfect],['Great',r.great],['Good',r.good],['Miss',r.miss],['Extra',r.extra]].map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+'</section>';
+ dialog('Run summary','',archive?[['Close',()=>{}]]:[['Replay',start],['Track selection',home]]);
+ modal.classList.add('result');
+ modal.querySelector('h2').remove();
+ modal.querySelector('p').outerHTML='<article class="ticket"><div class="cover"><div class="portrait" style="'+art+'"></div><div class="brand">NEKO TEMPO <b>HARDCORE</b></div><span class="grade">'+grade(r.p)+'</span><small>'+(archive?'PERSONAL BEST':improved?'NEW PERSONAL BEST':'PERFORMANCE')+'</small></div>'+
+ '<section class="recap"><h2>'+title.replace(' (remixed)','')+'</h2><div class="artist">'+by+' · Remixed</div><small>'+r.lanes+' KEYS'+(r.legacy?'':'　/　'+r.speed+'×　/　'+(r.bt?'BLUETOOTH':'WIRED · SPEAKER'))+'</small>'+
+ '<div class="numbers"><div>SCORE<strong>'+num+'</strong></div><div>ACCURACY<strong>'+accuracy(r.p)+'</strong></div></div>'+
+ '<div class="award">'+award+(r.legacy?'':'　'+r.max+' / '+r.total)+'</div>'+rows+
+ '<div class="signature">hiuwo.github.io/neko-tempo/#hardcore</div></section></article>'
+}
 function finish(){
- state='results';stop();let p=points(),rank=p>=980000?'S':p>=900000?'A':p>=800000?'B':p>=650000?'C':'D';
- if(p>(best[song]||0)){best[song]=p;save('nightThumbBest'+lanes,best)}
- dialog(rank+'　'+p.toLocaleString(),tracks[song][0]+' · '+lanes+' keys · '+(bt?'Bluetooth':'Speaker / wired')+'<br><br><b>'+(!stats.miss&&!stats.extra?'FULL COMBO':'MAX COMBO　'+stats.max)+'</b><br>Perfect '+stats.perfect+'　Great '+stats.great+'<br>Good '+stats.good+'　Miss '+stats.miss+'　Extra '+stats.extra+'<br><br>'+'“'+tracks[song][4]+'”',[['Replay',start],['Track selection',home]])
+ state='results';stop();
+ const r={...stats,p:points(),lanes,total:chart.length,bt,speed:speed.value};
+ const before=high(song),improved=!before||r.p>before.p;
+ if(improved||before.legacy&&r.p===before.p){
+  const saved=read('nightCards'+lanes,{});
+  saved[song]=r;save('nightCards'+lanes,saved);
+  best[song]=r.p;save('nightThumbBest'+lanes,best)
+ }
+ showCard(song,r,false,improved)
 }
 function judge(k,t){
  stats[k]++;stats.combo=k==='miss'||k==='extra'?0:stats.combo+1;stats.max=Math.max(stats.combo,stats.max);
@@ -307,10 +347,36 @@ function arrange(data,secondsPerBeat=beat){
   if(groups.at(-1)?.s!==n.s)groups.push({s:n.s,main:n});
   else groups.at(-1).octave=n
  }
+ // Use an explicit rhythm for each bar of the Prelude. Unplayed inner
+ // voices stay in the accompaniment, while the player takes the accents.
+ const prelude=data.step===320&&data.bass[0]===48;
+ const rests=lanes===4?[
+ '13579bdf','1579bd','3579bf','1379bdef','159d','379bf','157bdf','3579def',
+ '1379bd','579bf','139df','1579bdef','379df','159bf','137bd','579bdef',
+ '159d','379b','159bf','13579bdef'
+ ]:[
+ '59d','7f','3b','5def','9','37','5b','df','15','7d','3f','9ef',
+ '5','b','39','57f','1','7','d','5bef'
+ ];
+ const fills=[];
+ groups.forEach((q,i)=>q.gap=(groups[i+1]?.s??data.step)-q.s);
+ for(let i=groups.length-1;i>=0;i--){
+  const q=groups[i],s=q.s,bar=s>>4,pos=s%16;
+
+  // Sparse passages keep their downbeats. Thin rapid figures in 4K,
+  // then vary where the breath falls when the same phrase returns.
+  const pattern=['59d','37b','15bf','79d','359f','17bd','59bf','37df'][(bar+data.bass[s>>3])%8];
+  const skip=prelude?rests[bar].includes(pos.toString(16)):lanes===6?
+   (bar%3!==0&&pos===[3,5,7,11,13,15][bar%6]&&q.gap===1&&groups[i-1]?.gap===1):(
+   pattern.includes(pos.toString(16))||pos===2&&bar%4===0||pos===14&&bar%4===1||
+   (pos===6||pos===10)&&bar%6===2&&q.gap>=2);
+  if(skip){fills.push(q.main);groups.splice(i,1)}
+  else if(lanes===4)q.octave=null
+ }
  let paths=[{cost:0,hand:[null,null]}];
  for(let i=0;i<groups.length;i++){
   const {main,s,octave}=groups[i],gap=(groups[i+1]?.s??data.step)-s;
-  const length=s%4===0&&gap>=4?Math.min(8,gap-(groups[i+1]?1:0)):0;
+  const length=s%4===0&&groups[i].gap>=4?Math.min(8,groups[i].gap-(groups[i+1]?1:0)):0;
   const pitches=groups.slice(Math.max(0,i-4),i+5).map(q=>q.main.p);
   const lo=Math.min(...pitches),hi=Math.max(...pitches);
   const target=(hi===lo ? .5 : (main.p-lo)/(hi-lo))*(lanes-1);
@@ -327,6 +393,11 @@ function arrange(data,secondsPerBeat=beat){
    const double=octave&&gap>=2&&(!o||s-o.free>=2);
    const ol=other*half+(o&&s-o.s<3?(o.l+1)%half:l%half);
    let cost=prev.cost+.65*Math.abs(target-l)+1.15*Math.abs(fingerTarget-l%half);
+   // Give repeated figures different starting positions and avoid
+   // cycling through the same four lanes in rapid arpeggios.
+   const motif=[0,2,1,0,1,2,0,1,2,1,0,2][(s>>3)%12];
+   if(s%8===0)cost+=1.45*Math.abs(l%half-Math.round(motif*(half-1)/2));
+   if(prev.prev?.prev?.prev&&prev.prev.prev.prev.l===l)cost+=lanes===6?2.25:.8;
    if(i){
     const dp=main.p-groups[i-1].main.p,dl=l-prev.l;
     const change=Math.sign(dp)*Math.sign(dl);
@@ -359,7 +430,7 @@ function arrange(data,secondsPerBeat=beat){
   if(path.ol===null)q.octave=null;else q.octave.l=path.ol;
   path=path.prev
  }
- return {...data,notes:groups.flatMap(q=>q.octave?[q.main,q.octave]:[q.main])}
+ return {...data,fills,notes:groups.flatMap(q=>q.octave?[q.main,q.octave]:[q.main])}
 }
 const held=new Map(),fingers=new Map();
 function completeHold(l,t,early=false){
@@ -585,81 +656,52 @@ function oval(x,y,w,h,c){
  g.beginPath();g.ellipse(x,y,w,h,0,0,Math.PI*2);g.fillStyle=c;g.fill()
 }
 // Pre-render sharp, rim-lit silhouettes so a full crowd costs one blit per cat.
-const portraits=new Map();
-function spectator(i){
- if(portraits.has(i))return portraits.get(i);
- const tile=document.createElement('canvas');tile.width=120;tile.height=128;
- const c=tile.getContext('2d'),rim=['#00e7ff','#ff2079','#ab7aff','#ff3750'][i%4];
- function shape(col,...p){
-  c.beginPath();for(let j=0;j<p.length;j+=2)c.lineTo(p[j],p[j+1]);
-  c.closePath();c.fillStyle=col;c.fill()
- }
- shape('#09081b',0,128,9,105,36,90,82,90,111,104,120,128);
- shape(rim,1,127,10,105,32,96,13,110);
- shape('#cb003d',14,93,39,86,100,93,89,110,20,119,36,108);
- shape('#ff3355',23,104,88,95,58,105,102,111,76,109,26,117);
- shape(rim,9,1,42,29,74,26,111,5,102,61,118,70,87,87,60,102,14,77);
- shape('#09081a',14,9,44,32,77,28,111,5,103,55,117,65,105,68,119,79,97,78,101,85,65,102,42,95,12,82,21,76,1,73,16,65);
- shape('#302840',20,20,36,40,23,57);
- shape('#593151',104,18,97,52,84,36);
- shape('#28223c',30,41,52,36,45,30,82,32,67,44,83,39,62,61);
- shape('#201c35',65,81,96,67,85,76,100,75,69,92,51,87);
- const eyes=['#ffb323','#ffdb55','#64faff'][i%3];
- for(let d of [-1,1]){
-  c.save();c.translate(61,59);c.scale(d,1);
-  shape(eyes,7,7,36,-4,26,7,14,9);
-  shape('#09081a',19,2,24,0,21,8);
-  shape(rim,12,0,40,-12,29,-5);
-  shape('#a7b5d9',17,20,53,15,34,19);
-  shape('#70748c',19,22,49,24,32,21);
-  c.restore()
- }
- shape('#bb7197',56,75,67,74,61,79);
- shape('#eee5ff',74,82,81,79,77,89);
- if(i%2){c.strokeStyle='#ffe083';c.lineWidth=3;c.beginPath();c.arc(105,35,6,0,Math.PI*2);c.stroke()}
- portraits.set(i,tile);return tile
-}
+const fans=new Image();fans.src='fans.webp';
 function crowd(b){
- const rows=Math.min(8,4+tier),cols=Math.min(5,1+Math.floor((C-half*L)/65));
- for(const side of [-1,1])for(let j=0;j<rows;j++){
-  const y=topY+(Y-topY)*(.069+j*.093);
-  const edge=C-L*half*(.535+.465*(y-topY)/(Y-topY));
-  const count=Math.min(cols,Math.max(1,Math.floor(edge/48)));
-  const size=Math.min(H*.047,edge/(count*1.16),60);
-  for(let k=0;k<count;k++){
-   const phase=(b+.035*j+.04*k)*Math.PI*2,hop=(1+Math.cos(phase))*.5;
-   const x=(k+.5)*edge/count;
-   g.save();g.translate(side<0?x:W-x,y-size*hop*(.19+.014*tier));
-   g.scale(-side,1);g.rotate(.06*Math.sin(phase)+.085);
-   g.drawImage(spectator((j+2*k+side+1)%6),-size*.5,-size*.5,size,size*1.07);
-   g.restore()
-  }
+ if(!fans.naturalWidth)return;
+ // Each occupied seat represents one sixteenth of a perfect performance.
+ const count=Math.min(16,Math.floor(points()*16/1000000));
+ for(let i=0;i<count;i++){
+  const side=i%2?1:-1,j=i>>1,id=i%5;
+  const u=.07+j*.091,y=topY+(Y-topY)*u;
+  const edge=C-L*half*(.535+.465*u);
+  const size=Math.min((Y-topY)*.085,edge*.85,68);
+  const phase=(b+.035*j+.08*id)*Math.PI*2,hop=calm?0:(1+Math.cos(phase))*.5;
+  const x=side<0?edge*.47:W-edge*.47;
+  g.save();g.translate(x,y-size*hop*(.13+.022*tier));
+  g.scale(-side,1);g.rotate(calm?0:.057*Math.sin(phase));
+  g.beginPath();g.roundRect(-size*.5,-size*.5,size,size,size*.21);g.clip();
+  g.drawImage(fans,id%3*256+2,(id>2?256:0)+2,252,248,-size*.5,-size*.5,size,size);
+  g.restore()
  }
 }
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function surge(t){
- const age=t-milestone;
- if(age<0||age>.68)return;
+ if(!tier)return;
+ const age=Math.max(0,t-milestone);
+ const burst=Math.max(0,1-age/.55),amp=calm ? .18 : .26+tier*.078+.23*burst;
  g.save();
- const f=age/.68;
- g.globalAlpha=(1-f)**2*(calm ? .28 : 1);
  for(const side of [-1,1]){
   const color=side===1?'#ff219a':'#4dfaff';
-  const path=new Path2D();
-  for(let i=0;i<=25;i++){
-   const u=i/25,y=topY+(Y-topY)*u;
-   const seed=Math.sin(i*12.9898+side*7+tier*32+(calm?0:Math.floor(age*13)))*43758.5453;
-   const rand=seed-Math.floor(seed);
-   const x=C+side*(half*L*(.535+.465*u)+2+rand*rand*Math.min(W*.089,48)*(1-u));
-   if(!i)path.moveTo(x,y);else path.lineTo(x,y);
-   if(i%5===1){
-    path.lineTo(x+side*17,y-13);path.lineTo(x+side*16,y-18);
-    path.lineTo(x+side*38,y-30);path.moveTo(x,y)
+  for(let branch=0;branch<1+Math.floor(tier/3);branch++){
+   const path=new Path2D(),parts=16+tier*3;
+   for(let i=0;i<=parts;i++){
+    const u=i/parts,y=topY+(Y-topY)*u;
+    const seed=Math.sin(i*12.9898+side*7+branch*8+tier*32+(calm?0:Math.floor(age*(5+tier))))*43758.5453;
+    const rand=seed-Math.floor(seed);
+    const x=C+side*(half*L*(.535+.465*u)+2+(branch*4+rand*rand*(5+4*tier+burst*8))*(1-u));
+    if(!i)path.moveTo(x,y);else path.lineTo(x,y);
+    if(!branch&&i%(10-tier)===1){
+     path.lineTo(x+side*9,y-9);path.lineTo(x+side*7,y-13);
+     path.lineTo(x+side*(14+3*tier),y-20);path.moveTo(x,y)
+    }
    }
+   g.globalAlpha=Math.min(1,amp)*(branch ? .46 : 1);
+   g.lineJoin='round';g.strokeStyle=branch?accents[tier]:color;g.lineWidth=1.6+tier*.52;
+   if(!branch)glow(color,4+tier);
+   g.stroke(path);g.shadowBlur=0;
+   g.lineWidth=.6+tier*.13;g.strokeStyle='#fff';g.stroke(path)
   }
-  g.lineJoin='round';g.strokeStyle=color;g.lineWidth=3+tier*.55;
-  glow(color,12);g.stroke(path);g.shadowBlur=0;
-  g.lineWidth=1.5;g.strokeStyle='#fff';g.stroke(path)
  }
  g.restore()
 }
