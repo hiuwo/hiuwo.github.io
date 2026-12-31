@@ -189,9 +189,19 @@ speed.value=read('nightScrollV5','1.5');
 if(!speed.value)speed.value='1.5';
 speed.onchange=()=>save('nightScrollV5',speed.value);
 // Only replace the menu document. A paused run or open result must survive.
+const viewport=$('meta[name=viewport]'),normalViewport=viewport.content;
 function protectNight(active){
+ document.documentElement.classList.toggle('inRun',active);
+ viewport.content=active?normalViewport+', maximum-scale=1, user-scalable=no':normalViewport;
  if(active)addEventListener('beforeunload',warnNightExit);
  else removeEventListener('beforeunload',warnNightExit)
+}
+// iOS can dispatch native pinch events separately from pointer input.
+function blockGameGesture(e){
+ if(document.documentElement.classList.contains('inRun')&&e.cancelable)e.preventDefault()
+}
+for(const name of ['gesturestart','gesturechange','gestureend','dblclick','selectstart','contextmenu']){
+ document.addEventListener(name,blockGameGesture,{passive:false})
 }
 function warnNightExit(e){e.preventDefault();e.returnValue=true}
 function refreshNightMenu(){
@@ -363,11 +373,39 @@ async function start(){
  $('main').hidden=true;window.scrollTo(0,0);cv.hidden=$('#pause').hidden=false;state='play';resize();draw()
  }catch(e){if(disposed)return;home();dialog('Audio unavailable',e.message,[['Back',()=>{}]])}
 }
-function stop(){for(const note of playing)note.stop();playing.clear();cancelAnimationFrame(frame);if(source){source.stop();source.disconnect();source=null}}
+const countdown=$('#countdown');
+let countTimer,countSession=0;
+function clearCount(){
+ countSession++;
+ clearTimeout(countTimer);
+ countdown.hidden=true
+}
+function resumeCountdown(){
+ if(state!=='pause')return;
+ state='countdown';
+ const session=++countSession;
+ countdown.hidden=false;
+ async function step(n){
+  if(session!==countSession||disposed)return;
+  if(document.hidden){pause();return}
+  if(n){
+   countdown.querySelector('strong').textContent=n;
+   if(!calm)countdown.querySelector('strong').animate?.([{transform:'scale(1.24)'},{transform:'scale(1)'}],{duration:280,easing:'ease-out'});
+   countTimer=setTimeout(()=>step(n-1),1000);
+   return
+  }
+  try{await ac.resume()}catch{if(session===countSession)pause();return}
+  if(session!==countSession||disposed)return;
+  if(document.hidden||ac.state!=='running'){pause();return}
+  countdown.hidden=true;state='play';draw()
+ }
+ step(3)
+}
+function stop(){clearCount();for(const note of playing)note.stop();playing.clear();cancelAnimationFrame(frame);if(source){source.stop();source.disconnect();source=null}}
 function home(){protectNight(false);stop();state='menu';cv.hidden=$('#pause').hidden=true;$('main').hidden=false;select(song);restoreMenu()}
 function pause(){
- if(state!=='play')return;state='pause';for(const h of held.values())h.grace=judgementTime()+.16;fingers.clear();cancelAnimationFrame(frame);ac.suspend();
- dialog('Paused',keys.toUpperCase().split('').join(' ')+'　 /　 '+lanes+' keys',[['Resume',async()=>{try{await ac.resume()}catch{return}if(!disposed){state='play';draw()}}],['Restart',()=>{stop();start()}],['Track selection',()=>{ac.resume();home()}]]);switchLink()
+ if(state!=='play'&&state!=='countdown')return;clearCount();state='pause';for(const h of held.values())h.grace=judgementTime()+.16;fingers.clear();cancelAnimationFrame(frame);ac.suspend();
+ dialog('Paused',keys.toUpperCase().split('').join(' ')+'　 /　 '+lanes+' keys',[['Resume',resumeCountdown],['Restart',()=>{stop();start()}],['Track selection',()=>{ac.resume();home()}]]);switchLink()
 }
 $('#pause').onclick=pause;document.onvisibilitychange=()=>{if(document.hidden){stopPreview();pause()}else requestAnimationFrame(restoreMenu)};
 modal.oncancel=e=>{if(state!=='menu')e.preventDefault()};
@@ -601,7 +639,7 @@ function ribbon(n,t,active){
 }
 function inputId(e){return e.pointerId!=null?'p'+e.pointerId:'k'+e.key.toLowerCase()}
 onkeydown=e=>{
- if(e.repeat||state!=='play')return;
+ if(e.repeat||(state!=='play'&&state!=='countdown'))return;
  if(e.key==='Escape'||e.code==='Space'){e.preventDefault();pause();return}
  const l=keys.indexOf(e.key.toLowerCase());if(l>=0)hit(l,e)
 };
@@ -644,7 +682,7 @@ function disposeNight(){
 }
 function canLeaveNight(){
  if(state==='menu')return !modal.open||confirm('Close this screen and switch to Neko Tempo?');
- if(state==='play')pause();
+ if(state==='play'||state==='countdown')pause();
  return confirm(state==='results'?'Leave these results and switch to Neko Tempo?':'Switch to Neko Tempo? Your current run will end.')
 }
 function switchLink(){
