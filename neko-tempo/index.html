@@ -7,8 +7,8 @@
 @keyframes sweep{0%,55%{background-position:100% 0}85%,100%{background-position:0 0}}
 @media(prefers-reduced-motion:reduce){.editions #nightBtn{animation:none}}
 #nightView{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:none;overflow:hidden;background:#080716}
-#nightView{height:100dvh;height:var(--visible,100dvh);box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) max(8px,env(safe-area-inset-bottom,0px)) env(safe-area-inset-left,0px)}
-#nightView iframe{width:100%;height:100%;border:0;display:block}
+#nightView{height:100dvh;height:min(100dvh,var(--visible,100dvh));box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) max(8px,env(safe-area-inset-bottom,0px)) env(safe-area-inset-left,0px)}
+#nightView iframe{width:100%;height:100%;max-width:100%;max-height:100%;border:0;display:block}
 html:has(#nightView[open]){overflow:hidden}
 .pad.lit,.pad.hit,.pad.wrong{transition:none}#how{position:absolute;right:12px;bottom:10px;width:44px;height:44px;padding:0;border:1px solid #ff74ae;border-radius:50%;background:#100c24e8;color:white;font:bold 23px Arial;box-shadow:0 0 12px #ff227b55}#how:hover,#how:focus-visible{background:#ae1255}#quip{max-width:calc(100% - 48px)}.row:has(#speed){margin-top:12px;flex-wrap:wrap}.row label:has(#speed){display:flex;flex-direction:column;gap:4px;font-size:10px;letter-spacing:1px}
 </style></head>
@@ -42,7 +42,7 @@ html:has(#nightView[open]){overflow:hidden}
 <section class="results" id="results" hidden>
 <div class="resultArt"><canvas id="resultCanvas"></canvas></div><div class="resultBody"><p class="eyebrow">PERFORMANCE COMPLETE</p><div id="rank" class="rank">A</div><h2 id="resultTitle">Great performance!</h2><p id="newBest" class="newBest" hidden>NEW PERSONAL BEST!</p><div class="numbers"><div><span>Score</span><b id="finalScore"></b></div><div><span>Accuracy</span><b id="accuracy"></b></div><div><span>Best combo</span><b id="bestCombo"></b></div></div><div id="breakdown" class="breakdown"></div><div class="actionRow"><button class="primary" id="retryBtn">Play again</button><button class="secondary" id="resultsHome">Menu</button></div></div>
 </section>
-<footer>Original game by hiuwo <span>·</span> <button id="creditsBtn" class="plain">Music & credits</button> <span>·</span> v0.11.0</footer>
+<footer>Original game by hiuwo <span>·</span> <button id="creditsBtn" class="plain">Music & credits</button> <span>·</span> v0.11.1</footer>
 </main>
 <div class="modalBack" id="modalBack" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button id="closeModal" class="close" aria-label="Close">×</button><h2 id="modalTitle"></h2><div id="modalBody"></div></div></div>
 <dialog id="nightView" aria-label="Neko Tempo Hardcore"></dialog>
@@ -58,15 +58,30 @@ function fitNight(){
 }
 window.visualViewport?.addEventListener('resize',fitNight);
 window.addEventListener('resize',fitNight);
-window.addEventListener('pageshow',fitNight);
+// Safari can restore the old viewport before its toolbars settle.
+let settleTimer;
+function settleNight(){
+ if(!nightView.open)return;
+ fitNight();
+ requestAnimationFrame(fitNight);
+ clearTimeout(settleTimer);
+ settleTimer=setTimeout(fitNight,350)
+}
+window.addEventListener('orientationchange',settleNight);
+window.addEventListener('pageshow',e=>{
+ syncTab();
+ settleNight();
+ if(e.persisted)nightView.querySelector('iframe')?.contentWindow?.refreshNightMenu?.()
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)settleNight()});
 function openNight(){
  if(nightView.open)return;
  const frame=document.createElement('iframe');
  frame.title='Neko Tempo Hardcore';
- frame.src='hardcore.html?v=0.11.0';
+ frame.src='hardcore.html?v=0.11.1';
  nightView.replaceChildren(frame);
- nightView.showModal();fitNight();
- frame.focus();
+ nightView.showModal();settleNight();
+ frame.focus({preventScroll:true});
 };
 $('nightBtn').onclick=()=>{location.hash='hardcore';openNight()};
 function leaveNight(){

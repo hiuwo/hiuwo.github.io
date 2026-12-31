@@ -149,7 +149,7 @@ function select(i){
  });
  $('#list').scrollTop=pos;document.querySelectorAll('.track').forEach((el,j)=>el.onclick=()=>{select(order[j]);audition(order[j])});
  document.querySelectorAll('.star').forEach((el,j)=>starButton(el,order[j]));
- $('#start').textContent='PLAY　/　'+name+'　▶';
+ $('#start').textContent='PLAY　/　'+name.replace(' (remixed)','')+'　▶';
 }
 function output(b){
  $('#audioHint').textContent=b?'Shadow notes · Melody plays even if you miss.':'Live notes · Your taps play the melody.';
@@ -187,6 +187,22 @@ const speed=$('#speed');
 speed.value=read('nightScrollV5','1.5');
 if(!speed.value)speed.value='1.5';
 speed.onchange=()=>save('nightScrollV5',speed.value);
+// Only replace the menu document. A paused run or open result must survive.
+function refreshNightMenu(){
+ if(state==='menu'&&!modal.open)location.reload()
+}
+$('#nightBtn').onclick=refreshNightMenu;
+function restoreMenu(){
+ if(state!=='menu'||modal.open)return;
+ const main=$('main'),list=$('#list'),row=$('.track[aria-pressed=true]')?.parentElement;
+ main.scrollTop=0;
+ if(row){
+  const delta=row.getBoundingClientRect().top-list.getBoundingClientRect().top;
+  if(delta<0||delta+row.offsetHeight>list.clientHeight)list.scrollTop+=delta-4
+ }
+}
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+addEventListener('pageshow',()=>requestAnimationFrame(restoreMenu));
 if(parent!==window){
  const back=$('header a');
 
@@ -326,12 +342,12 @@ async function start(){
  }catch(e){home();dialog('Audio unavailable',e.message,[['Back',()=>{}]])}
 }
 function stop(){for(const note of playing)note.stop();playing.clear();cancelAnimationFrame(frame);if(source){source.stop();source.disconnect();source=null}}
-function home(){stop();state='menu';cv.hidden=$('#pause').hidden=true;$('main').hidden=false;select(song)}
+function home(){stop();state='menu';cv.hidden=$('#pause').hidden=true;$('main').hidden=false;select(song);restoreMenu()}
 function pause(){
  if(state!=='play')return;state='pause';for(const h of held.values())h.grace=judgementTime()+.16;fingers.clear();cancelAnimationFrame(frame);ac.suspend();
  dialog('Paused',keys.toUpperCase().split('').join(' ')+'　 /　 '+lanes+' keys',[['Resume',async()=>{await ac.resume();state='play';draw()}],['Restart',()=>{stop();start()}],['Track selection',()=>{ac.resume();home()}]])
 }
-$('#pause').onclick=pause;document.onvisibilitychange=()=>{if(document.hidden){stopPreview();pause()}};
+$('#pause').onclick=pause;document.onvisibilitychange=()=>{if(document.hidden){stopPreview();pause()}else requestAnimationFrame(restoreMenu)};
 modal.oncancel=e=>{if(state!=='menu')e.preventDefault()};
 function points(){return Math.max(0,Math.round(1e6*(stats.perfect+.75*stats.great+.4*stats.good-.25*stats.extra)/chart.length))}
 function accuracy(p){return (p/10000).toFixed(2)+'%'}
