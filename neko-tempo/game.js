@@ -38,7 +38,7 @@ let screen='menu',run=null,paused=false,ctx=null,bus=null,modalKind=null,cal=nul
 // Per-visit confirmation is deliberately not persisted in localStorage.
 let audioModeConfirmed=false;
 const catReact=NOTES.map(()=>({until:0,type:'',start:0}));
-let audioEpoch=0,playerBuffers=[];
+let audioEpoch=0,playerBuffers=[],classicSession=0,calTimer;
 function audioInit(){
  if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('Audio is unavailable in this browser.');try{ctx=new AC({latencyHint:0.005})}catch{ctx=new AC({latencyHint:'interactive'})}bus=ctx.createGain();bus.gain.value=prefs.muted?0:prefs.volume;bus.connect(ctx.destination);preparePlayerBuffers()}
  return ctx.resume();
@@ -190,7 +190,7 @@ function confirmAudioOutput(practice){
 async function startGame(practice=false){
  if(!audioModeConfirmed){confirmAudioOutput(practice);return}
  if(run)stopRun();
- try{await audioInit(); nextBus()}catch(e){showModal('error','Sound unavailable','<p>'+String(e.message||e)+'</p><p>Try allowing audio, then start again.</p>');return;}
+ const session=classicSession;try{await audioInit();if(session!==classicSession)return;nextBus()}catch(e){if(session!==classicSession)return;showModal('error','Sound unavailable','<p>'+String(e.message||e)+'</p><p>Try allowing audio, then start again.</p>');return;}
  const m=practice?MODES[0]:MODES.find(x=>x.id===selected);run=createRun(m,practice);prepareBacking(run);paused=false;show('game');hideModal();$('gameTitle').textContent='Ode to Joy';$('modeLabel').textContent=(practice?'Practice · Guided':m.name+' · '+m.bpm+' BPM')+(run.bluetooth?' · Bluetooth':'');$('instruction').textContent=run.bluetooth?'Bluetooth mode: soft echo plays automatically; taps give visual feedback.':'Use A S D F G or tap the bells.';$('score').textContent='0';$('combo').textContent='0';$('roundLabel').textContent='GET READY';$('feedback').className='feedback';$('progressFill').style.width='0%';$('meter').innerHTML=Array.from({length:10},()=>'<i class="on"></i>').join('');renderPhraseTimeline(run,phraseTimeline(run,-.24));clearPads();document.activeElement?.blur();window.scrollTo(0,0)
 }
 function clearPads(){document.querySelectorAll('.pad').forEach(p=>p.classList.remove('lit','guide','hit','wrong','locked'))}
@@ -252,16 +252,16 @@ function finish(){
  lastPractice=r.practice;run=null;clearPads();show('results');window.scrollTo(0,0);
 }
 let lastPractice=false;
-async function pause(){if(!run||paused)return;paused=true;await ctx.suspend();if(!paused||!run)return;showModal('pause','Take a breath','<p>Your performance is paused. Resume whenever you are ready.</p><button class="primary" id="resume">Resume performance</button><button class="secondary" id="restart">Restart phrase set</button><button class="secondary" id="quit">Return to menu</button><button class="secondary" id="pauseNight">Switch to Hardcore</button>');$('resume').onclick=resume;$('restart').onclick=()=>startGame(run?.practice);$('quit').onclick=home;$('pauseNight').onclick=openNight;}
-async function resume(){if(!run)return;hideModal();await ctx.resume();paused=false}
+async function pause(){if(!run||paused)return;const current=run;paused=true;try{await ctx.suspend()}catch{return}if(!paused||run!==current)return;showModal('pause','Take a breath','<p>Your performance is paused. Resume whenever you are ready.</p><button class="primary" id="resume">Resume performance</button><button class="secondary" id="restart">Restart phrase set</button><button class="secondary" id="quit">Return to menu</button><button class="secondary" id="pauseNight">Switch to Hardcore</button>');$('resume').onclick=resume;$('restart').onclick=()=>startGame(run?.practice);$('quit').onclick=home;$('pauseNight').onclick=openNight;}
+async function resume(){if(!run)return;const current=run;hideModal();try{await ctx.resume()}catch{return}if(current===run)paused=false}
 function showModal(kind,title,body){modalKind=kind;$('modalTitle').textContent=title;$('modalBody').innerHTML=body;$('modalBack').hidden=false;$('closeModal').focus()}
-function hideModal(){if((cal||modalKind==='bellTest')&&ctx){nextBus()}modalKind=null;$('modalBack').hidden=true;cal=null}
+function hideModal(){clearTimeout(calTimer);if((cal||modalKind==='bellTest')&&ctx){nextBus()}modalKind=null;$('modalBack').hidden=true;cal=null}
 function closeModal(){if(modalKind==='pause'){resume();return}hideModal()}
 function howTo(){showModal('help','How to play','<ol><li><strong>Listen:</strong> the five cats play the phrase. Each bell has a different pitch.</li><li><strong>Echo:</strong> when YOUR TURN appears, use the same notes at the same moment in the beat. Use A S D F G (or 1–5), or tap the bells.</li><li>The two phase bars show how many bars to listen to and how many to play. Each block is one beat; four beats make one bar. Rehearsal shows glowing hints. Recital and Night Encore do not. Wrong notes and stray taps break your combo.</li></ol><p><b>Tip:</b> practise short phrases first, then aim for S rank. Use speakers or wired headphones for the best timing. If you use Bluetooth, switch on Bluetooth mode: the softer echo plays automatically and taps are judged visually.</p><button class="primary" id="helpPractice">Try guided practice</button>');$('helpPractice').onclick=()=>startGame(true)}
 function settings(){if(run&&!paused){pause();return}showModal('settings','Audio & timing','<label class="btSetting"><input type="checkbox" id="btSetting" '+(prefs.bluetoothMode?'checked':'')+'> Bluetooth mode</label><p class="details">In Bluetooth mode, the response melody always plays with a softer sound. Your taps affect only visual judgements and scores, not audio. Personal bests are kept separately.</p><label>Audio volume <span id="volTxt">'+Math.round(prefs.volume*100)+'%</span></label><input type="range" id="volume" min="0" max="100" value="'+Math.round(prefs.volume*100)+'"><label>Audio sync offset <span id="offsetTxt">'+prefs.offset+' ms</span></label><input type="range" id="offset" min="-400" max="400" step="5" value="'+prefs.offset+'"><p class="details">Bluetooth can introduce substantial sound delay. Speakers or wired headphones are recommended. Device timing is automatic. If you hear notes before the cats move, lower the offset. Raise it if you hear them late. Recalibrate if you change audio devices.</p><button class="primary" id="calibrate">Tap calibration</button><button class="secondary" id="testBells">Test my input sound</button><button class="secondary" id="resetOffset">Reset sync offset</button><button class="secondary" id="resetScores">Reset personal bests</button>');$('btSetting').onchange=e=>{setBluetoothMode(e.target.checked);settings()};$('volume').oninput=e=>{prefs.volume=+e.target.value/100;$('volTxt').textContent=e.target.value+'%';setVolume()};$('offset').oninput=e=>{prefs.offset=+e.target.value;$('offsetTxt').textContent=prefs.offset+' ms';saveTrim()};$('calibrate').onclick=startCalibration;$('testBells').onclick=showBellTest;$('resetOffset').onclick=()=>{prefs.offset=0;saveTrim();$('offset').value='0';$('offsetTxt').textContent='0 ms'};$('resetScores').onclick=()=>{if(confirm('Reset all personal bests?')){best={};store.set('best',best);renderModes();settings()}}}
 async function showBellTest(){
  if(prefs.muted||prefs.volume===0){showModal('calError','Audio is muted','<p>Unmute the sound and set a comfortable volume first.</p><button class="secondary" id="backSettings">Settings</button>');$('backSettings').onclick=settings;return}
- try{await audioInit();nextBus()}catch{return}
+ const session=classicSession;try{await audioInit();if(session!==classicSession)return;nextBus()}catch{return}
  showModal('bellTest','Test your input sound','<p>There is no backing music here. This diagnostic deliberately plays direct tap sounds even if Bluetooth mode is enabled. Each key or touch should produce a bell immediately. Try with your speakers first, then with headphones.</p><div id="testPads" class="pads testPads"></div><p class="details">If the bell still feels delayed, the output device may be responsible. Calibration adjusts timing judgement and visual cues, not how quickly your headphones play the sound.</p><button class="secondary" id="backSettings">Back to settings</button>');
  const container=$('testPads');
  NOTES.forEach((note,i)=>{const b=document.createElement('button');b.className='pad';b.style.setProperty('--light',note.light);b.style.setProperty('--dark',note.dark);b.setAttribute('aria-label','Test '+note.name+' bell');b.innerHTML='<span class="note">'+note.name+'</span><span class="key">'+note.key+'</span>';b.onpointerdown=e=>{if(e.button!==0&&e.pointerType==='mouse')return;e.preventDefault();testBell(i)};b.onclick=e=>{if(e.detail===0)testBell(i)};container.append(b)});
@@ -271,7 +271,7 @@ function testBell(i){
  if(modalKind!=='bellTest')return;playPlayerNote(i);
  const b=$('testPads').children[i];b.classList.add('lit','hit');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('lit','hit'),140);
 }
-async function startCalibration(){if(prefs.muted||prefs.volume===0){showModal('calError','Audio is muted','<p>Unmute the audio and set a comfortable volume before calibrating.</p><button class="secondary" id="backSettings">Settings</button>');$('backSettings').onclick=settings;return}try{await audioInit();nextBus()}catch{return}clock=playbackClock(ctx,prefs.bluetoothMode);showModal('cal','Tap calibration','<p>Listen to the first two clicks. Tap with each of the next six, using the button or SPACE.</p><button class="primary" id="calTap">TAP ON THE CLICK</button><p id="calStatus">Waiting for count-in…</p>');const start=ctx.currentTime+.8;cal={start,spb:.9,used:new Set(),errors:[]};for(let i=0;i<8;i++)tick(start+i*.9,i<2,false);$('calTap').onpointerdown=e=>{e.preventDefault();calibrateTap(e.timeStamp)};$('calTap').onclick=e=>{if(e.detail===0)calibrateTap(e.timeStamp)};const activeCal=cal;setTimeout(()=>{if(cal!==activeCal)return;finishCalibration()},(start-ctx.currentTime+8*.9)*1000+250)}
+async function startCalibration(){if(prefs.muted||prefs.volume===0){showModal('calError','Audio is muted','<p>Unmute the audio and set a comfortable volume before calibrating.</p><button class="secondary" id="backSettings">Settings</button>');$('backSettings').onclick=settings;return}const session=classicSession;try{await audioInit();if(session!==classicSession)return;nextBus()}catch{return}clock=playbackClock(ctx,prefs.bluetoothMode);showModal('cal','Tap calibration','<p>Listen to the first two clicks. Tap with each of the next six, using the button or SPACE.</p><button class="primary" id="calTap">TAP ON THE CLICK</button><p id="calStatus">Waiting for count-in…</p>');const start=ctx.currentTime+.8;cal={start,spb:.9,used:new Set(),errors:[]};for(let i=0;i<8;i++)tick(start+i*.9,i<2,false);$('calTap').onpointerdown=e=>{e.preventDefault();calibrateTap(e.timeStamp)};$('calTap').onclick=e=>{if(e.detail===0)calibrateTap(e.timeStamp)};const activeCal=cal;calTimer=setTimeout(()=>{if(cal!==activeCal)return;finishCalibration()},(start-ctx.currentTime+8*.9)*1000+250)}
 function calibrateTap(stamp){if(!cal)return;const delta=inputClock(stamp)-cal.start,i=Math.round(delta/cal.spb);if(i<2||i>=8||cal.used.has(i)||Math.abs(delta-i*cal.spb)>.4)return;cal.used.add(i);cal.errors.push((delta-i*cal.spb)*1000);$('calStatus').textContent=cal.errors.length+' / 6 taps';if(cal.errors.length===6)finishCalibration()}
 function finishCalibration(){if(!cal)return;const errors=cal.errors.sort((a,b)=>a-b);cal=null;$('calTap').onpointerdown=null;if(errors.length<3){$('calStatus').textContent='Not enough taps. Try again.';$('calTap').textContent='Retry';$('calTap').onclick=startCalibration;return}const median=(errors[Math.floor((errors.length-1)/2)]+errors[Math.ceil((errors.length-1)/2)])/2;prefs.offset=clamp(Math.round(median/5)*5,-400,400);saveTrim();$('calStatus').textContent='Saved offset: '+prefs.offset+' ms';$('calTap').textContent='Back to settings';$('calTap').onclick=settings}
 $('homeBtn').onclick=()=>{if(run){pause();}else home()};$('startBtn').onclick=()=>startGame(false);$('practiceBtn').onclick=()=>startGame(true);$('retryBtn').onclick=()=>startGame(lastPractice);$('resultsHome').onclick=home;$('pauseBtn').onclick=pause;$('howBtn').onclick=howTo;$('closeModal').onclick=closeModal;$('settingsBtn').onclick=settings;$('audioHelp').onclick=settings;$('bluetoothMode').onchange=e=>setBluetoothMode(e.target.checked);$('soundBtn').onclick=()=>{prefs.muted=!prefs.muted;setVolume()};$('creditsBtn').onclick=()=>{if(run){pause();return}showModal('credits','Music & credits','<p><strong>Neko Tempo</strong> · Original game and illustrations by hiuwo.</p><p>“Ode to Joy” theme from Beethoven’s Symphony No. 9, Op. 125 (1824); public-domain first edition, Schott, Mainz (1826), plate 2322. <a href="https://imslp.org/wiki/Symphony_No.9,_Op.125_(Beethoven,_Ludwig_van)" target="_blank" rel="noopener">Score reference</a>.</p><p>Rhythmic variations, accompaniment, and bell sounds are synthesised in the browser. No commercial recordings or samples are used.</p><p>Original artwork, characters, and gameplay. Inspired by listening-and-response rhythm games.</p>')};
@@ -383,6 +383,31 @@ function drawScene(canvas,t,kind){
  // A few foreground blossoms at the stage edges.
  blossom(c,40,432,11);blossom(c,861,433,11);
 }
-function loop(ms){if($('nightView')?.open){requestAnimationFrame(loop);return}const t=ms/1000-perfStart;if(screen==='game'){playFrame(ms);if(run&&!paused)drawScene($('stage'),Math.max(0,run.lastTime),'game')}else if(screen==='menu')drawScene($('heroCanvas'),t,'menu');else drawScene($('resultCanvas'),t,'results');requestAnimationFrame(loop)}
-requestAnimationFrame(loop);
+// Classic shares the parent document with Hardcore. Only the visible
+// game should own an animation loop or an audio context.
+let classicFrame=null;
+function parkClassic(){
+ classicSession++;
+ cancelAnimationFrame(classicFrame);classicFrame=null;
+ for(const el of document.querySelectorAll('#pads button,#testPads button'))clearTimeout(el._t);
+ run?.source?.stop();
+ run=null;paused=false;
+ bus?.disconnect();
+ if(ctx&&ctx.state!=='closed')ctx.close().catch(()=>{});
+ ctx=bus=clock=null;playerBuffers=[];
+ hideModal();clearPads();show('menu');
+ $('modalBody').replaceChildren();
+ $('app').hidden=true;
+ for(const canvas of [$('heroCanvas'),$('stage'),$('resultCanvas'),backdrop]){
+  if(canvas)canvas.width=canvas.height=0
+ }
+ backdrop=null
+}
+function wakeClassic(){
+ $('app').hidden=false;
+ renderModes();window.scrollTo(0,0);
+ if(classicFrame===null)classicFrame=requestAnimationFrame(loop)
+}
+function loop(ms){const t=ms/1000-perfStart;if(screen==='game'){playFrame(ms);if(run&&!paused)drawScene($('stage'),Math.max(0,run.lastTime),'game')}else if(screen==='menu')drawScene($('heroCanvas'),t,'menu');else drawScene($('resultCanvas'),t,'results');classicFrame=requestAnimationFrame(loop)}
+classicFrame=requestAnimationFrame(loop);
 

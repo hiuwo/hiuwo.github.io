@@ -43,11 +43,11 @@ html,body{overscroll-behavior-x:none}
 <section class="results" id="results" hidden>
 <div class="resultArt"><canvas id="resultCanvas"></canvas></div><div class="resultBody"><p class="eyebrow">PERFORMANCE COMPLETE</p><div id="rank" class="rank">A</div><h2 id="resultTitle">Great performance!</h2><p id="newBest" class="newBest" hidden>NEW PERSONAL BEST!</p><div class="numbers"><div><span>Score</span><b id="finalScore"></b></div><div><span>Accuracy</span><b id="accuracy"></b></div><div><span>Best combo</span><b id="bestCombo"></b></div></div><div id="breakdown" class="breakdown"></div><div class="actionRow"><button class="primary" id="retryBtn">Play again</button><button class="secondary" id="resultsHome">Menu</button></div><button class="plain" id="resultNight">Switch to Hardcore</button></div>
 </section>
-<footer>Original game by hiuwo <span>·</span> <button id="creditsBtn" class="plain">Music & credits</button> <span>·</span> v0.12.0</footer>
+<footer>Original game by hiuwo <span>·</span> <button id="creditsBtn" class="plain">Music & credits</button> <span>·</span> v0.12.1</footer>
 </main>
 <div class="modalBack" id="modalBack" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button id="closeModal" class="close" aria-label="Close">×</button><h2 id="modalTitle"></h2><div id="modalBody"></div></div></div>
 <dialog id="nightView" aria-label="Neko Tempo Hardcore"></dialog>
-<script src="clock.js?v=0.6.0"></script><script src="game.js?v=0.12.0"></script>
+<script src="clock.js?v=0.6.0"></script><script src="game.js?v=0.12.1"></script>
 <script>
 const nightView=$('nightView');
 function warnRunExit(e){e.preventDefault();e.returnValue=true}
@@ -88,12 +88,12 @@ function openNight(){
    if(location.hash==='#hardcore')history.replaceState(null,'',location.pathname+location.search);
    return
   }
-  home()
  }
+ parkClassic();
  if(location.hash!=='#hardcore')location.hash='hardcore';
  const frame=document.createElement('iframe');
  frame.title='Neko Tempo Hardcore';
- frame.src='hardcore.html?v=0.12.0';
+ frame.src='hardcore.html?v=0.12.1';
  nightView.replaceChildren(frame);
  nightView.showModal();settleNight();
  frame.focus({preventScroll:true});
@@ -108,8 +108,11 @@ function leaveNight(){
  }
  if(location.hash==='#hardcore')history.replaceState(null,'',location.pathname+location.search);
  if(!nightView.open)return;
+ clearTimeout(settleTimer);
+ child?.disposeNight?.();
  protectRun(false);nightView.close();
  nightView.replaceChildren();
+ wakeClassic();
  $('nightBtn').focus({preventScroll:true});
 }
 nightView.oncancel=e=>{e.preventDefault();leaveNight()};

@@ -76,7 +76,7 @@ function layout(n){
 }
 let song=0,bt=!!prefs.bluetoothMode,confirmed=window.parent!==window&&parent.nightConfirmed?.(),ac,bus,source,state='menu',chart,beat,end,origin,delay,travel,frame;
 const favourites=new Set(read('nightStars',[]));
-let preview=null,requestNumber=0;
+let preview=null,requestNumber=0,disposed=false;
 const clips=new Map();
 function readyAudio(){
  if(!ac){ac=new AudioContext({latencyHint:'interactive'});bus=ac.createGain();bus.connect(ac.destination)}
@@ -322,7 +322,7 @@ function time(stamp){return audioClock.now(stamp)-origin-delay}
 async function start(){
  if(state==='loading')return;state='loading';protectNight(true);
  try{
- stopPreview();await readyAudio();
+ stopPreview();await readyAudio();if(disposed)return;
  held.clear();fingers.clear();beat=60/tracks[song][3];let data=chartFor(song);end=data.step*beat/4;
  chart=data.notes.map(n=>({...n,t:n.s*beat/4}));idx=0;
  // Midpoints partition each lane, including notes already hit or missed.
@@ -342,13 +342,13 @@ async function start(){
  source=ac.createBufferSource();source.buffer=render(data);source.connect(bus);
  audioClock=playbackClock(ac,bt);origin=ac.currentTime+2.08;source.start(origin-2);
  $('main').hidden=true;window.scrollTo(0,0);cv.hidden=$('#pause').hidden=false;state='play';resize();draw()
- }catch(e){home();dialog('Audio unavailable',e.message,[['Back',()=>{}]])}
+ }catch(e){if(disposed)return;home();dialog('Audio unavailable',e.message,[['Back',()=>{}]])}
 }
 function stop(){for(const note of playing)note.stop();playing.clear();cancelAnimationFrame(frame);if(source){source.stop();source.disconnect();source=null}}
 function home(){protectNight(false);stop();state='menu';cv.hidden=$('#pause').hidden=true;$('main').hidden=false;select(song);restoreMenu()}
 function pause(){
  if(state!=='play')return;state='pause';for(const h of held.values())h.grace=judgementTime()+.16;fingers.clear();cancelAnimationFrame(frame);ac.suspend();
- dialog('Paused',keys.toUpperCase().split('').join(' ')+'　 /　 '+lanes+' keys',[['Resume',async()=>{await ac.resume();state='play';draw()}],['Restart',()=>{stop();start()}],['Track selection',()=>{ac.resume();home()}]]);switchLink()
+ dialog('Paused',keys.toUpperCase().split('').join(' ')+'　 /　 '+lanes+' keys',[['Resume',async()=>{try{await ac.resume()}catch{return}if(!disposed){state='play';draw()}}],['Restart',()=>{stop();start()}],['Track selection',()=>{ac.resume();home()}]]);switchLink()
 }
 $('#pause').onclick=pause;document.onvisibilitychange=()=>{if(document.hidden){stopPreview();pause()}else requestAnimationFrame(restoreMenu)};
 modal.oncancel=e=>{if(state!=='menu')e.preventDefault()};
@@ -605,8 +605,20 @@ cv.onpointermove=e=>{
 cv.addEventListener('touchstart',e=>{
  if(state==='play'&&e.cancelable&&Array.from(e.changedTouches).some(p=>p.clientX<30||p.clientX>W-30))e.preventDefault()
 },{passive:false});
+function disposeNight(){
+ disposed=true;requestNumber++;
+ if(preview){preview.src.onended=null;preview.src.stop();preview.gain.disconnect();preview=null}
+ stop();state='menu';
+ held.clear();fingers.clear();samples.clear();clips.clear();chartCache.clear();
+ chart=bursts=audioClock=null;
+ bus?.disconnect();
+ if(ac&&ac.state!=='closed')ac.close().catch(()=>{});
+ ac=bus=null;
+ cv.hidden=true;
+ for(const canvas of [cv,scene,light])canvas.width=canvas.height=0
+}
 function canLeaveNight(){
- if(state==='menu')return true;
+ if(state==='menu')return !modal.open||confirm('Close this screen and switch to Neko Tempo?');
  if(state==='play')pause();
  return confirm(state==='results'?'Leave these results and switch to Neko Tempo?':'Switch to Neko Tempo? Your current run will end.')
 }
