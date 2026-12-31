@@ -645,20 +645,20 @@ onkeydown=e=>{
 };
 onkeyup=e=>release(inputId(e),e.timeStamp);
 function laneAt(e){
- const x=e.clientX-cv.getBoundingClientRect().left-C;
- // Keep the six-key gutters outside the playfield, including during slides.
- if(lanes===6&&(x< -half*L||x>=half*L))return -1;
+ const rect=cv.getBoundingClientRect(),y=e.clientY-rect.top;
+ if(y<topY||y>=keyBottom)return -1;
+ const x=e.clientX-rect.left-C;
  return Math.max(0,Math.min(lanes-1,Math.floor(x/L+half)))
 }
 cv.onpointerdown=e=>{
- if(state!=='play'||e.clientY<cv.getBoundingClientRect().top+topY||e.button!==0)return;
+ if(state!=='play'||e.button!==0)return;
  const l=laneAt(e);if(l<0)return;
  e.preventDefault();if(cv.isConnected&&cv.hasPointerCapture&&e.isTrusted)cv.setPointerCapture(e.pointerId);
  fingers.set(e.pointerId,hit(l,e))
 };
 cv.onpointermove=e=>{
  const from=fingers.get(e.pointerId);
- if(!from||from.duration||state!=='play'||e.clientY<cv.getBoundingClientRect().top+topY)return;
+ if(!from||from.duration||state!=='play')return;
  const l=laneAt(e);
  if(l<0||Math.abs(l-from.l)!==1||Math.abs((e.clientX-cv.getBoundingClientRect().left-C)/L+half-l-.5)>.42)return;
  const n=hit(l,e,from);
@@ -695,12 +695,16 @@ function switchLink(){
 cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{
  if(fingers.delete(e.pointerId))release(inputId(e),e.timeStamp)
 };
-let W,H,L,Y,C,topY;
+let W,H,L,Y,C,topY,keyBottom;
 function resize(){
  W=cv.clientWidth||innerWidth;H=cv.clientHeight||innerHeight;
- const inset=lanes===6?Math.min(32,Math.max(24,Math.round(W*.07))):W*.011;
- L=Math.min(W-2*inset,H*.858)/lanes;
- Y=H-Math.min(H*.27,Math.max(98,H*.185));C=W/2;topY=Math.min(H*.39,Math.max(139,H*.285));
+ L=Math.min(W*.978,H*.858)/lanes;
+ // Keep the toolbar buffer outside both the painted pads and slide detection.
+ const touch=matchMedia('(any-pointer: coarse)').matches||navigator.maxTouchPoints>0;
+ const gap=touch?Math.min(64,Math.max(40,Math.round(H*.08)),H*.12):0;
+ keyBottom=H-gap;
+ const strip=Math.min(H*.27,Math.max(98,H*.185));
+ Y=Math.min(H-strip,keyBottom-Math.min(68,H*.18));C=W/2;topY=Math.min(H*.39,Math.max(139,H*.285));
  let r=Math.min(devicePixelRatio,W<700?1.25:2,1600/Math.max(W,H));cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0)
 }
 addEventListener('resize',resize);
@@ -759,11 +763,11 @@ function draw(ms=performance.now()){
  }
  for(let i=Math.ceil(b);i<b+travel/beat;i++)plane(-half,lanes,(i-b)*beat/travel,.004,i%4?'#ffffff30':'#ffffff70');
  for(let x of [-half,half]){let c=x<0?palette[0]:palette[2];glow(c,10+10*pulse);plane(x-.017,.034,0,1,c);g.shadowBlur=0}
- g.fillStyle='#0a081c';g.fillRect(C-half*L,Y,lanes*L,H-Y);
+ g.fillStyle='#0a081c';g.fillRect(C-half*L,Y,lanes*L,keyBottom-Y);
  for(let l=0;l<lanes;l++){
  let x=C+(l-half)*L,c=colors[l],f=held.has(l)||t-flashes[l]<.12;
- g.fillStyle=c+(f?'bb':'30');g.fillRect(x+2,Y+4,L-4,H-Y-8);
- txt(keys[l].toUpperCase(),x+L/2,Y+H*.095,Math.min(28,L*.38),f?'white':c)
+ g.fillStyle=c+(f?'bb':'30');g.fillRect(x+2,Y+4,L-4,keyBottom-Y-8);
+ txt(keys[l].toUpperCase(),x+L/2,(Y+keyBottom)/2,Math.min(28,L*.38),f?'white':c)
  }
  glow('#57faff',15);g.fillStyle='white';g.fillRect(C-half*L,Y-2,lanes*L,4);g.shadowBlur=0;
  comboMark(t,pulse);surge(t);
@@ -783,6 +787,7 @@ function draw(ms=performance.now()){
  g.globalAlpha=1
  }
  if(W>=700)bloom();
+ if(keyBottom<H){g.fillStyle='#080716';g.fillRect(0,keyBottom,W,H-keyBottom)}
  hud(t,pulse);
  frame=requestAnimationFrame(draw)
 }
