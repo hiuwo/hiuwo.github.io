@@ -366,7 +366,7 @@ async function start(){
   lastLane[n.l]=n
  }
  allowance=+lateMs.value/1000;delay=+$('#sync').value/1000;travel=1.4/+$('#speed').value;
- stats={perfect:0,great:0,good:0,miss:0,combo:0,max:0,extra:0};flashes=Array(lanes).fill(-9);at=-9;milestone=-9;tier=0;bursts=[];
+ stats={inputs:0,perfect:0,great:0,good:0,miss:0,combo:0,max:0,extra:0};flashes=Array(lanes).fill(-9);at=-9;milestone=-9;tier=0;bursts=[];
  source=ac.createBufferSource();source.buffer=render(data);source.connect(bus);
  audioClock=playbackClock(ac,bt);origin=ac.currentTime+2.08;source.start(origin-2);
  $('main').hidden=true;window.scrollTo(0,0);cv.hidden=$('#pause').hidden=false;state='play';resize();draw()
@@ -443,11 +443,13 @@ function showCard(i,r,archive=false,improved=false,achievement=false){
  '<section class="recap"><h2>'+title.replace(' (remixed)','')+'</h2><div class="artist">'+by+' · Remixed</div><small>'+r.lanes+' KEYS'+(r.legacy?'':'　/　'+r.speed+'×　/　'+(r.bt?'BLUETOOTH':'WIRED · SPEAKER'))+'</small>'+
  '<div class="numbers"><div>SCORE<strong>'+num+'</strong></div><div>ACCURACY<strong>'+accuracy(r.p)+'</strong></div></div>'+
  '<div class="award">'+award+(r.legacy?'':'　'+r.max+' / '+r.total)+'</div>'+rows+
- '<div class="signature">hiuwo.github.io/neko-tempo/hardcore/</div></section></article>'
+ '<div class="runInfo"></div><div class="signature">hiuwo.github.io/neko-tempo/hardcore/</div></section></article>'
+ const method=({0:'No hits',1:'Keyboard',2:'Touch',4:'Mouse'})[r.inputs]||'Mixed';
+ modal.querySelector('.runInfo').textContent=r.version&&r.inputs!=null?method+' · '+r.version:'Input and version unavailable' 
 }
 function finish(){
  state='results';protectNight(false);stop();
- const r={...stats,theme,p:points(),lanes,total:chart.length,bt,speed:speed.value};
+ const r={...stats,version:$('#version').textContent,theme,p:points(),lanes,total:chart.length,bt,speed:speed.value};
  const before=high(song),improved=!before||r.p>before.p;
  const previous=comboCard(song);
  if(full(r)&&(!previous||r.p>=previous.p)){
@@ -457,7 +459,7 @@ function finish(){
   const earned=read('nightFull'+lanes,{});
   earned[song]=before;save('nightFull'+lanes,earned)
  }
- if(improved||(before.legacy||full(r)&&!full(before))&&r.p===before.p){
+ if(improved||(!before.version||full(r)&&!full(before))&&r.p===before.p){
   const saved=read('nightCards'+lanes,{});
   saved[song]=r;save('nightCards'+lanes,saved);
   best[song]=r.p;save('nightThumbBest'+lanes,best)
@@ -483,7 +485,7 @@ function hit(l,e,slideFrom=null){
  let t=judgementTime(e.timeStamp);
  if(t< -hitWindow||t>end+hitWindow)return;
  expire(t);
- if(held.has(l)){const h=held.get(l);if(h.grace){h.grace=0;h.id=inputId(e)}return}
+ if(held.has(l)){const h=held.get(l);if(h.grace){h.grace=0;h.id=inputId(e);h.inputs|=inputMethod(e)}return}
  // Prefer a direct hit even if a neighbouring note is closer in time.
  // Only touch can borrow the outer 6% of an otherwise empty lane.
  const touch=e.pointerType==='touch';
@@ -508,9 +510,9 @@ function hit(l,e,slideFrom=null){
  n.done=true;const d=Math.abs(t-n.t),grade=d<.038?'perfect':d<.078?'great':'good';
  const voice=bt?null:playPitch(n.p,n.duration);
  if(n.duration){
-  held.set(l,{n,until:n.t+n.duration,id:inputId(e),grade,voice});
+  held.set(l,{n,until:n.t+n.duration,id:inputId(e),inputs:inputMethod(e),grade,voice});
   label='HOLD';at=t;tint='#ffde59'
- }else{judge(grade,t);bursts.push({l,t})}
+ }else{stats.inputs|=inputMethod(e);judge(grade,t);bursts.push({l,t})}
  return n
 }
 const chartCache=new Map();
@@ -628,7 +630,7 @@ function completeHold(l,t,early=false){
  const failed=early&&t<h.until-.09;
  if(failed&&h.voice)h.voice.stop();
  judge(failed?'miss':h.grade,t);
- if(!failed)bursts.push({l,t})
+ if(!failed){stats.inputs|=h.inputs;bursts.push({l,t})}
 }
 function release(id,stamp){
  if(state!=='play')return;
@@ -644,6 +646,8 @@ function ribbon(n,t,active){
  if(b<1)plane(x-.32,.64,b,.014,'white');
  if(active)block(n.l,0)
 }
+// Combine input types only when the note actually scores.
+function inputMethod(e){return e.pointerId==null?1:e.pointerType==='mouse'?4:2}
 function inputId(e){return e.pointerId!=null?'p'+e.pointerId:'k'+e.key.toLowerCase()}
 onkeydown=e=>{
  if(e.repeat||(state!=='play'&&state!=='countdown'))return;

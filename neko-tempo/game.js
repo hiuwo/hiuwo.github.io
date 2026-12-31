@@ -195,11 +195,11 @@ async function startGame(practice=false){
  const m=practice?MODES[0]:MODES.find(x=>x.id===selected);run=createRun(m,practice);prepareBacking(run);paused=false;show('game');hideModal();$('gameTitle').textContent='Ode to Joy';$('modeLabel').textContent=(practice?'Practice · Guided':m.name+' · '+m.bpm+' BPM')+(run.bluetooth?' · Bluetooth':'');$('instruction').textContent=run.bluetooth?'Bluetooth mode: soft echo plays automatically; taps give visual feedback.':'Use A S D F G or tap the bells.';$('score').textContent='0';$('combo').textContent='0';$('roundLabel').textContent='GET READY';$('feedback').className='feedback';$('progressFill').style.width='0%';$('meter').innerHTML=Array.from({length:10},()=>'<i class="on"></i>').join('');renderPhraseTimeline(run,phraseTimeline(run,-.24));clearPads();document.activeElement?.blur();window.scrollTo(0,0)
 }
 function clearPads(){document.querySelectorAll('.pad').forEach(p=>p.classList.remove('lit','guide','hit','wrong','locked'))}
-const pads=$('pads');NOTES.forEach((note,i)=>{const b=document.createElement('button');b.className='pad';b.dataset.note=i;b.style.setProperty('--light',note.light);b.style.setProperty('--dark',note.dark);b.setAttribute('aria-label',note.name+' '+note.cat+' bell, key '+note.key);b.innerHTML='<span class="note">'+note.name+'</span><span class="little">'+note.cat+'</span><span class="key">'+note.key+'</span>';b.addEventListener('pointerdown',e=>{e.preventDefault();if(e.button!==0&&e.pointerType==='mouse')return;playInput(i,e.timeStamp)});b.addEventListener('click',e=>{if(e.detail===0)playInput(i,e.timeStamp)});pads.append(b)});
+const pads=$('pads');NOTES.forEach((note,i)=>{const b=document.createElement('button');b.className='pad';b.dataset.note=i;b.style.setProperty('--light',note.light);b.style.setProperty('--dark',note.dark);b.setAttribute('aria-label',note.name+' '+note.cat+' bell, key '+note.key);b.innerHTML='<span class="note">'+note.name+'</span><span class="little">'+note.cat+'</span><span class="key">'+note.key+'</span>';b.addEventListener('pointerdown',e=>{e.preventDefault();if(e.button!==0&&e.pointerType==='mouse')return;playInput(i,e.timeStamp,e.pointerType==='mouse'?4:2)});b.addEventListener('click',e=>{if(e.detail===0)playInput(i,e.timeStamp)});pads.append(b)});
 function flashPad(n,type='lit',ms=160){const el=pads.children[n];el.classList.remove('hit','wrong');el.classList.add('lit',type);clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('lit','hit','wrong'),ms)}
 function feedback(text,bad=false){const f=$('feedback');f.textContent=text;f.className='feedback'+(bad?' bad':'');f.classList.add('pop');for(const a of f.getAnimations?.()||[])a.currentTime=0}
 function updateScore(){if(!run)return;$('score').textContent=run.score.toLocaleString();$('combo').textContent=run.combo;$('meter').querySelectorAll('i').forEach((x,i)=>x.classList.toggle('on',i<Math.max(0,10-Math.floor((run.miss+run.wrong+run.extras)/2))))}
-function playInput(n,stamp){
+function playInput(n,stamp,method=1){
  if(cal){calibrateTap(stamp);return}
  if(screen!=='game'||!run||paused)return;
  const r=run,t=inputClock(stamp)-r.start-r.offset;
@@ -212,6 +212,7 @@ function playInput(n,stamp){
  if(!r.bluetooth)playPlayerNote(n);react(n,'hit');flashPad(n,'lit');
  if(!goal){r.extras++;r.combo=0;feedback('EXTRA!',true);flashPad(n,'wrong');react(n,'wrong');updateScore();return}
  if(goal.n!==n){goal.status='wrong';r.wrong++;r.combo=0;feedback('WRONG NOTE',true);react(n,'wrong');flashPad(n,'wrong');updateScore();return}
+ r.inputs|=method;
  const perfect=diff<=r.m.perfect;goal.status=perfect?'perfect':'good';r[goal.status]++;r.combo++;r.bestCombo=Math.max(r.bestCombo,r.combo);r.score+=Math.round((perfect?1000:650)*(1+Math.min(20,r.combo-1)*.02));flashPad(n,'hit');react(n,'hit');
  feedback(perfect?'PERFECT!':'GOOD · '+Math.round(diff*1000)+'ms '+(t<goal.time?'EARLY':'LATE'));updateScore();
 }
@@ -246,6 +247,8 @@ function playFrame(ms=performance.now()){
 function finish(){
  const r=run;if(!r)return;const accuracy=(r.perfect+.65*r.good)/Math.max(1,r.goals.length+r.extras);const pct=Math.round(accuracy*1000)/10;
  let rank=accuracy>=.98&&r.miss+r.wrong+r.extras===0?'S':accuracy>=.9?'A':accuracy>=.78?'B':accuracy>=.6?'C':'D';
+ const method=({0:'No hits',1:'Keyboard',2:'Touch',4:'Mouse'})[r.inputs||0]||'Mixed';
+ $('runInfo').textContent=method+' · '+$('version').textContent;
  $('rank').textContent=rank;$('resultTitle').textContent=rank==='S'?'Purrfect!':rank==='A'?'Beautiful harmony!':rank==='B'?'Great rhythm!':rank==='C'?'Keep practising!':'One more try?';
  $('finalScore').textContent=r.score.toLocaleString();$('accuracy').textContent=pct+'%';$('bestCombo').textContent=r.bestCombo;
  $('breakdown').innerHTML='<span>Perfect <b>'+r.perfect+'</b></span><span>Good <b>'+r.good+'</b></span><span>Miss <b>'+r.miss+'</b></span><span>Wrong <b>'+r.wrong+'</b></span><span>Extra <b>'+r.extras+'</b></span>';

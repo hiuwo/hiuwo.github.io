@@ -8,6 +8,7 @@
 @media(prefers-reduced-motion:reduce){.editions #nightBtn{animation:none}}
 .pad.lit,.pad.hit,.pad.wrong{transition:none}#how{position:absolute;right:12px;bottom:10px;width:44px;height:44px;padding:0;border:1px solid #ff74ae;border-radius:50%;background:#100c24e8;color:white;font:bold 23px Arial;box-shadow:0 0 12px #ff227b55}#how:hover,#how:focus-visible{background:#ae1255}#quip{max-width:calc(100% - 48px)}.row:has(#speed){margin-top:12px;flex-wrap:wrap}.row label:has(#speed){display:flex;flex-direction:column;gap:4px;font-size:10px;letter-spacing:1px}
 html,body{overscroll-behavior-x:none}
+#runInfo{text-align:center;color:#805c61;font-size:12px;font-weight:700;margin:0 0 10px}
 </style><script>if(location.hash==='#hardcore')location.replace('hardcore/'+location.search)</script></head>
 <body>
 <main id="app">
@@ -37,13 +38,13 @@ html,body{overscroll-behavior-x:none}
 <p class="instruction" id="instruction">Use A S D F G or tap the bells.</p>
 </section>
 <section class="results" id="results" hidden>
-<div class="resultArt"><canvas id="resultCanvas"></canvas></div><div class="resultBody"><p class="eyebrow">PERFORMANCE COMPLETE</p><div id="rank" class="rank">A</div><h2 id="resultTitle">Great performance!</h2><p id="newBest" class="newBest" hidden>NEW PERSONAL BEST!</p><div class="numbers"><div><span>Score</span><b id="finalScore"></b></div><div><span>Accuracy</span><b id="accuracy"></b></div><div><span>Best combo</span><b id="bestCombo"></b></div></div><div id="breakdown" class="breakdown"></div><div class="actionRow"><button class="primary" id="retryBtn">Play again</button><button class="secondary" id="resultsHome">Menu</button></div></div>
+<div class="resultArt"><canvas id="resultCanvas"></canvas></div><div class="resultBody"><p class="eyebrow">PERFORMANCE COMPLETE</p><div id="rank" class="rank">A</div><h2 id="resultTitle">Great performance!</h2><p id="newBest" class="newBest" hidden>NEW PERSONAL BEST!</p><div class="numbers"><div><span>Score</span><b id="finalScore"></b></div><div><span>Accuracy</span><b id="accuracy"></b></div><div><span>Best combo</span><b id="bestCombo"></b></div></div><div id="breakdown" class="breakdown"></div><div id="runInfo"></div><div class="actionRow"><button class="primary" id="retryBtn">Play again</button><button class="secondary" id="resultsHome">Menu</button></div></div>
 </section>
-<footer>Original game by hiuwo <span>·</span> <button id="creditsBtn" class="plain">Music & credits</button> <span>·</span> v0.13.0</footer>
+<footer>Original game by hiuwo <span>·</span> <button id="creditsBtn" class="plain">Music & credits</button> <span>·</span> <span id="version">v0.13.4</span></footer>
 </main>
 <div class="modalBack" id="modalBack" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button id="closeModal" class="close" aria-label="Close">×</button><h2 id="modalTitle"></h2><div id="modalBody"></div></div></div>
 
-<script src="clock.js?v=0.6.0"></script><script src="game.js?v=0.13.0.1"></script>
+<script src="clock.js?v=0.6.0"></script><script src="game.js?v=0.13.4"></script>
 <script>
 function warnRunExit(e){e.preventDefault();e.returnValue=true}
 function protectRun(active){
