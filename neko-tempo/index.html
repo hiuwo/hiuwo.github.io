@@ -37,7 +37,7 @@ html,body{overscroll-behavior-x:none}
 <p class="instruction" id="instruction">Use A S D F G or tap the bells.</p>
 </section>
 <section class="results" id="results" hidden>
-<div class="resultArt"><canvas id="resultCanvas"></canvas></div><div class="resultBody"><p class="eyebrow">PERFORMANCE COMPLETE</p><div id="rank" class="rank">A</div><h2 id="resultTitle">Great performance!</h2><p id="newBest" class="newBest" hidden>NEW PERSONAL BEST!</p><div class="numbers"><div><span>Score</span><b id="finalScore"></b></div><div><span>Accuracy</span><b id="accuracy"></b></div><div><span>Best combo</span><b id="bestCombo"></b></div></div><div id="breakdown" class="breakdown"></div><div class="actionRow"><button class="primary" id="retryBtn">Play again</button><button class="secondary" id="resultsHome">Menu</button></div><button class="plain" id="resultNight">Switch to Hardcore</button></div>
+<div class="resultArt"><canvas id="resultCanvas"></canvas></div><div class="resultBody"><p class="eyebrow">PERFORMANCE COMPLETE</p><div id="rank" class="rank">A</div><h2 id="resultTitle">Great performance!</h2><p id="newBest" class="newBest" hidden>NEW PERSONAL BEST!</p><div class="numbers"><div><span>Score</span><b id="finalScore"></b></div><div><span>Accuracy</span><b id="accuracy"></b></div><div><span>Best combo</span><b id="bestCombo"></b></div></div><div id="breakdown" class="breakdown"></div><div class="actionRow"><button class="primary" id="retryBtn">Play again</button><button class="secondary" id="resultsHome">Menu</button></div></div>
 </section>
 <footer>Original game by hiuwo <span>·</span> <button id="creditsBtn" class="plain">Music & credits</button> <span>·</span> v0.13.0</footer>
 </main>
@@ -62,7 +62,6 @@ function openNight(e){
  location.assign('hardcore/'+location.search)
 }
 $('nightBtn').onclick=openNight;
-$('resultNight').onclick=openNight;
 window.addEventListener('pagehide',parkClassic);
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 window.addEventListener('hashchange',()=>{if(location.hash==='#hardcore'){history.replaceState(null,'',location.pathname+location.search);openNight()}});

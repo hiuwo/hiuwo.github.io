@@ -228,7 +228,6 @@ function leaveNight(e){
  location.assign(new URL('./'+location.search,document.baseURI).href)
 }
 $('header a').onclick=leaveNight;
-addEventListener('keydown',e=>{if(e.key==='Escape'&&state==='menu'&&!modal.open)leaveNight()});
 addEventListener('pagehide',disposeNight);
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 function fitNight(){
@@ -438,7 +437,6 @@ function showCard(i,r,archive=false,improved=false,achievement=false){
  const rows=r.legacy?'<p>Only the score was saved for this earlier play.</p>':
  '<section class="breakdown">'+[['Perfect',r.perfect],['Great',r.great],['Good',r.good],['Miss',r.miss],['Extra',r.extra]].map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+'</section>';
  dialog('Run summary','',archive?[['Close',()=>{}]]:[['Replay',start],['Track selection',home]]);
- if(!archive)switchLink();
  modal.classList.add('result');
  modal.querySelector('h2').remove();
  modal.querySelector('p').outerHTML='<article class="ticket'+(full(r)?' flawless':'')+'"><div class="cover"><div class="portrait" style="'+art+'"></div><div class="brand">NEKO TEMPO <b>HARDCORE</b></div><span class="grade">'+grade(r.p)+'</span><small>'+(achievement?'FULL COMBO RECORD':archive?'PERSONAL BEST':improved?'NEW PERSONAL BEST':'PERFORMANCE')+'</small>'+(full(r)?'<b class="seal">★ FULL COMBO</b>':'')+'</div>'+
@@ -695,13 +693,6 @@ function canLeaveNight(){
  if(state==='play'||state==='countdown')pause();
  return confirm(state==='results'?'Leave these results and switch to Neko Tempo?':'Switch to Neko Tempo? Your current run will end.')
 }
-function switchLink(){
-
- const link=document.createElement('button');
- link.className='switchMode';link.textContent='Switch to Neko Tempo';
- link.onclick=leaveNight;
- modal.append(link)
-};
 cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{
  if(fingers.delete(e.pointerId))release(inputId(e),e.timeStamp)
 };
