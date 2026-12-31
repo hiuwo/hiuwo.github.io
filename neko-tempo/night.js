@@ -702,9 +702,9 @@ function resize(){
  // Keep the toolbar buffer outside both the painted pads and slide detection.
  const touch=matchMedia('(any-pointer: coarse)').matches||navigator.maxTouchPoints>0;
  const gap=touch?Math.min(64,Math.max(40,Math.round(H*.08)),H*.12):0;
- keyBottom=H-gap;
+ keyBottom=H-Math.max(0,gap-8);
  const strip=Math.min(H*.27,Math.max(98,H*.185));
- Y=Math.min(H-strip,keyBottom-Math.min(68,H*.18));C=W/2;topY=Math.min(H*.39,Math.max(139,H*.285));
+ Y=Math.min(H-strip,H-gap-Math.min(68,H*.18));C=W/2;topY=Math.min(H*.39,Math.max(139,H*.285));
  let r=Math.min(devicePixelRatio,W<700?1.25:2,1600/Math.max(W,H));cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0)
 }
 addEventListener('resize',resize);
