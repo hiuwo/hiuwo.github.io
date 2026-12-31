@@ -14,8 +14,15 @@ const tracks=[
 ];
 for(const track of tracks){track[0]+=' (remixed)';track[3]=+(track[3]*.95).toFixed(2)}
 const atlas=new Image();atlas.src='hype.webp';
-const levels=[7,10,8,8,9,7,12];
-const order=tracks.map((_,i)=>i).sort((a,b)=>levels[a]-levels[b]);
+// Measured from the playable charts in track ID order. Each tap weighs
+// 1 + hold (.35) + same-thumb rush (.48 under 140ms, .18 under 220ms)
+// + .14 per extra lane travelled under 350ms + .18 per centre reach
+// + .32 for the second note of a chord. Blend mean effort/sec (58%)
+// with the 90th percentile of two-second runs (42%). Precomputed here
+// so the menu doesn't have to solve all fourteen charts at startup.
+const difficulty={4:[7.04,5.97,6.43,7.32,6.18,6.94,7.49],
+                  6:[9.45,8.30,8.47,9.34,8.75,8.06,9.59]};
+let levels,order;
 const themes=[
  ['Midnight','#28ebff','#bc7aff','#ff348b'],
  ['Frost Beat','#52fbff','#b3acff','#408fff'],
@@ -51,12 +58,21 @@ $('#coat').onclick=()=>{
 };
 let lanes,half,keys,colors,best;
 function layout(n){
+ const changed=lanes!==n;
+ const weights=difficulty[n];
+ levels=weights.map(w=>Math.round(w*2-7));
+ order=tracks.map((_,i)=>i).sort((a,b)=>weights[a]-weights[b]);
+ if(!lanes)song=order[0];
  lanes=n;half=n/2;keys=n===4?'dfjk':'sdfjkl';
  colors=(n===4?[0,2,1,0]:[0,1,2,0,1,2]).map(j=>palette[j]);
  best=read('nightThumbBest'+n,{});
  save('nightKeys',n);
  document.querySelectorAll('[data-keys]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.keys===n));
- select(song)
+ select(song);
+ if(changed){
+  const list=$('#list'),active=$('.track[aria-pressed=true]');
+  list.scrollTop+=active.getBoundingClientRect().top-list.getBoundingClientRect().top-6
+ }
 }
 let song=0,bt=!!prefs.bluetoothMode,confirmed=window.parent!==window&&parent.nightConfirmed?.(),ac,bus,source,state='menu',chart,beat,end,origin,delay,travel,frame;
 const favourites=new Set(read('nightStars',[]));
@@ -121,8 +137,8 @@ function starButton(btn,i){
 function select(i){
  song=i;const [name,author,img,bpm,line]=tracks[i];
  const art=$('#art');
- art.src=(i%2?'heist':'gravity')+'.webp';
- art.style.filter='hue-rotate('+[0,0,-38,45,84,142,200][i]+'deg)';
+ art.src=theme?'banner'+theme+'.webp':(i%2?'heist':'gravity')+'.webp';
+ art.style.filter=theme?'none':'hue-rotate('+[0,0,-38,45,84,142,200][i]+'deg)';
  $('#chapter').textContent='CASE 0'+(order.indexOf(i)+1)+'　/　'+img.toUpperCase();$('#quip').textContent='“'+line+'”';
  const pos=$('#list').scrollTop;$('#list').innerHTML=order.map((j,pos)=>{const [title,by,file,b]=tracks[j];return '<div class=trackRow><button class=track aria-pressed="'+(i===j)+'"><i>0'+(pos+1)+'</i><span>'+title.replace('(remixed)','<em>(remixed)</em>')+'<small>'+by+' · '+b+' BPM</small></span><strong>LV '+levels[j]+'</strong></button>'+recordButton(j)+'<button class=star><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 15 8.4 22 9.3 16.9 14.3 18.2 21.4 12 18 5.8 21.4 7 14.3 2 9.3 9 8.4Z"/></svg></button></div>'}).join('');
  document.querySelectorAll('.trackRow').forEach((el,k)=>{
@@ -150,6 +166,20 @@ function dialog(title,body,buttons){
 }
 function choose(play){function pick(b){confirmed=true;output(b);if(parent!==window)parent.nightAudio(b);if(play)start()}
  dialog('Audio output','Speaker or wired headphones play each note on hit. Bluetooth plays every note on time and gives visual feedback for taps.',[['Speaker / wired',()=>pick(false)],['Bluetooth',()=>pick(true)]])}
+$('#reset').onclick=()=>{
+ dialog('Reset Hardcore progress?', 'Delete all best scores, result cards and Full Combo badges for both 4 and 6 keys on this device? This cannot be undone.<br><br>Favourites, settings and the original Neko Tempo are kept.',[
+  ['Cancel',()=>{}],['Delete progress',()=>{
+   try{
+    for(const mode of [4,6])for(const name of ['nightThumbBest','nightCards','nightFull'])localStorage.removeItem(name+mode);
+    layout(lanes);
+    dialog('Progress reset','Hardcore scores and badges have been cleared.',[['Done',()=>{}]])
+   }catch{
+    layout(lanes);
+    dialog('Reset incomplete','The browser could not clear all saved scores.',[['Close',()=>{}]])
+   }
+  }]
+ ])
+};
 $('#audio').onclick=()=>choose(false);$('#start').onclick=()=>confirmed?start():choose(true);
 document.querySelectorAll('[data-keys]').forEach(b=>b.onclick=()=>layout(+b.dataset.keys));
 layout(read('nightKeys',6)===4?4:6);output(bt);
@@ -267,6 +297,7 @@ function updateLate(){ $('#lateValue').value='+'+lateMs.value+' ms' }
 updateLate();
 lateMs.oninput=()=>{updateLate();save('nightInputMs',+lateMs.value)};
 let allowance=0;
+const hitWindow=.150;
 function judgementTime(stamp){return time(stamp)-allowance}
 function time(stamp){return audioClock.now(stamp)-origin-delay}
 async function start(){
@@ -278,7 +309,7 @@ async function start(){
  // Midpoints partition each lane, including notes already hit or missed.
  const lastLane=Array(lanes);
  for(const n of chart){
-  n.open=n.t-.12;n.close=n.t+.12;
+  n.open=n.t-hitWindow;n.close=n.t+hitWindow;
   const prev=lastLane[n.l];
   if(prev){
    const mid=(prev.t+n.t)/2;
@@ -291,7 +322,7 @@ async function start(){
  stats={perfect:0,great:0,good:0,miss:0,combo:0,max:0,extra:0};flashes=Array(lanes).fill(-9);at=-9;milestone=-9;tier=0;bursts=[];
  source=ac.createBufferSource();source.buffer=render(data);source.connect(bus);
  audioClock=playbackClock(ac,bt);origin=ac.currentTime+2.08;source.start(origin-2);
- $('main').hidden=true;cv.hidden=$('#pause').hidden=false;state='play';resize();draw()
+ $('main').hidden=true;window.scrollTo(0,0);cv.hidden=$('#pause').hidden=false;state='play';resize();draw()
  }catch(e){home();dialog('Audio unavailable',e.message,[['Back',()=>{}]])}
 }
 function stop(){for(const note of playing)note.stop();playing.clear();cancelAnimationFrame(frame);if(source){source.stop();source.disconnect();source=null}}
@@ -367,18 +398,18 @@ function judge(k,t){
 }
 function expire(t){
  for(const [l,h] of held)if(t>=h.until)completeHold(l,t);else if(h.grace&&t>h.grace)completeHold(l,t,true);
- while(idx<chart.length&&(chart[idx].done||chart[idx].t<t-.12)){
+ while(idx<chart.length&&(chart[idx].done||chart[idx].t<t-hitWindow)){
  if(!chart[idx].done)judge('miss',t);idx++
  }
 }
 function hit(l,e){
  if(state!=='play')return;
  let t=judgementTime(e.timeStamp);
- if(t<-.12||t>end+.12)return;
+ if(t< -hitWindow||t>end+hitWindow)return;
  expire(t);flashes[l]=t;
  if(held.has(l)){const h=held.get(l);if(h.grace){h.grace=0;h.id=inputId(e)}return}
  let n=null;
- for(let i=idx;i<chart.length&&chart[i].t<=t+.120001;i++){
+ for(let i=idx;i<chart.length&&chart[i].t<=t+hitWindow+.000001;i++){
   const q=chart[i];
   if(!q.done&&q.l===l&&t>=q.open&&t<q.close){n=q;break}
  }
@@ -542,7 +573,7 @@ const held=new Map(),fingers=new Map();
 function completeHold(l,t,early=false){
  const h=held.get(l);if(!h)return;
  held.delete(l);
- const failed=early&&t<h.until-.065;
+ const failed=early&&t<h.until-.09;
  if(failed&&h.voice)h.voice.stop();
  judge(failed?'miss':h.grade,t);
  if(!failed)bursts.push({l,t})
@@ -579,10 +610,11 @@ cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{
 };
 let W,H,L,Y,C,topY;
 function resize(){
- W=innerWidth;H=innerHeight;L=Math.min(W*.978,H*.858)/lanes;Y=H*.825;C=W/2;topY=Math.min(H*.39,Math.max(139,H*.285));
+ W=cv.clientWidth||innerWidth;H=cv.clientHeight||innerHeight;L=Math.min(W*.978,H*.858)/lanes;Y=H-Math.min(H*.27,Math.max(98,H*.185));C=W/2;topY=Math.min(H*.39,Math.max(139,H*.285));
  let r=Math.min(devicePixelRatio,W<700?1.25:2,1600/Math.max(W,H));cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0)
 }
 addEventListener('resize',resize);
+if(window.ResizeObserver)new ResizeObserver(()=>{if(!cv.hidden&&(W!==cv.clientWidth||H!==cv.clientHeight))resize()}).observe(cv);
 cv.oncontextmenu=e=>e.preventDefault();
 // Perspective camera. World z is measured in seconds of travel.
 function project(x,y,z){
