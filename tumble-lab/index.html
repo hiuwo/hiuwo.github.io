@@ -39,10 +39,21 @@ dialog::backdrop{background:#020711ac}dialog *{touch-action:pan-y}h2{margin:0 0 
 @media(max-height:510px){nav{width:calc(100% - 380px)}#bar{height:9px}}
 #grid .blocked{color:#abb3c3;background:#202631}#grid .blocked span{color:#ffbd73;font-weight:bold}#reason{margin:0 0 12px;font-size:13px;line-height:1.45;font-weight:400;color:#c6d1e3}#reason strong{color:#ffbd73}
 @media(max-width:420px){#grid button{font-size:12px;padding:11px 4px}dialog{padding:15px}}
+
+#stats{border:0;color:white;cursor:default}#stats.review{color:var(--a);cursor:pointer}
+.tip{background:#233127;color:#d9fdb4;padding:10px 12px;border-radius:10px;font-size:14px}
+.result,.totals{display:grid;grid-template-columns:1fr auto;gap:4px 8px;font-variant-numeric:tabular-nums}
+.totals{color:var(--a);margin-bottom:14px}
+.result{border-top:1px solid #343d4c;padding:10px 0}
+.result div{grid-column:1/-1;color:#b4c0d0;font-size:13px;line-height:1.5;font-weight:400}
+.result.miss strong{color:#ffae85}.unused{opacity:.55}
+#modal:has(.totals) h2{margin:10px 0;font-size:21px}
+#modal:has(.totals) .go{position:sticky;bottom:0}
+#modal:has(.totals) small{font-size:10px;letter-spacing:.75px}
 </style>
 <main><header><b><i>///</i> TUMBLE<i>LAB</i></b><button id=person aria-label="Choose gymnast">Male ▾</button><section><button id=floor>Hard floor</button><button id=tramp>Trampoline</button></section><button id=speed>1×</button><button id=reset aria-label="Restart">↻</button><button id=help>?</button></header>
 <nav id=strip></nav>
-<article><canvas id=cv></canvas><div id=badge></div><div id=stats></div></article>
+<article><canvas id=cv></canvas><div id=badge></div><button id=stats disabled></button></article>
 <aside><div><div id=cue></div><div id=hint></div></div><div id=bar><div id=blue></div><div id=target></div><div id=dot></div></div></aside>
 <footer><button class=dir id=left>←<kbd>A</kbd></button><button class=dir id=right>→<kbd>D</kbd></button><button id=jump>Jump<kbd>SPACE</kbd></button><button id=tuck>Hold tuck<kbd>SHIFT</kbd></button></footer></main>
 <dialog id=modal><button id=close>✕</button><div id=content></div></dialog>
@@ -68,7 +79,7 @@ function menu(){
  $('strip').innerHTML=seq.map((j,k)=>'<button class="'+(k===index?'now':'')+'" onclick="edit('+k+')"><em>0'+(k+1)+'</em>'+skills[j]+'</button>').join('')+(seq.length<8?'<button id=add onclick="edit(seq.length)">＋ Skill</button>':'')+'<button onclick="edit(-1)">⚑ Land</button>'
  $('strip').scrollLeft=Math.max(0,($('strip').children[index]?.offsetLeft||0)-$('strip').offsetLeft-50)
 }
-function reset(){dirty=true;facing=back(seq[0])?-1:1;
+function reset(){clearTimeout(reportTimer);missTime=null;$("stats").disabled=true;$("stats").classList.remove("review");dirty=true;facing=back(seq[0])?-1:1;
  $('jump').firstChild.nodeValue='Jump';keys={};state='ready';v=x=index=t=fold=angle=travel=elapsed=offset=landing=step=contact=0;dir=1;marks=[2.25];results=[];for(let j of seq)marks.push(marks.at(-1)+duration(j)*speed(j));menu();sync()
 }
 function show(s){$('content').innerHTML=s;$('modal').showModal();keys={};sync()}
@@ -132,7 +143,7 @@ function press(a,on){
 for(let a of ['left','right','jump','tuck']){
  let b=$(a);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);press(a,true)};b.onlostpointercapture=()=>press(a,false);b.oncontextmenu=e=>e.preventDefault()
 }
-function key(e){let a=({ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',Space:'jump',ShiftLeft:'tuck',ShiftRight:'tuck',ArrowUp:'jump',ArrowDown:'tuck'})[e.code];if($('modal').open)return;if(a){e.preventDefault();if(!e.repeat)press(a,e.type==='keydown')}if(e.code==='KeyR')reset()}
+function key(e){let a=({ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',Space:'jump',ShiftLeft:'tuck',ShiftRight:'tuck',ArrowUp:'jump',ArrowDown:'tuck'})[e.code];if($('modal').open){if(state==='end'&&$('modal').querySelector('.totals')&&e.type==='keydown'&&!e.repeat&&['Space','KeyR'].includes(e.code)){e.preventDefault();retry()}return}if(a){e.preventDefault();if(!e.repeat)press(a,e.type==='keydown')}if(e.code==='KeyR')reset()}
 onkeydown=onkeyup=key;onblur=()=>{keys={};sync()}
 const windowSize=()=>spring?.165:.135
 function attempt(){
@@ -141,14 +152,55 @@ function attempt(){
  if(state==='link')launch(t)
  else if(state==='run'){if(v<2.2)finish('Build up speed first');else launch((x-marks[0])/3.5)}
 }
+let reportTimer,firstHold,lastOpen,heldTime,missTime,runSpeed,previousHold
+function timing(ms){return ms===null?'No jump':ms===0?'on time':Math.abs(ms)+' ms '+(ms<0?'early':'late')}
+function advice(){
+ let i=quality?results.reduce((k,r,n)=>r[3]<results[k][3]?n:k,0):index
+ let r=results[i],j=seq[i]
+ if(!r){
+  if(point==='Keep holding the arrow')return 'Keep the direction button held through the next take-off.'
+  if(point==='Build up speed first')return 'Hold the arrow until the cursor reaches green, then tap Jump.'
+  if(point==='Missed the connection')return missTime===null?'Tap Jump again in the final green zone, just before landing.':'Your next tap came '+Math.abs(missTime)+' ms before landing. Wait for the final green zone.'
+  if(point==='Missed take-off')return 'Tap Jump as you cross the first green marker.'
+  if(point.startsWith('Jumped'))return 'Tap Jump '+Math.abs(missTime)+' ms '+(missTime<0?'later':'earlier')+' to hit the centre of the marker.'
+  return 'Check the order of the skills in your routine.'
+ }
+ let tip=''
+ if(!shape(j)&&!quality)tip='Leave Tuck released throughout this skill.'
+ else if(shape(j)&&(!quality||Math.abs(r[2])>15)){
+  if(r[4]===null)tip='Hold Tuck from the start of blue until it turns green.'
+  else if(r[5]===null||point.startsWith('Open earlier'))tip='Release Tuck as blue turns green so the legs can straighten.'
+  else if(r[2]<0&&r[4]>.15)tip='Start holding Tuck earlier, as the blue section begins.'
+  else if(r[2]>0&&r[4]<.04)tip='Wait for blue before holding Tuck.'
+  else if(r[2]<0&&r[6]<.5)tip='Keep Tuck held through the full blue section.'
+  else tip=r[2]<0?'Hold Tuck a little longer to finish the rotation.':'Release Tuck a little earlier to reduce the rotation.'
+ }else if(Math.abs(r[1])>45)tip='Tap Jump '+Math.abs(r[1])+' ms '+(r[1]<0?'later':'earlier')+(i?' for a closer connection.':' to centre your take-off.')
+ return tip?'Skill '+(i+1)+' · '+tip:''
+}
+function report(){
+ if(state!=='end'||$('modal').open)return
+ clearTimeout(reportTimer)
+ const tip=advice(),total=results.slice(0,index).reduce((n,r)=>n+r[3],0)
+ let rows=seq.map((j,i)=>{
+  const r=results[i],failed=!quality&&i===index
+  let detail=r?'Jump '+timing(r[1])+' · '+(r[2]===0?'Full rotation':Math.abs(r[2])+'° '+(r[2]<0?'short':'over')):failed?(missTime===null?point:'Jump '+timing(missTime)):''
+  if(j===12&&r)detail='Jump '+timing(r[1]);if(r&&shape(j))detail+='<br>'+(r[4]===null?'No tuck':('Tuck '+Math.round(r[6]*1000*r[7])+' ms · '+(r[5]===null?'Held at landing':'Released at '+Math.round(r[5]*100)+'% of flight')))
+  return '<div class="result '+(failed?'miss':!r?'unused':'')+'"><span>'+(i+1)+'&nbsp; '+skills[j]+'</span><strong>'+(failed?'Miss':r?r[3]+' / 100':'—')+'</strong><div>'+detail+'</div></div>'
+ }).join('')
+ show('<small>Run summary · '+(spring?'Trampoline':'Hard floor')+' · '+runSpeed+'</small><h2>'+point+'</h2><div class=totals>'+index+' / '+seq.length+' landed <span>'+(Math.round(total/seq.length)+' / 100 overall')+'</span></div>'+(tip?'<p class=tip>'+tip+'</p>':'')+rows+'<button class=go onclick="retry()">Retry routine</button>')
+ $('modal').scrollTop=0
+}
+function retry(){$('modal').close();reset()}
+$('stats').onclick=report
 function finish(msg,ok=false){
+ runSpeed=slow?"0.6×":"1×";$("stats").disabled=false;$("stats").classList.add("review");reportTimer=setTimeout(report,520)
  state='end';v=0;point=msg;quality=ok;sound(ok?850:110,.22);$('jump').firstChild.nodeValue='Retry'
 }
 function launch(e){
  if(!accepts(seq[index],facing)){finish('Incompatible take-off direction');return}
- if(Math.abs(e)>windowSize()){finish(e<0?'Jumped too early':'Jumped too late');return}
+ if(Math.abs(e)>windowSize()){missTime=Math.round(e*1000);finish(e<0?'Jumped too early':'Jumped too late');return}
  let j=seq[index];if(index&&!(dir===1?keys.right:keys.left)){finish('Keep holding the arrow');return}
- err=e;state='air';T=duration(j)*(1-.045*Math.abs(e)/windowSize());t=angle=fold=0;early=release=null;v=speed(j);marks[index+1]=x+v*T;for(let k=index+1;k<seq.length;k++)marks[k+1]=marks[k]+duration(seq[k])*speed(seq[k]);sound(spring?295:180)
+ firstHold=lastOpen=null;heldTime=0;previousHold=false;err=e;state='air';T=duration(j)*(1-.045*Math.abs(e)/windowSize());t=angle=fold=0;early=release=null;v=speed(j);marks[index+1]=x+v*T;for(let k=index+1;k<seq.length;k++)marks[k+1]=marks[k]+duration(seq[k])*speed(seq[k]);sound(spring?295:180)
 }
 function tick(dt){
  let drive=(+!!keys.right- +!!keys.left)
@@ -161,9 +213,12 @@ function tick(dt){
  if(x>marks[0]+windowSize()*3.5)finish('Missed take-off')
  }else if(state==='link'){
  t+=dt;x+=dt*2.8*cl(drive*dir)
- if(t>windowSize())finish('Missed the connection')
+ if(t>windowSize()){missTime=early===null?null:Math.round(early*1000);finish('Missed the connection')}
  }else if(state==='air'){
  let j=seq[index];t+=dt;let p=cl(t/T)
+ if(keys.tuck){if(firstHold===null)firstHold=cl((t-dt)/T);heldTime+=dt;lastOpen=null}
+ else if(previousHold)lastOpen=cl((t-dt)/T)
+ previousHold=!!keys.tuck
  x+=dt*v;fold=cl(fold+(keys.tuck?1:-1)*dt*10)
  let n=j===12?0:j>=10?2:1
  if(hand(j))angle=tau*(p-.055*Math.sin(tau*p))
@@ -171,7 +226,7 @@ function tick(dt){
  if(p>=1){
  let delta=(angle-tau*n)*180/pi;landing=.26;contact=delta
  let score=Math.round(cl(1-.28*Math.abs(err)/windowSize()-.48*Math.abs(delta)/(n===2?58:37)-.16*fold)*100)
- results.push([skills[j],Math.round(err*1000),Math.round(delta),score])
+ results.push([skills[j],Math.round(err*1000),Math.round(delta),score,firstHold,lastOpen,cl(heldTime/T),T])
  if(!shape(j)&&release!==null&&release>.22){finish('Keep legs extended');return}
  if(fold>.32){finish('Open earlier · legs still bent');return}
  if(Math.abs(delta)>(n===2?58:37)){finish(delta<0?'Under-rotated · hold longer':'Over-rotated · open earlier');return}
@@ -189,7 +244,7 @@ function info(){
  let j=seq[index],a,b,p,start,end
  if(state==='end'){
  a=point;b=results.length?results.map(r=>r[3]).join('  ·  ')+'   / 100 per skill':'Try again with Jump';p=1;start=end=1
- if(results.length){let r=results.at(-1);b='Jump '+(r[1]>0?'+':'')+r[1]+' ms   ·   Rotation '+(r[2]>0?'+':'')+r[2]+'°   ·   Tap Retry'}
+ if(results.length&&(quality||results.length>index)){let r=results.at(-1);b='Jump '+(r[1]>0?'+':'')+r[1]+' ms   ·   Rotation '+(r[2]>0?'+':'')+r[2]+'°   ·   Tap Retry'}
  }else if(state==='air'){
  p=t/T;start=.675;end=.765
  let link=index+1<seq.length
@@ -211,7 +266,7 @@ function info(){
  else $('bar').style.background=''
  label('cue',a);label('hint',b);$('target').style.left=start*100+'%';$('target').style.width=(end-start)*100+'%';$('dot').style.left=cl(p)*100+'%'
  label('badge',state==='end'?(quality?'LANDED':'RETRY')+'  /  '+index+' of '+seq.length:(index+1)+' / '+seq.length+'   '+skills[j])
- label('stats',state==='air'?(t.toFixed(2)+' s  ·  '+Math.round(angle*180/pi)+'°'):state==='end'&&results.length?Math.round(results.reduce((s,r)=>s+r[3],0)/results.length)+' / 100':(v.toFixed(1)+' m/s'))
+ label('stats',state==='air'?(t.toFixed(2)+' s  ·  '+Math.round(angle*180/pi)+'°'):state==='end'?'Run summary':(v.toFixed(1)+' m/s'))
 }
 function linkBar(i,duration){let boundary=100*(1-windowSize()/duration);return i+1===seq.length?'':'linear-gradient(to right,#323b4b '+boundary+'%,#c0fa50 '+boundary+'%)'}
 function draw(){
@@ -334,7 +389,12 @@ function athlete(j,p,h,bend){
  let phase=Math.sin(step),squat=bend*(air?.2:.82)+(closing&&!quality?.45*smooth(age/.22):0)
  let stride=run*(1-prep*.65)
  let height=ground-(14+7*Math.cos(2*step))*stride-80*squat-20*prep+h/size
- if(support)height=ground+(male?150:132)*Math.sin(p*pi)**2+11*Math.sin(tau*p)**2
+ if(support){
+ const upright=Math.cos(angle-pi),weight=smooth((p-.34)/.11)*smooth((.66-p)/.11)
+ const arc=ground+(male?150:132)*Math.sin(p*pi)**2+11*Math.sin(tau*p)**2
+ const wristHeight=(male?452:426)*upright+10
+ height=arc+(wristHeight-arc)*weight
+ }
  c.scale(size*fac,size);c.translate(0,-height);c.rotate(rot)
  let lean=.15*stride+.62*squat+.89*tuck+.12*prep
  c.translate(-76*tuck,62*tuck);c.rotate(lean)
@@ -355,7 +415,21 @@ function athlete(j,p,h,bend){
  let blend=Math.max(reach,air&&index===0?.36*(1-run):0)
  
  c.rotate(a+(high-a)*blend);part(6);c.save();if(male){c.translate(-3,0);c.scale(1.13,1.16)}part(8);c.restore();c.translate(male?125:114,male?-7:-3)
- c.rotate(-.08-1.26*stride-1.57*tuck-.23*squat);part(7);c.restore()
+  const elbow=-.08-1.26*stride-1.57*tuck-.23*squat
+ c.rotate(elbow)
+ if(!support){part(7);c.restore();return}
+ // Keep the palm horizontal in the athlete’s facing direction while supporting weight.
+ const wristX=male?102:103,wristY=male?-6:-4
+ const fore=parts[7],img=fore.layers[far],cut=wristX-fore.x
+ c.drawImage(img,0,0,cut+4,img.height,fore.x,fore.y,cut+4,img.height)
+ c.translate(wristX,wristY)
+ const foreAngle=rot+lean+a+(high-a)*blend+elbow
+ const turn=-(foreAngle+(rot<0?tau:0))
+ const plant=smooth((p-.31)/.12)*smooth((.69-p)/.12)
+ c.rotate(plant*turn)
+ c.drawImage(img,cut-6,0,img.width-cut+6,img.height,-6,fore.y-wristY,img.width-cut+6,img.height)
+ c.restore()
+
  }
  far=1;arm(-1);leg(-1);far=0
  part(0);leg(1);part(2);part(1);arm(1);c.restore()
