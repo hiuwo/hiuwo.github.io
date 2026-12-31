@@ -6,16 +6,12 @@
 .editions #nightBtn{background:linear-gradient(115deg,#23182e 32%,#723767 49%,#241833 66%) 100% 0/300% 100%;color:#fff;font-style:italic;animation:sweep 6s infinite}
 @keyframes sweep{0%,55%{background-position:100% 0}85%,100%{background-position:0 0}}
 @media(prefers-reduced-motion:reduce){.editions #nightBtn{animation:none}}
-#nightView{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:none;overflow:hidden;background:#080716}
-#nightView{height:100dvh;height:min(100dvh,var(--visible,100dvh));box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) max(8px,env(safe-area-inset-bottom,0px)) env(safe-area-inset-left,0px)}
-#nightView iframe{width:100%;height:100%;max-width:100%;max-height:100%;border:0;display:block}
-html:has(#nightView[open]){overflow:hidden}
 .pad.lit,.pad.hit,.pad.wrong{transition:none}#how{position:absolute;right:12px;bottom:10px;width:44px;height:44px;padding:0;border:1px solid #ff74ae;border-radius:50%;background:#100c24e8;color:white;font:bold 23px Arial;box-shadow:0 0 12px #ff227b55}#how:hover,#how:focus-visible{background:#ae1255}#quip{max-width:calc(100% - 48px)}.row:has(#speed){margin-top:12px;flex-wrap:wrap}.row label:has(#speed){display:flex;flex-direction:column;gap:4px;font-size:10px;letter-spacing:1px}
 html,body{overscroll-behavior-x:none}
-</style></head>
+</style><script>if(location.hash==='#hardcore')location.replace('hardcore/'+location.search)</script></head>
 <body>
 <main id="app">
-<nav class="editions" aria-label="Game mode"><button aria-current="page">Neko Tempo</button><button id="nightBtn">Neko Tempo Hardcore</button></nav><header class="top"><button class="brand" id="homeBtn" aria-label="Home"><span class="brandMark">♪</span><span>NEKO <b>TEMPO</b></span></button><div class="topright"><button class="iconBtn" id="soundBtn" aria-label="Toggle sound">♫</button><button class="iconBtn" id="settingsBtn" aria-label="Settings">⚙</button></div></header>
+<nav class="editions" aria-label="Game mode"><button aria-current="page">Neko Tempo</button><a href="hardcore/" id="nightBtn">Neko Tempo Hardcore</a></nav><header class="top"><button class="brand" id="homeBtn" aria-label="Home"><span class="brandMark">♪</span><span>NEKO <b>TEMPO</b></span></button><div class="topright"><button class="iconBtn" id="soundBtn" aria-label="Toggle sound">♫</button><button class="iconBtn" id="settingsBtn" aria-label="Settings">⚙</button></div></header>
 <section id="menu" class="menu">
 <div class="intro"><div class="tiny">猫拍子 <span>·</span> A CAT RHYTHM GAME</div><h1>Neko<br> <em>Tempo</em><span class="titleNote">♪</span></h1><p>Listen to the cats. Remember their notes. Play them back <strong>right on the beat.</strong></p><div class="songLabel"><span class="record">♫</span><div><strong>Ode to Joy</strong><small>Ludwig van Beethoven · Classical arrangement</small></div></div><div class="desktopHint">Keyboard or touch</div></div>
 <div class="hero"><canvas id="heroCanvas" aria-label="Five illustrated cats performing in a Japanese festival theatre"></canvas><div class="heroTag"><span></span> THE PAW-DOJO ENSEMBLE</div></div>
@@ -43,99 +39,36 @@ html,body{overscroll-behavior-x:none}
 <section class="results" id="results" hidden>
 <div class="resultArt"><canvas id="resultCanvas"></canvas></div><div class="resultBody"><p class="eyebrow">PERFORMANCE COMPLETE</p><div id="rank" class="rank">A</div><h2 id="resultTitle">Great performance!</h2><p id="newBest" class="newBest" hidden>NEW PERSONAL BEST!</p><div class="numbers"><div><span>Score</span><b id="finalScore"></b></div><div><span>Accuracy</span><b id="accuracy"></b></div><div><span>Best combo</span><b id="bestCombo"></b></div></div><div id="breakdown" class="breakdown"></div><div class="actionRow"><button class="primary" id="retryBtn">Play again</button><button class="secondary" id="resultsHome">Menu</button></div><button class="plain" id="resultNight">Switch to Hardcore</button></div>
 </section>
-<footer>Original game by hiuwo <span>·</span> <button id="creditsBtn" class="plain">Music & credits</button> <span>·</span> v0.12.1</footer>
+<footer>Original game by hiuwo <span>·</span> <button id="creditsBtn" class="plain">Music & credits</button> <span>·</span> v0.13.0</footer>
 </main>
 <div class="modalBack" id="modalBack" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button id="closeModal" class="close" aria-label="Close">×</button><h2 id="modalTitle"></h2><div id="modalBody"></div></div></div>
-<dialog id="nightView" aria-label="Neko Tempo Hardcore"></dialog>
-<script src="clock.js?v=0.6.0"></script><script src="game.js?v=0.12.1"></script>
+
+<script src="clock.js?v=0.6.0"></script><script src="game.js?v=0.13.0"></script>
 <script>
-const nightView=$('nightView');
-const classicPath='/neko-tempo/',nightPath=classicPath+'hardcore/';
-const classicTitle=document.title;
-function setModeAddress(night,push=false){
- const path=(night?nightPath:classicPath)+location.search;
- document.title=night?'Neko Tempo Hardcore':classicTitle;
- if(location.pathname+location.search+location.hash!==path)
-  history[push?'pushState':'replaceState'](null,'',path)
-}
 function warnRunExit(e){e.preventDefault();e.returnValue=true}
 function protectRun(active){
  if(active)window.addEventListener('beforeunload',warnRunExit);
  else window.removeEventListener('beforeunload',warnRunExit)
 }
-// The parent sees Safari's actual toolbar and home indicator insets.
-function fitNight(){
- if(!nightView.open)return;
- const vv=window.visualViewport;
- const height=vv&&vv.scale===1?Math.min(innerHeight,vv.height):innerHeight;
- nightView.style.setProperty('--visible',Math.floor(height)+'px')
-}
-window.visualViewport?.addEventListener('resize',fitNight);
-window.addEventListener('resize',fitNight);
-// Safari can restore the old viewport before its toolbars settle.
-let settleTimer;
-function settleNight(){
- if(!nightView.open)return;
- fitNight();
- requestAnimationFrame(fitNight);
- clearTimeout(settleTimer);
- settleTimer=setTimeout(fitNight,350)
-}
-window.addEventListener('orientationchange',settleNight);
-window.addEventListener('pageshow',e=>{
- syncTab();
- settleNight();
- if(e.persisted)nightView.querySelector('iframe')?.contentWindow?.refreshNightMenu?.()
-});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)settleNight()});
-function openNight(){
- if(nightView.open)return;
+function openNight(e){
+ if(e&&(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey))return;
+ e?.preventDefault();
  if(screen!=='menu'||modalKind){
   if(run&&!paused)pause();
-  if(!confirm(screen==='game'?'Switch to Hardcore? Your current run will end.':'Leave this screen and switch to Hardcore?')){
-   setModeAddress(false);
-   return
-  }
+  if(!confirm(screen==='game'?'Switch to Hardcore? Your current run will end.':'Leave this screen and switch to Hardcore?'))return
  }
- parkClassic();
- setModeAddress(true,location.hash!=='#hardcore'&&location.pathname!==nightPath);
- const frame=document.createElement('iframe');
- frame.title='Neko Tempo Hardcore';
- frame.src=classicPath+'hardcore.html?v=0.12.2';
- nightView.replaceChildren(frame);
- nightView.showModal();settleNight();
- frame.focus({preventScroll:true});
-};
+ protectRun(false);
+ try{sessionStorage.setItem('nekoNext',audioModeConfirmed?'hardcore':'')}catch{}
+ location.assign('hardcore/'+location.search)
+}
 $('nightBtn').onclick=openNight;
 $('resultNight').onclick=openNight;
-function leaveNight(){
- const child=nightView.querySelector('iframe')?.contentWindow;
- if(child?.canLeaveNight&&!child.canLeaveNight()){
-  setModeAddress(true);
-  return
- }
- setModeAddress(false);
- if(!nightView.open)return;
- clearTimeout(settleTimer);
- child?.disposeNight?.();
- protectRun(false);nightView.close();
- nightView.replaceChildren();
- wakeClassic();
- $('nightBtn').focus({preventScroll:true});
-}
-nightView.oncancel=e=>{e.preventDefault();leaveNight()};
-function nightAudio(choice){setBluetoothMode(choice);audioModeConfirmed=true}
-function nightConfirmed(){return audioModeConfirmed}
-function syncTab(){
- if(location.hash==='#hardcore'||location.pathname===nightPath){
-  if(nightView.open)setModeAddress(true);else openNight()
- }else if(nightView.open)leaveNight()
-}
-window.addEventListener('popstate',syncTab);
-window.addEventListener('hashchange',syncTab);
+window.addEventListener('pagehide',parkClassic);
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+window.addEventListener('hashchange',()=>{if(location.hash==='#hardcore'){history.replaceState(null,'',location.pathname+location.search);openNight()}});
 $('pads').addEventListener('touchstart',e=>{
  if(run&&e.cancelable&&Array.from(e.changedTouches).some(p=>p.clientX<30||p.clientX>innerWidth-30))e.preventDefault()
 },{passive:false});
-syncTab();
+
 </script></body></html>
 

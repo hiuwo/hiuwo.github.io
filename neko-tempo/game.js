@@ -37,6 +37,7 @@ const bestKey=(id,bluetooth=prefs.bluetoothMode)=>bluetooth?id+':bluetooth':id;
 let screen='menu',run=null,paused=false,ctx=null,bus=null,modalKind=null,cal=null,perfStart=performance.now()/1000;
 // Per-visit confirmation is deliberately not persisted in localStorage.
 let audioModeConfirmed=false;
+try{audioModeConfirmed=sessionStorage.getItem('nekoNext')==='classic';sessionStorage.removeItem('nekoNext')}catch{}
 const catReact=NOTES.map(()=>({until:0,type:'',start:0}));
 let audioEpoch=0,playerBuffers=[],classicSession=0,calTimer;
 function audioInit(){
@@ -383,8 +384,6 @@ function drawScene(canvas,t,kind){
  // A few foreground blossoms at the stage edges.
  blossom(c,40,432,11);blossom(c,861,433,11);
 }
-// Classic shares the parent document with Hardcore. Only the visible
-// game should own an animation loop or an audio context.
 let classicFrame=null;
 function parkClassic(){
  classicSession++;
@@ -402,11 +401,6 @@ function parkClassic(){
   if(canvas)canvas.width=canvas.height=0
  }
  backdrop=null
-}
-function wakeClassic(){
- $('app').hidden=false;
- renderModes();window.scrollTo(0,0);
- if(classicFrame===null)classicFrame=requestAnimationFrame(loop)
 }
 function loop(ms){const t=ms/1000-perfStart;if(screen==='game'){playFrame(ms);if(run&&!paused)drawScene($('stage'),Math.max(0,run.lastTime),'game')}else if(screen==='menu')drawScene($('heroCanvas'),t,'menu');else drawScene($('resultCanvas'),t,'results');classicFrame=requestAnimationFrame(loop)}
 classicFrame=requestAnimationFrame(loop);

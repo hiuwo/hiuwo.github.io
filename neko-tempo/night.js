@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s), cv=$('canvas'),g=cv.getContext('2d'),modal=$('dialog');
 function read(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
-const prefs=read('nekoTempo_prefs',{}),offsets=read('nightTrimV6',{});
+const prefs=read('nekoTempo_prefs',{muted:false,volume:.85,offset:0}),offsets=read('nightTrimV6',{});
 const tracks=[
  ['Prelude in C','J. S. Bach','gravity',144,'Gravity works. I checked.'],
  ['Rondo alla turca','W. A. Mozart','heist',168,'The fish came willingly.'],
@@ -74,7 +74,8 @@ function layout(n){
   list.scrollTop+=active.getBoundingClientRect().top-list.getBoundingClientRect().top-6
  }
 }
-let song=0,bt=!!prefs.bluetoothMode,confirmed=window.parent!==window&&parent.nightConfirmed?.(),ac,bus,source,state='menu',chart,beat,end,origin,delay,travel,frame;
+let song=0,bt=!!prefs.bluetoothMode,confirmed=false,ac,bus,source,state='menu',chart,beat,end,origin,delay,travel,frame;
+try{confirmed=sessionStorage.getItem('nekoNext')==='hardcore';sessionStorage.removeItem('nekoNext')}catch{}
 const favourites=new Set(read('nightStars',[]));
 let preview=null,requestNumber=0,disposed=false;
 const clips=new Map();
@@ -164,7 +165,7 @@ function dialog(title,body,buttons){
  modal.classList.remove('result');modal.innerHTML='<h2>'+title+'</h2><p>'+body+'</p>';
  buttons.forEach(([label,fn],i)=>{let el=document.createElement('button');el.textContent=label;el.className=i?'box':'go';el.onclick=()=>{modal.close();fn()};modal.append(el)});modal.showModal()
 }
-function choose(play){function pick(b){confirmed=true;output(b);if(parent!==window)parent.nightAudio(b);if(play)start()}
+function choose(play){function pick(b){confirmed=true;output(b);prefs.bluetoothMode=b;prefs.offset=prefs.trim?.[b?'bluetooth':'standard']??0;save('nekoTempo_prefs',prefs);if(play)start()}
  dialog('Audio output','Speaker or wired headphones play each note on hit. Bluetooth plays every note on time and gives visual feedback for taps.',[['Speaker / wired',()=>pick(false)],['Bluetooth',()=>pick(true)]])}
 $('#reset').onclick=()=>{
  dialog('Reset Hardcore progress?', 'Delete all best scores, result cards and Full Combo badges for both 4 and 6 keys on this device? This cannot be undone.<br><br>Favourites, settings and the original Neko Tempo are kept.',[
@@ -189,8 +190,10 @@ if(!speed.value)speed.value='1.5';
 speed.onchange=()=>save('nightScrollV5',speed.value);
 // Only replace the menu document. A paused run or open result must survive.
 function protectNight(active){
- if(parent!==window)parent.protectRun?.(active)
+ if(active)addEventListener('beforeunload',warnNightExit);
+ else removeEventListener('beforeunload',warnNightExit)
 }
+function warnNightExit(e){e.preventDefault();e.returnValue=true}
 function refreshNightMenu(){
  if(state==='menu'&&!modal.open)location.reload()
 }
@@ -206,12 +209,28 @@ function restoreMenu(){
 }
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 addEventListener('pageshow',()=>requestAnimationFrame(restoreMenu));
-if(parent!==window){
- const back=$('header a');
-
- back.onclick=e=>{e.preventDefault();parent.leaveNight()};
- addEventListener('keydown',e=>{if(e.key==='Escape'&&state==='menu'&&!modal.open)parent.leaveNight()});
+function leaveNight(e){
+ if(e&&(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey))return;
+ e?.preventDefault();
+ if(!canLeaveNight())return;
+ protectNight(false);
+ try{sessionStorage.setItem('nekoNext',confirmed?'classic':'')}catch{}
+ location.assign(new URL('./'+location.search,document.baseURI).href)
 }
+$('header a').onclick=leaveNight;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&state==='menu'&&!modal.open)leaveNight()});
+addEventListener('pagehide',disposeNight);
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+function fitNight(){
+ const vv=window.visualViewport;
+ const height=vv&&vv.scale===1?Math.min(innerHeight,vv.height):innerHeight;
+ document.documentElement.style.setProperty('--visible',Math.floor(height)+'px')
+}
+window.visualViewport?.addEventListener('resize',fitNight);
+addEventListener('resize',fitNight);
+addEventListener('pageshow',fitNight);
+document.addEventListener('visibilitychange',fitNight);
+fitNight();
 
 // Each step is a sixteenth. Lead and playable notes share the same timeline.
 function score(i){
@@ -587,17 +606,17 @@ onkeydown=e=>{
  const l=keys.indexOf(e.key.toLowerCase());if(l>=0)hit(l,e)
 };
 onkeyup=e=>release(inputId(e),e.timeStamp);
-function laneAt(e){return Math.max(0,Math.min(lanes-1,Math.floor((e.clientX-C)/L+half)))}
+function laneAt(e){return Math.max(0,Math.min(lanes-1,Math.floor((e.clientX-cv.getBoundingClientRect().left-C)/L+half)))}
 cv.onpointerdown=e=>{
- if(state!=='play'||e.clientY<topY||e.button!==0)return;
+ if(state!=='play'||e.clientY<cv.getBoundingClientRect().top+topY||e.button!==0)return;
  e.preventDefault();if(cv.isConnected&&cv.hasPointerCapture&&e.isTrusted)cv.setPointerCapture(e.pointerId);
  const l=laneAt(e);fingers.set(e.pointerId,hit(l,e))
 };
 cv.onpointermove=e=>{
  const from=fingers.get(e.pointerId);
- if(!from||from.duration||state!=='play'||e.clientY<topY)return;
+ if(!from||from.duration||state!=='play'||e.clientY<cv.getBoundingClientRect().top+topY)return;
  const l=laneAt(e);
- if(Math.abs(l-from.l)!==1||Math.abs((e.clientX-C)/L+half-l-.5)>.42)return;
+ if(Math.abs(l-from.l)!==1||Math.abs((e.clientX-cv.getBoundingClientRect().left-C)/L+half-l-.5)>.42)return;
  const n=hit(l,e,from);
  if(n)fingers.set(e.pointerId,n)
 };
@@ -623,10 +642,10 @@ function canLeaveNight(){
  return confirm(state==='results'?'Leave these results and switch to Neko Tempo?':'Switch to Neko Tempo? Your current run will end.')
 }
 function switchLink(){
- if(parent===window)return;
+
  const link=document.createElement('button');
  link.className='switchMode';link.textContent='Switch to Neko Tempo';
- link.onclick=()=>parent.leaveNight();
+ link.onclick=leaveNight;
  modal.append(link)
 };
 cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{
