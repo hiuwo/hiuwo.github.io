@@ -1,5 +1,5 @@
 'use strict';
-const $=s=>document.querySelector(s), cv=$('canvas'),g=cv.getContext('2d'),modal=$('dialog');
+const $=s=>document.querySelector(s), cv=$('#stage'),g=cv.getContext('2d'),modal=$('dialog');
 function read(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
 const prefs=read('nekoTempo_prefs',{muted:false,volume:.85,offset:0}),offsets=read('nightTrimV6',{});
@@ -20,8 +20,8 @@ const atlas=new Image();atlas.src='hype.webp';
 // + .32 for the second note of a chord. Blend mean effort/sec (58%)
 // with the 90th percentile of two-second runs (42%). Precomputed here
 // so the menu doesn't have to solve all fourteen charts at startup.
-const difficulty={4:[6.32,6.24,4.39,5.38,7.07,5.47,6.71],
-                  6:[10.45,8.38,8.85,10.40,9.55,8.76,12.32]};
+const difficulty={4:[6.32,6.94,5.01,5.87,7.56,6.08,7.35],
+                  6:[10.45,8.49,8.85,10.40,9.87,9.13,12.46]};
 let levels,order;
 const themes=[
  ['Midnight','#28ebff','#bc7aff','#ff348b'],
@@ -135,11 +135,47 @@ function starButton(btn,i){
   save('nightStars',[...favourites]);starButton(btn,i)
  }
 }
+// Compose the banner once per selection. The stage uses the exact same
+// bitmap, including the song's colour grade and the selected cat.
+const art=$('#art'),baseArt=new Image();
+let bannerRevision=0;
+function gradeBanner(){return 'hue-rotate('+[0,0,-38,45,84,142,200][song]+'deg)'}
+function paintBanner(){
+ if(!baseArt.complete||!baseArt.naturalWidth)return;
+ const ctx=art.getContext('2d'),w=art.width,h=art.height;
+ ctx.clearRect(0,0,w,h);ctx.save();
+ ctx.filter=gradeBanner();
+ if(!theme)ctx.drawImage(baseArt,0,0,w,h);
+ else{
+  const pose=[-1,0,1,2,-1,1,2][song];
+  if(pose<0||!stages.naturalWidth){
+   const sw=300*w/h;
+   ctx.drawImage(baseArt,(1024-sw)*.745,0,sw,300,0,0,w,h)
+  }else{
+   // Feather the pose into the landscape on the left of the wide strip.
+   ctx.drawImage(baseArt,0,0,450,300,0,0,h*1.5,h);
+   ctx.globalCompositeOperation='destination-in';
+   const edge=ctx.createLinearGradient(w-h,0,w-h*.75,0);
+   edge.addColorStop(0,'white');edge.addColorStop(1,'transparent');
+   ctx.fillStyle=edge;ctx.fillRect(0,0,w,h);
+   ctx.globalCompositeOperation='destination-over';
+   ctx.drawImage(stages,pose*320+4,(theme-1)*320+4,312,312,w-h,0,h,h)
+  }
+ }
+ // Older WebKit builds lack Canvas filters. Tint the shared bitmap there.
+ if(!('filter' in ctx)&&song>1){
+  ctx.globalCompositeOperation='soft-light';
+  ctx.fillStyle=['','','#38ebc7','#ba79ff','#ff6898','#ff4874','#ffad4f'][song];
+  ctx.fillRect(0,0,w,h)
+ }
+ ctx.restore();bannerRevision++
+}
+baseArt.onload=paintBanner;
+stages.onload=()=>{if(theme)paintBanner()};
 function select(i){
  song=i;const [name,author,img,bpm,line]=tracks[i];
- const art=$('#art');
- art.src=theme?'banner'+theme+'.webp':(i%2?'heist':'gravity')+'.webp';
- art.style.filter=theme?'none':'hue-rotate('+[0,0,-38,45,84,142,200][i]+'deg)';
+ const src=theme?'banner'+theme+'.webp':(i%2?'heist':'gravity')+'.webp';
+ if(baseArt.getAttribute('src')===src)paintBanner();else baseArt.src=src;
  $('#chapter').textContent='CASE 0'+(order.indexOf(i)+1)+'　/　'+img.toUpperCase();$('#quip').textContent='“'+line+'”';
  const pos=$('#list').scrollTop;$('#list').innerHTML=order.map((j,pos)=>{const [title,by,file,b]=tracks[j];return '<div class=trackRow><button class=track aria-pressed="'+(i===j)+'"><i>0'+(pos+1)+'</i><span>'+title.replace('(remixed)','<em>(remixed)</em>')+'<small>'+by+'<span class=tempo> · '+b+' BPM</span></small></span><strong>LV '+levels[j]+'</strong></button>'+recordButton(j)+'<button class=star><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 15 8.4 22 9.3 16.9 14.3 18.2 21.4 12 18 5.8 21.4 7 14.3 2 9.3 9 8.4Z"/></svg></button></div>'}).join('');
  document.querySelectorAll('.trackRow').forEach((el,k)=>{
@@ -468,7 +504,7 @@ function finish(){
 }
 function judge(k,t){
  stats[k]++;stats.combo=k==='miss'||k==='extra'?0:stats.combo+1;stats.max=Math.max(stats.combo,stats.max);
- tier=Math.floor(stats.combo/50);
+ tier=Math.min(6,Math.floor(stats.combo/50));
  if(stats.combo&&stats.combo%50===0)milestone=t;
  if(!stats.combo)milestone=-9;
  label=k.toUpperCase();at=t;tint=({perfect:'#fff184',great:'#61ffff',good:'#c6aaff'})[k]||'#ff488c'
@@ -621,6 +657,44 @@ function arrange(data,secondsPerBeat=beat){
   if(path.ol===null)q.octave=null;else {q.octave.l=path.ol;q.octave.hand=1-path.side}
   path=path.prev
  }
+ // Add octave accents after routing the lead, preserving every melody lane
+ // and slide. Keep a recovery gap on each side of the second thumb.
+ const unit=secondsPerBeat/4;
+ const free=n=>n.s+Math.round((n.duration||0)/unit);
+ const ordered=groups.flatMap(q=>q.octave?[q.main,q.octave]:[q.main]);
+ let lastPair=-Infinity,added=0;
+ for(let i=0;i<groups.length;i++){
+  const q=groups[i],n=q.main,s=q.s,next=groups[i+1]?.main;
+  if(q.octave){lastPair=s;continue}
+  if(n.slide||next?.slide||s-lastPair<16)continue;
+  const gap=(next?.s??data.step)-s,rest=s-(groups[i-1]?.s??-8);
+  const sparse=gap>=4||rest>=4;
+  if(!sparse&&(s%4||s-lastPair<(lanes===4?40:32)))continue;
+  if(sparse&&s%2&&gap<4)continue;
+  if(groups.slice(i+1,i+8).some(g=>g.octave&&g.s-s<8))continue;
+  const hand=1-n.hand;
+  const before=ordered.findLast(a=>a.s<s&&a.hand===hand);
+  const after=ordered.find(a=>a.s>s&&a.hand===hand);
+  if(before&&s-free(before)<2||after&&after.s-s<2)continue;
+  // Avoid repeated jacks, stretched reaches and neighbouring centre keys.
+  const choices=[];
+  for(let l=hand*half;l<(hand+1)*half;l++){
+   if(Math.abs(l-n.l)<2)continue;
+   if(before&&s-free(before)<=2&&Math.abs(l-before.l)!==1)continue;
+   if(after&&after.s-s<=2&&Math.abs(l-after.l)!==1)continue;
+   choices.push(l)
+  }
+  if(!choices.length)continue;
+  const partner={hand,s,l:choices[added%choices.length],p:n.p+(hand?12:-12)};
+  // Sustain both through a rest, or leave the lead free to tap over
+  // a pedal tone. Never extend a pedal into a slide or another chord.
+  if(n.duration&&added%3!==1)partner.duration=n.duration;
+  else if(!n.duration&&gap===2&&!next.duration&&!groups[i+1].octave&&
+          (!after||after.s-s>=6)&&data.step-s>=4&&!groups[i+2]?.main.slide){
+   partner.duration=4*unit
+  }
+  q.octave=partner;lastPair=s;added++
+ }
  return {...data,fills,notes:groups.flatMap(q=>q.octave?[q.main,q.octave]:[q.main])}
 }
 const held=new Map(),fingers=new Map();
@@ -690,7 +764,7 @@ function disposeNight(){
  if(ac&&ac.state!=='closed')ac.close().catch(()=>{});
  ac=bus=null;
  cv.hidden=true;
- for(const canvas of [cv,scene,light])canvas.width=canvas.height=0
+ for(const canvas of [cv,scene,light,art])canvas.width=canvas.height=0
 }
 function canLeaveNight(){
  if(state==='menu')return !modal.open||confirm('Close this screen and switch to Neko Tempo?');
@@ -1025,43 +1099,42 @@ function hud(t,pulse){
 const scene=document.createElement('canvas');
 let sceneKey='';
 function backdrop(){
- const img=$('#art'),key=[theme,stages.naturalWidth,W,H,tier,song,atlas.naturalWidth,img.currentSrc,img.complete].join('/');
+ const key=[theme,stages.naturalWidth,W,H,tier,song,atlas.naturalWidth,bannerRevision].join('/');
  if(sceneKey!==key){
   sceneKey=key;
   const scale=Math.min(2,cv.width/W);
   scene.width=Math.round(W*scale);scene.height=Math.round(H*.84*scale);
   const c=scene.getContext('2d');c.scale(scale,scale);
-  const w=Math.max(W,H*1.63),h=w*9/16;
-  if(theme&&stages.naturalWidth){
-   const pose=tier>=3?2:tier?1:0,sz=topY*1.1;
-   const sx=pose*320+4,sy=(theme-1)*320+4;
-   c.globalAlpha=.46;c.drawImage(stages,sx,sy,312,312,0,0,W,H*.84);c.globalAlpha=1;
-   const shade=c.createLinearGradient(0,0,0,topY*1.6);
-   shade.addColorStop(0,palette[0]+'45');shade.addColorStop(1,'#070419eb');
-   c.fillStyle=shade;c.fillRect(0,0,W,H*.84);
-   const patch=document.createElement('canvas');patch.width=patch.height=312;
-   const pc=patch.getContext('2d');pc.drawImage(stages,sx,sy,312,312,0,0,312,312);
-   pc.globalCompositeOperation='destination-in';
-   const edge=pc.createRadialGradient(156,156,98,156,156,156);
-   edge.addColorStop(0,'white');edge.addColorStop(1,'transparent');
-   pc.fillStyle=edge;pc.fillRect(0,0,312,312);
-   c.drawImage(patch,C-sz/2,0,sz,sz)
-  }else if(img.naturalWidth){
-   c.save();c.filter=img.style.filter;
-   c.drawImage(img,(W-w)*.65,-h*.08,w,h);c.restore()
-  }
-  if(!theme&&tier&&atlas.naturalWidth){
-   const cell=tier-1,size=topY*1.14;
-   const x=C-size*.5,y=tier===6?6:tier===3?topY*.105:-size*.105;
+  // Keep the face inside the header on portrait displays. Let the
+  // landscape fade into the highway without stretching it vertically.
+  const w=Math.max(W,topY*2.12),h=w*9/16;
+  c.fillStyle='#090818';c.fillRect(0,0,W,H*.84);
+  const sheet=theme?stages:atlas;
+  if(!tier||!sheet.naturalWidth){
+   c.drawImage(art,(W-w)*.65,(topY-h)*.36,w,h)
+  }else{
+   // Keep only the landscape behind the new pose, mirrored at centre.
+   c.save();c.globalAlpha=.74;
+   for(let side=0;side<2;side++){
+    if(side){c.translate(W,0);c.scale(-1,1)}
+    c.drawImage(art,0,0,480,675,0,0,Math.max(C,h*480/675),Math.max(h,C*675/480))
+   }
+   c.restore();
+   const cell=theme?(tier-1)%3:tier-1,size=topY*1.14;
+   const x=C-size*.5,y=theme?-.04*size:tier===6?6:tier===3?topY*.105:-size*.105;
    const patch=document.createElement('canvas');patch.width=patch.height=506;
-   const pc=patch.getContext('2d');
-   pc.drawImage(atlas,cell%2*512+3,Math.floor(cell/2)*512+3,506,506,0,0,506,506);
-   pc.globalCompositeOperation='destination-in';
+   const pc=patch.getContext('2d');pc.filter=gradeBanner();
+   if(theme)pc.drawImage(sheet,cell*320+4,(theme-1)*320+4,312,312,0,0,506,506);
+   else pc.drawImage(sheet,cell%2*512+3,Math.floor(cell/2)*512+3,506,506,0,0,506,506);
+   pc.filter='none';pc.globalCompositeOperation='destination-in';
    const mask=pc.createLinearGradient(0,0,506,0);
    mask.addColorStop(0,'transparent');mask.addColorStop(.21,'white');mask.addColorStop(.79,'white');mask.addColorStop(1,'transparent');
    pc.fillStyle=mask;pc.fillRect(0,0,506,506);
-   c.beginPath();c.rect(0,0,W,topY);c.clip();c.drawImage(patch,x,y,size,size)
+   c.save();c.beginPath();c.rect(0,0,W,topY);c.clip();c.drawImage(patch,x,y,size,size);c.restore()
   }
+  const veil=c.createLinearGradient(0,topY*.77,0,topY*1.16);
+  veil.addColorStop(0,'transparent');veil.addColorStop(.78,'#090818');veil.addColorStop(1,'#090818');
+  c.fillStyle=veil;c.fillRect(0,0,W,H*.84)
  }
  g.drawImage(scene,0,0,W,H*.84)
 }
