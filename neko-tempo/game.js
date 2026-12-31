@@ -22,6 +22,7 @@ const MODES=[
  {id:'recital',name:'Recital',bpm:116,perfect:.065,good:.125,guide:false,stars:'★★☆',desc:'Echo by ear. No note hints.',charts:[A,B,A,C,M,N,B,C],glyph:'♫'},
  {id:'encore',name:'Night encore',bpm:148,perfect:.027,good:.064,guide:false,stars:'★★★',desc:'Syncopations, fast notes, no hints.',charts:[A,swing([0,0,1,2,2,1,1],[0,.5,1.5,3,4,5.5,6]),swing([2,2,3,4,4,3,2,1],[0,.5,1,2.5,3,4.5,6,7]),C,swing([1,1,2,0,1,2,3,2,0],[0,.5,1.5,2,3,3.5,4.5,6,7]),swing([1,2,3,2,1,0,1,4],[0,.5,1,2.5,3,4.5,5,6.5]),swing([2,2,3,4,4,3,2,1],[0,.5,1,1.5,3,4,5.5,7]),B,swing([0,0,1,2,1,0,0],[0,1.5,2,3.5,4,5.5,6]),C],glyph:'✦'}
 ];
+for(const m of MODES)m.bpm=+(m.bpm*.95).toFixed(2);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('nekoTempo_'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('nekoTempo_'+k,JSON.stringify(v))}catch{}}};
 let prefs=store.get('prefs',{muted:false,volume:.85,offset:0}),best=store.get('best',{}),selected=store.get('mode','recital');if(!MODES.some(m=>m.id===selected))selected='recital';
 prefs.bluetoothMode=!!prefs.bluetoothMode;
@@ -66,18 +67,41 @@ function inputClock(stamp){
  const lag=Number.isFinite(stamp)?performance.now()-stamp:0;
  return ctx.currentTime-(lag>=0&&lag<250?lag/1000:0);
 }
-function tone(midi,time,duration=.38,amp=.15,voice='bell'){
- if(!ctx||!bus)return;
- const hz=440*Math.pow(2,(midi-69)/12),target=bus;
- const partials=voice==='bell'?[[1,1],[2,.20],[3.01,.09],[4.04,.035]]:voice==='masked'?[[1,1],[2,.07],[3.01,.018]]:voice==='bass'?[[1,1],[2,.12]]:[[1,1],[2,.12]];
- for(const [mul,vol] of partials){const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=hz*mul;g.gain.setValueAtTime(0.0001,time);g.gain.exponentialRampToValueAtTime(Math.max(.0002,amp*vol),time+(voice==='masked'?.015:.009));g.gain.exponentialRampToValueAtTime(.0001,time+Math.max(.06,duration*(mul===1?1:.55)));o.connect(g);g.connect(target);o.start(time);o.stop(time+duration+.04)}
-}
 function tick(time,accent,soft=false){if(!ctx)return;const o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.setValueAtTime(accent?740:460,time);o.frequency.exponentialRampToValueAtTime(accent?350:250,time+.045);g.gain.setValueAtTime(.0001,time);g.gain.exponentialRampToValueAtTime(soft?.035:.09,time+.003);g.gain.exponentialRampToValueAtTime(.0001,time+.075);o.connect(g);g.connect(bus);o.start(time);o.stop(time+.08)}
-function accompaniment(time,beat,spb,response=false){
- // In the response there is no automatic bell-range chord: only low bass
- // and the distinctly unpitched metronome. All high bells come from the player.
- const root=beat%8<4?50:45;const third=root===50?54:49;const fifth=root===50?57:52;
- tone(root,time,spb*.65,.055,'bass');if(!response&&beat%2===0){tone(third,time+.012,spb*.82,.020,'soft');tone(fifth,time+.016,spb*.82,.014,'soft')}
+// Mix the backing once. No musical event depends on a canvas frame.
+function prepareBacking(r){
+ const rate=24000,buffer=ctx.createBuffer(1,Math.ceil((r.total+.5)*rate),rate);
+ const out=buffer.getChannelData(0),samples=new Map();
+ function put(t,key,volume){
+  if(!samples.has(key)){
+   const click=key==='strong'||key==='soft',echo=key<0;
+   const hz=click?(key==='strong'?740:460):440*2**((Math.abs(key)-69)/12);
+   const data=new Float32Array(Math.round(rate*(click?.08:.5)));
+   for(let j=0;j<data.length;j++){
+    const x=j/rate,a=2*Math.PI*hz*x;
+    const wave=click?Math.sin(a*(.54+.46*Math.exp(-x*55))):Math.sin(a)+(echo?.07:.18)*Math.sin(2*a)*Math.exp(-10*x)+.055*Math.sin(3.01*a)*Math.exp(-16*x);
+    data[j]=wave*Math.min(1,x/(click?.002:echo?.014:.004),(data.length-j)/100)*Math.exp(-x*(click?65:echo?19:14))
+   }
+   samples.set(key,data)
+  }
+  const a=samples.get(key),n=Math.round(t*rate);
+  for(let j=0;j<a.length&&n+j<out.length;j++)out[n+j]+=a[j]*volume
+ }
+ for(const e of r.events){
+  const t=e.time;
+  if(e.kind==='tick')put(t,e.beat%4?'soft':'strong',e.beat<4?.095:.035);
+  if(e.kind==='lead')put(t,NOTES[e.n].midi,.205);
+  if(e.kind==='echo')put(t,-NOTES[e.n].midi,.126);
+  if(e.kind==='back'){
+   const root=e.beat%8<4?50:45;
+   put(t,root,.065);
+   if(!e.response&&e.beat%2===0){put(t+.012,root+4,.025);put(t+.016,root+7,.02)}
+  }
+ }
+ const src=ctx.createBufferSource();src.buffer=buffer;src.connect(bus);
+ r.start=ctx.currentTime+.24;
+ r.offset=prefs.offset?prefs.offset/1000:clamp(ctx.outputLatency||0,0,.4);
+ src.start(r.start);r.source=src
 }
 function setBluetoothMode(enabled){
  const next=!!enabled;if(next!==prefs.bluetoothMode){
@@ -94,8 +118,8 @@ function setBluetoothMode(enabled){
 function setVolume(){if(bus&&ctx)bus.gain.setTargetAtTime(prefs.muted?0:prefs.volume,ctx.currentTime,.03);$('soundBtn').textContent=prefs.muted?'♪̸':'♫';$('soundBtn').setAttribute('aria-label',prefs.muted?'Unmute sound':'Mute sound');store.set('prefs',prefs)}
 function react(n,type='hit',dur=.32){const now=performance.now()/1000;catReact[n]={start:now,until:now+dur,type};}
 function renderModes(){ $('modes').innerHTML=MODES.map(m=>'<button class="modeCard '+(m.id===selected?'active':'')+'" data-mode="'+m.id+'" aria-pressed="'+(m.id===selected)+'"><div class="modeTop"><span class="modeGlyph">'+m.glyph+'</span><span class="modeName">'+m.name+'</span><span class="stars">'+m.stars+'</span></div><small>'+m.desc+'</small><div class="modeMeta">'+m.bpm+' BPM · '+Math.round(m.good*1000)+' ms'+(best[bestKey(m.id)]?' · BEST '+best[bestKey(m.id)].score:'')+'</div></button>').join('');document.querySelectorAll('.modeCard').forEach(el=>el.onclick=()=>{selected=el.dataset.mode;store.set('mode',selected);renderModes()})}
-function show(name){screen=name;['menu','game','results'].forEach(s=>$(s).hidden=s!==name);$('settingsBtn').hidden=name==='game'}
-function stopRun(){if(ctx&&ctx.state==='suspended')ctx.resume().catch(()=>{});if(ctx)nextBus();run=null;paused=false;hideModal();clearPads()}
+function show(name){document.querySelector('.editions').hidden=name!=='menu';screen=name;['menu','game','results'].forEach(s=>$(s).hidden=s!==name);$('settingsBtn').hidden=name==='game'}
+function stopRun(){run?.source?.stop();if(ctx&&ctx.state==='suspended')ctx.resume().catch(()=>{});if(ctx)nextBus();run=null;paused=false;hideModal();clearPads()}
 function home(){stopRun();show('menu');renderModes()}
 function createRun(m,practice=false){
  const spb=60/m.bpm, charts=practice?MODES[0].charts.slice(0,4):m.charts,bluetooth=!!prefs.bluetoothMode;
@@ -167,17 +191,28 @@ async function startGame(practice=false){
  if(!audioModeConfirmed){confirmAudioOutput(practice);return}
  if(run)stopRun();
  try{await audioInit(); nextBus()}catch(e){showModal('error','Sound unavailable','<p>'+String(e.message||e)+'</p><p>Try allowing audio, then start again.</p>');return;}
- const m=practice?MODES[0]:MODES.find(x=>x.id===selected);run=createRun(m,practice);paused=false;show('game');hideModal();$('gameTitle').textContent='Ode to Joy';$('modeLabel').textContent=(practice?'Practice · Guided':m.name+' · '+m.bpm+' BPM')+(run.bluetooth?' · Bluetooth':'');$('instruction').textContent=run.bluetooth?'Bluetooth mode: soft echo plays automatically; taps give visual feedback.':'Use A S D F G or tap the bells.';$('score').textContent='0';$('combo').textContent='0';$('roundLabel').textContent='GET READY';$('feedback').className='feedback';$('progressFill').style.width='0%';$('meter').innerHTML=Array.from({length:10},()=>'<i class="on"></i>').join('');renderPhraseTimeline(run,phraseTimeline(run,-.24));clearPads();document.activeElement?.blur();window.scrollTo(0,0)
+ const m=practice?MODES[0]:MODES.find(x=>x.id===selected);run=createRun(m,practice);prepareBacking(run);paused=false;show('game');hideModal();$('gameTitle').textContent='Ode to Joy';$('modeLabel').textContent=(practice?'Practice · Guided':m.name+' · '+m.bpm+' BPM')+(run.bluetooth?' · Bluetooth':'');$('instruction').textContent=run.bluetooth?'Bluetooth mode: soft echo plays automatically; taps give visual feedback.':'Use A S D F G or tap the bells.';$('score').textContent='0';$('combo').textContent='0';$('roundLabel').textContent='GET READY';$('feedback').className='feedback';$('progressFill').style.width='0%';$('meter').innerHTML=Array.from({length:10},()=>'<i class="on"></i>').join('');renderPhraseTimeline(run,phraseTimeline(run,-.24));clearPads();document.activeElement?.blur();window.scrollTo(0,0)
 }
 function clearPads(){document.querySelectorAll('.pad').forEach(p=>p.classList.remove('lit','guide','hit','wrong','locked'))}
-const pads=$('pads');NOTES.forEach((note,i)=>{const b=document.createElement('button');b.className='pad';b.dataset.note=i;b.style.setProperty('--light',note.light);b.style.setProperty('--dark',note.dark);b.setAttribute('aria-label',note.name+' '+note.cat+' bell, key '+note.key);b.innerHTML='<span class="note">'+note.name+'</span><span class="little">'+note.cat+'</span><span class="key">'+note.key+'</span>';b.addEventListener('pointerdown',e=>{e.preventDefault();if(e.button!==0&&e.pointerType==='mouse')return;playInput(i,e.timeStamp)});b.addEventListener('click',e=>{if(e.detail===0)playInput(i,e.timeStamp)});pads.append(b)});
+const padTouches=new Map();
+const pads=$('pads');NOTES.forEach((note,i)=>{const b=document.createElement('button');b.className='pad';b.dataset.note=i;b.style.setProperty('--light',note.light);b.style.setProperty('--dark',note.dark);b.setAttribute('aria-label',note.name+' '+note.cat+' bell, key '+note.key);b.innerHTML='<span class="note">'+note.name+'</span><span class="little">'+note.cat+'</span><span class="key">'+note.key+'</span>';b.addEventListener('pointerdown',e=>{e.preventDefault();if(e.button!==0&&e.pointerType==='mouse')return;padTouches.set(e.pointerId,i);if(e.isTrusted)b.setPointerCapture?.(e.pointerId);playInput(i,e.timeStamp)});b.addEventListener('click',e=>{if(e.detail===0)playInput(i,e.timeStamp)});pads.append(b)});
+pads.onpointermove=e=>{
+ if(!padTouches.has(e.pointerId))return;
+ const rect=pads.getBoundingClientRect();
+ if(e.clientY<rect.top||e.clientY>rect.bottom||e.clientX<rect.left||e.clientX>=rect.right)return;
+ const next=Math.min(4,Math.floor(5*(e.clientX-rect.left)/rect.width));
+ let prev=padTouches.get(e.pointerId);
+ while(prev!==next){prev+=Math.sign(next-prev);playInput(prev,e.timeStamp)}
+ padTouches.set(e.pointerId,next)
+};
+pads.onpointerup=pads.onpointercancel=pads.onlostpointercapture=e=>padTouches.delete(e.pointerId);
 function flashPad(n,type='lit',ms=160){const el=pads.children[n];el.classList.remove('hit','wrong');el.classList.add('lit',type);clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('lit','hit','wrong'),ms)}
-function feedback(text,bad=false){const f=$('feedback');f.textContent=text;f.className='feedback'+(bad?' bad':'');void f.offsetWidth;f.classList.add('pop')}
+function feedback(text,bad=false){const f=$('feedback');f.textContent=text;f.className='feedback'+(bad?' bad':'');f.classList.add('pop');for(const a of f.getAnimations?.()||[])a.currentTime=0}
 function updateScore(){if(!run)return;$('score').textContent=run.score.toLocaleString();$('combo').textContent=run.combo;$('meter').querySelectorAll('i').forEach((x,i)=>x.classList.toggle('on',i<Math.max(0,10-Math.floor((run.miss+run.wrong+run.extras)/2))))}
 function playInput(n,stamp){
  if(cal){calibrateTap(stamp);return}
  if(screen!=='game'||!run||paused)return;
- const r=run,t=inputClock(stamp)-r.start-prefs.offset/1000;
+ const r=run,t=inputClock(stamp)-r.start-r.offset;
  if(t<0)return;
  // Nearest unjudged target, including a small lookahead into response.
  let goal=null,diff=Infinity;
@@ -192,10 +227,8 @@ function playInput(n,stamp){
 }
 function playFrame(){
  if(!run||paused)return;
- const r=run,t=ctx.currentTime-r.start,judgeT=t-prefs.offset/1000;r.lastTime=judgeT;
- // Audio is scheduled ahead against the high-resolution AudioContext clock.
- while(r.eventIndex<r.events.length&&r.events[r.eventIndex].time<t+.15){const ev=r.events[r.eventIndex++],at=Math.max(ctx.currentTime+.003,r.start+ev.time);if(ev.kind==='lead')tone(NOTES[ev.n].midi,at,Math.min(.5,r.spb*.92),.17);if(ev.kind==='echo')tone(NOTES[ev.n].midi,at,Math.min(.42,r.spb*.77),.108,'masked');if(ev.kind==='tick')tick(at,ev.beat%4===0,ev.beat>=4);if(ev.kind==='back')accompaniment(at,ev.beat,r.spb,ev.response)}
- while(r.visIndex<r.visuals.length&&r.visuals[r.visIndex].time<=judgeT+.012){const ev=r.visuals[r.visIndex++];react(ev.n,'cue');flashPad(ev.n,'lit',Math.min(200,r.spb*800))}
+ const r=run,t=ctx.currentTime-r.start,judgeT=t-r.offset;r.lastTime=judgeT;
+ while(r.visIndex<r.visuals.length&&r.visuals[r.visIndex].time<=judgeT+.012){const ev=r.visuals[r.visIndex++];if(judgeT-ev.time>.15)continue;react(ev.n,'cue',Math.min(.30,r.spb*.44));flashPad(ev.n,'lit',Math.min(170,r.spb*320))}
  for(const g of r.goals){if(g.status)continue;if(g.time>judgeT)break;if(judgeT-g.time>r.m.good+.035){g.status='miss';r.miss++;r.combo=0;feedback('MISS',true);react(g.n,'miss');updateScore()}}
  const timeline=phraseTimeline(r,judgeT),phase=timeline.phase;r.phaseObj=phase;renderPhraseTimeline(r,timeline);
  if(phase.type!==r.lastPhase||phase.round!==r.lastRound){r.lastPhase=phase.type;r.lastRound=phase.round;const phaseEl=$('phase');phaseEl.className='phase '+phase.type;
@@ -338,7 +371,7 @@ function cat(c,x,y,s,index,t,anim=0,state='',beatPulse=0){const n=NOTES[index],o
  if(anim>0&&state!=='miss'){const alpha=Math.min(1,anim*2);c.globalAlpha=alpha;for(let j=0;j<3;j++)sparkle(c,-50+j*54,-190-Math.sin(j*3+anim*5)*13,6+j*2,state==='wrong'?'#ffb3ba':'#fff0aa');c.fillStyle=n.light;c.font='bold 24px Trebuchet MS';c.fillText('♪',43,-153-anim*17);c.globalAlpha=1}
  c.restore();
 }
-function fitCanvas(canvas){const r=canvas.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);if(!r.width||!r.height)return null;const w=Math.round(r.width*d),h=Math.round(r.height*d);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}return canvas.getContext('2d')}
+function fitCanvas(canvas){const r=canvas.getBoundingClientRect(),d=Math.min(innerWidth<700?1.4:2,devicePixelRatio||1);if(!r.width||!r.height)return null;const w=Math.round(r.width*d),h=Math.round(r.height*d);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}return canvas.getContext('2d')}
 let backdrop=null;
 function drawBackdrop(c,t){
  if(!backdrop){
@@ -361,6 +394,6 @@ function drawScene(canvas,t,kind){
  // A few foreground blossoms at the stage edges.
  blossom(c,40,432,11);blossom(c,861,433,11);
 }
-function loop(ms){if($('nightView')?.open){requestAnimationFrame(loop);return}const t=ms/1000-perfStart;if(screen==='game'){playFrame();drawScene($('stage'),t,'game')}else if(screen==='menu')drawScene($('heroCanvas'),t,'menu');else drawScene($('resultCanvas'),t,'results');requestAnimationFrame(loop)}
+function loop(ms){if($('nightView')?.open){requestAnimationFrame(loop);return}const t=ms/1000-perfStart;if(screen==='game'){playFrame();if(run&&!paused)drawScene($('stage'),Math.max(0,run.lastTime),'game')}else if(screen==='menu')drawScene($('heroCanvas'),t,'menu');else drawScene($('resultCanvas'),t,'results');requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
