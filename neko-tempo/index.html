@@ -9,7 +9,7 @@
 #nightView{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:none;overflow:hidden;background:#080716}
 #nightView iframe{width:100%;height:100%;border:0;display:block}
 html:has(#nightView[open]){overflow:hidden}
-</style></head>
+.pad.lit,.pad.hit,.pad.wrong{transition:none}</style></head>
 <body>
 <main id="app">
 <nav class="editions" aria-label="Game mode"><button aria-current="page">Neko Tempo</button><button id="nightBtn">Neko Tempo Hardcore</button></nav><header class="top"><button class="brand" id="homeBtn" aria-label="Home"><span class="brandMark">♪</span><span>NEKO <b>TEMPO</b></span></button><div class="topright"><button class="iconBtn" id="soundBtn" aria-label="Toggle sound">♫</button><button class="iconBtn" id="settingsBtn" aria-label="Settings">⚙</button></div></header>
@@ -40,17 +40,17 @@ html:has(#nightView[open]){overflow:hidden}
 <section class="results" id="results" hidden>
 <div class="resultArt"><canvas id="resultCanvas"></canvas></div><div class="resultBody"><p class="eyebrow">PERFORMANCE COMPLETE</p><div id="rank" class="rank">A</div><h2 id="resultTitle">Great performance!</h2><p id="newBest" class="newBest" hidden>NEW PERSONAL BEST!</p><div class="numbers"><div><span>Score</span><b id="finalScore"></b></div><div><span>Accuracy</span><b id="accuracy"></b></div><div><span>Best combo</span><b id="bestCombo"></b></div></div><div id="breakdown" class="breakdown"></div><div class="actionRow"><button class="primary" id="retryBtn">Play again</button><button class="secondary" id="resultsHome">Menu</button></div></div>
 </section>
-<footer>Original game by hiuwo <span>·</span> <button id="creditsBtn" class="plain">Music & credits</button> <span>·</span> v0.5.0</footer>
+<footer>Original game by hiuwo <span>·</span> <button id="creditsBtn" class="plain">Music & credits</button> <span>·</span> v0.6.0</footer>
 </main>
 <div class="modalBack" id="modalBack" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button id="closeModal" class="close" aria-label="Close">×</button><h2 id="modalTitle"></h2><div id="modalBody"></div></div></div>
 <dialog id="nightView" aria-label="Neko Tempo Hardcore"></dialog>
-<script src="game.js?v=0.5.0"></script>
+<script src="clock.js?v=0.6.0"></script><script src="game.js?v=0.6.0"></script>
 <script>
 const nightView=$('nightView');
 $('nightBtn').onclick=()=>{
  const frame=document.createElement('iframe');
  frame.title='Neko Tempo Hardcore';
- frame.src='hardcore.html?v=0.5.0';
+ frame.src='hardcore.html?v=0.6.0';
  nightView.replaceChildren(frame);
  nightView.showModal();
  frame.focus();

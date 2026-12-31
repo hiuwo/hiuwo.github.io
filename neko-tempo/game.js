@@ -22,10 +22,17 @@ const MODES=[
  {id:'recital',name:'Recital',bpm:116,perfect:.065,good:.125,guide:false,stars:'★★☆',desc:'Echo by ear. No note hints.',charts:[A,B,A,C,M,N,B,C],glyph:'♫'},
  {id:'encore',name:'Night encore',bpm:148,perfect:.027,good:.064,guide:false,stars:'★★★',desc:'Syncopations, fast notes, no hints.',charts:[A,swing([0,0,1,2,2,1,1],[0,.5,1.5,3,4,5.5,6]),swing([2,2,3,4,4,3,2,1],[0,.5,1,2.5,3,4.5,6,7]),C,swing([1,1,2,0,1,2,3,2,0],[0,.5,1.5,2,3,3.5,4.5,6,7]),swing([1,2,3,2,1,0,1,4],[0,.5,1,2.5,3,4.5,5,6.5]),swing([2,2,3,4,4,3,2,1],[0,.5,1,1.5,3,4,5.5,7]),B,swing([0,0,1,2,1,0,0],[0,1.5,2,3.5,4,5.5,6]),C],glyph:'✦'}
 ];
-for(const m of MODES)m.bpm=+(m.bpm*.95).toFixed(2);
+
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('nekoTempo_'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('nekoTempo_'+k,JSON.stringify(v))}catch{}}};
 let prefs=store.get('prefs',{muted:false,volume:.85,offset:0}),best=store.get('best',{}),selected=store.get('mode','recital');if(!MODES.some(m=>m.id===selected))selected='recital';
 prefs.bluetoothMode=!!prefs.bluetoothMode;
+// Previous versions stored absolute delays, sometimes copied across outputs.
+prefs.trim??={};
+prefs.offset=prefs.trim[prefs.bluetoothMode?'bluetooth':'standard']??0;
+function saveTrim(){
+ prefs.trim[prefs.bluetoothMode?'bluetooth':'standard']=prefs.offset;
+ store.set('prefs',prefs)
+}
 const bestKey=(id,bluetooth=prefs.bluetoothMode)=>bluetooth?id+':bluetooth':id;
 let screen='menu',run=null,paused=false,ctx=null,bus=null,modalKind=null,cal=null,perfStart=performance.now()/1000;
 // Per-visit confirmation is deliberately not persisted in localStorage.
@@ -61,12 +68,8 @@ function playPlayerNote(n){
  // Start immediately, not on a scheduled beat; timing correction is scoring-only.
  source.start(0);
 }
-function inputClock(stamp){
- // Convert a keyboard/pointer timestamp to the audio clock without charging
- // the player for a delayed browser callback or slow canvas frame.
- const lag=Number.isFinite(stamp)?performance.now()-stamp:0;
- return ctx.currentTime-(lag>=0&&lag<250?lag/1000:0);
-}
+let clock;
+function inputClock(stamp){return clock.now(stamp)}
 function tick(time,accent,soft=false){if(!ctx)return;const o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.setValueAtTime(accent?740:460,time);o.frequency.exponentialRampToValueAtTime(accent?350:250,time+.045);g.gain.setValueAtTime(.0001,time);g.gain.exponentialRampToValueAtTime(soft?.035:.09,time+.003);g.gain.exponentialRampToValueAtTime(.0001,time+.075);o.connect(g);g.connect(bus);o.start(time);o.stop(time+.08)}
 // Mix the backing once. No musical event depends on a canvas frame.
 function prepareBacking(r){
@@ -100,16 +103,13 @@ function prepareBacking(r){
  }
  const src=ctx.createBufferSource();src.buffer=buffer;src.connect(bus);
  r.start=ctx.currentTime+.24;
- r.offset=prefs.offset?prefs.offset/1000:clamp(ctx.outputLatency||0,0,.4);
+ clock=playbackClock(ctx,r.bluetooth);r.offset=prefs.offset/1000;
  src.start(r.start);r.source=src
 }
 function setBluetoothMode(enabled){
  const next=!!enabled;if(next!==prefs.bluetoothMode){
-  prefs.modeOffsets??={};
-  prefs.modeOffsets[prefs.bluetoothMode?'bluetooth':'standard']=prefs.offset;
-  const saved=prefs.modeOffsets[next?'bluetooth':'standard'];
-  prefs.offset=Number.isFinite(saved)?saved:prefs.offset;
-  prefs.bluetoothMode=next;store.set('prefs',prefs);
+  prefs.offset=prefs.trim[next?'bluetooth':'standard']??0;
+   prefs.bluetoothMode=next;store.set('prefs',prefs);
  }
  $('bluetoothMode').checked=prefs.bluetoothMode;
  $('bluetoothStatus').textContent=prefs.bluetoothMode?'Automatic soft echo · visual judgements only':'Normal mode · notes sound when tapped';
@@ -194,18 +194,7 @@ async function startGame(practice=false){
  const m=practice?MODES[0]:MODES.find(x=>x.id===selected);run=createRun(m,practice);prepareBacking(run);paused=false;show('game');hideModal();$('gameTitle').textContent='Ode to Joy';$('modeLabel').textContent=(practice?'Practice · Guided':m.name+' · '+m.bpm+' BPM')+(run.bluetooth?' · Bluetooth':'');$('instruction').textContent=run.bluetooth?'Bluetooth mode: soft echo plays automatically; taps give visual feedback.':'Use A S D F G or tap the bells.';$('score').textContent='0';$('combo').textContent='0';$('roundLabel').textContent='GET READY';$('feedback').className='feedback';$('progressFill').style.width='0%';$('meter').innerHTML=Array.from({length:10},()=>'<i class="on"></i>').join('');renderPhraseTimeline(run,phraseTimeline(run,-.24));clearPads();document.activeElement?.blur();window.scrollTo(0,0)
 }
 function clearPads(){document.querySelectorAll('.pad').forEach(p=>p.classList.remove('lit','guide','hit','wrong','locked'))}
-const padTouches=new Map();
-const pads=$('pads');NOTES.forEach((note,i)=>{const b=document.createElement('button');b.className='pad';b.dataset.note=i;b.style.setProperty('--light',note.light);b.style.setProperty('--dark',note.dark);b.setAttribute('aria-label',note.name+' '+note.cat+' bell, key '+note.key);b.innerHTML='<span class="note">'+note.name+'</span><span class="little">'+note.cat+'</span><span class="key">'+note.key+'</span>';b.addEventListener('pointerdown',e=>{e.preventDefault();if(e.button!==0&&e.pointerType==='mouse')return;padTouches.set(e.pointerId,i);if(e.isTrusted)b.setPointerCapture?.(e.pointerId);playInput(i,e.timeStamp)});b.addEventListener('click',e=>{if(e.detail===0)playInput(i,e.timeStamp)});pads.append(b)});
-pads.onpointermove=e=>{
- if(!padTouches.has(e.pointerId))return;
- const rect=pads.getBoundingClientRect();
- if(e.clientY<rect.top||e.clientY>rect.bottom||e.clientX<rect.left||e.clientX>=rect.right)return;
- const next=Math.min(4,Math.floor(5*(e.clientX-rect.left)/rect.width));
- let prev=padTouches.get(e.pointerId);
- while(prev!==next){prev+=Math.sign(next-prev);playInput(prev,e.timeStamp)}
- padTouches.set(e.pointerId,next)
-};
-pads.onpointerup=pads.onpointercancel=pads.onlostpointercapture=e=>padTouches.delete(e.pointerId);
+const pads=$('pads');NOTES.forEach((note,i)=>{const b=document.createElement('button');b.className='pad';b.dataset.note=i;b.style.setProperty('--light',note.light);b.style.setProperty('--dark',note.dark);b.setAttribute('aria-label',note.name+' '+note.cat+' bell, key '+note.key);b.innerHTML='<span class="note">'+note.name+'</span><span class="little">'+note.cat+'</span><span class="key">'+note.key+'</span>';b.addEventListener('pointerdown',e=>{e.preventDefault();if(e.button!==0&&e.pointerType==='mouse')return;playInput(i,e.timeStamp)});b.addEventListener('click',e=>{if(e.detail===0)playInput(i,e.timeStamp)});pads.append(b)});
 function flashPad(n,type='lit',ms=160){const el=pads.children[n];el.classList.remove('hit','wrong');el.classList.add('lit',type);clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('lit','hit','wrong'),ms)}
 function feedback(text,bad=false){const f=$('feedback');f.textContent=text;f.className='feedback'+(bad?' bad':'');f.classList.add('pop');for(const a of f.getAnimations?.()||[])a.currentTime=0}
 function updateScore(){if(!run)return;$('score').textContent=run.score.toLocaleString();$('combo').textContent=run.combo;$('meter').querySelectorAll('i').forEach((x,i)=>x.classList.toggle('on',i<Math.max(0,10-Math.floor((run.miss+run.wrong+run.extras)/2))))}
@@ -225,12 +214,12 @@ function playInput(n,stamp){
  const perfect=diff<=r.m.perfect;goal.status=perfect?'perfect':'good';r[goal.status]++;r.combo++;r.bestCombo=Math.max(r.bestCombo,r.combo);r.score+=Math.round((perfect?1000:650)*(1+Math.min(20,r.combo-1)*.02));flashPad(n,'hit');react(n,'hit');
  feedback(perfect?'PERFECT!':'GOOD · '+Math.round(diff*1000)+'ms '+(t<goal.time?'EARLY':'LATE'));updateScore();
 }
-function playFrame(){
+function playFrame(ms=performance.now()){
  if(!run||paused)return;
- const r=run,t=ctx.currentTime-r.start,judgeT=t-r.offset;r.lastTime=judgeT;
- while(r.visIndex<r.visuals.length&&r.visuals[r.visIndex].time<=judgeT+.012){const ev=r.visuals[r.visIndex++];if(judgeT-ev.time>.15)continue;react(ev.n,'cue',Math.min(.30,r.spb*.44));flashPad(ev.n,'lit',Math.min(170,r.spb*320))}
+ const r=run,t=clock.now()-r.start,judgeT=t-r.offset,visualT=judgeT+clock.lead(ms);r.lastTime=visualT;
+ while(r.visIndex<r.visuals.length&&r.visuals[r.visIndex].time<=visualT){const ev=r.visuals[r.visIndex++];if(judgeT-ev.time>.15)continue;react(ev.n,'cue',Math.min(.30,r.spb*.44));flashPad(ev.n,'lit',Math.min(170,r.spb*320))}
  for(const g of r.goals){if(g.status)continue;if(g.time>judgeT)break;if(judgeT-g.time>r.m.good+.035){g.status='miss';r.miss++;r.combo=0;feedback('MISS',true);react(g.n,'miss');updateScore()}}
- const timeline=phraseTimeline(r,judgeT),phase=timeline.phase;r.phaseObj=phase;renderPhraseTimeline(r,timeline);
+ const timeline=phraseTimeline(r,visualT),phase=timeline.phase;r.phaseObj=phase;renderPhraseTimeline(r,timeline);
  if(phase.type!==r.lastPhase||phase.round!==r.lastRound){r.lastPhase=phase.type;r.lastRound=phase.round;const phaseEl=$('phase');phaseEl.className='phase '+phase.type;
   if(phase.type==='count'){phaseEl.textContent='GET READY';$('phaseSub').textContent='Feel the beat · '+timeline.listen.bars+' '+(timeline.listen.bars===1?'bar':'bars')+' to listen to'}
   if(phase.type==='listen'){phaseEl.textContent='WATCH & LISTEN'}
@@ -250,7 +239,7 @@ function playFrame(){
   if($('phaseSub').textContent!==sub)$('phaseSub').textContent=sub;
  }
  const guide=r.m.guide&&phase.type==='play'?r.goals.find(g=>!g.status&&g.time-judgeT<.19&&g.time-judgeT>-.10):null;for(let i=0;i<5;i++)pads.children[i].classList.toggle('guide',!!guide&&guide.n===i);
- $('progressFill').style.width=clamp(judgeT/r.total*100,0,100)+'%';
+ $('progressFill').style.width=clamp(visualT/r.total*100,0,100)+'%';
  if(t>r.total&&judgeT>r.total)finish()
 }
 function finish(){
@@ -269,7 +258,7 @@ function showModal(kind,title,body){modalKind=kind;$('modalTitle').textContent=t
 function hideModal(){if((cal||modalKind==='bellTest')&&ctx){nextBus()}modalKind=null;$('modalBack').hidden=true;cal=null}
 function closeModal(){if(modalKind==='pause'){resume();return}hideModal()}
 function howTo(){showModal('help','How to play','<ol><li><strong>Listen:</strong> the five cats play the phrase. Each bell has a different pitch.</li><li><strong>Echo:</strong> when YOUR TURN appears, use the same notes at the same moment in the beat. Use A S D F G (or 1–5), or tap the bells.</li><li>The two phase bars show how many bars to listen to and how many to play. Each block is one beat; four beats make one bar. Rehearsal shows glowing hints. Recital and Night Encore do not. Wrong notes and stray taps break your combo.</li></ol><p><b>Tip:</b> practise short phrases first, then aim for S rank. Use speakers or wired headphones for the best timing. If you use Bluetooth, switch on Bluetooth mode: the softer echo plays automatically and taps are judged visually.</p><button class="primary" id="helpPractice">Try guided practice</button>');$('helpPractice').onclick=()=>startGame(true)}
-function settings(){if(run&&!paused){pause();return}showModal('settings','Audio & timing','<label class="btSetting"><input type="checkbox" id="btSetting" '+(prefs.bluetoothMode?'checked':'')+'> Bluetooth mode</label><p class="details">In Bluetooth mode, the response melody always plays with a softer sound. Your taps affect only visual judgements and scores, not audio. Personal bests are kept separately.</p><label>Audio volume <span id="volTxt">'+Math.round(prefs.volume*100)+'%</span></label><input type="range" id="volume" min="0" max="100" value="'+Math.round(prefs.volume*100)+'"><label>Audio sync offset <span id="offsetTxt">'+prefs.offset+' ms</span></label><input type="range" id="offset" min="-400" max="400" step="5" value="'+prefs.offset+'"><p class="details">Bluetooth can introduce substantial sound delay. Speakers or wired headphones are recommended. Positive offsets align visual cues and scoring to delayed audio; they cannot remove the physical playback lag. Recalibrate if you change audio devices.</p><button class="primary" id="calibrate">Tap calibration</button><button class="secondary" id="testBells">Test my input sound</button><button class="secondary" id="resetOffset">Reset sync offset</button><button class="secondary" id="resetScores">Reset personal bests</button>');$('btSetting').onchange=e=>{setBluetoothMode(e.target.checked);settings()};$('volume').oninput=e=>{prefs.volume=+e.target.value/100;$('volTxt').textContent=e.target.value+'%';setVolume()};$('offset').oninput=e=>{prefs.offset=+e.target.value;$('offsetTxt').textContent=prefs.offset+' ms';store.set('prefs',prefs)};$('calibrate').onclick=startCalibration;$('testBells').onclick=showBellTest;$('resetOffset').onclick=()=>{prefs.offset=0;store.set('prefs',prefs);$('offset').value='0';$('offsetTxt').textContent='0 ms'};$('resetScores').onclick=()=>{if(confirm('Reset all personal bests?')){best={};store.set('best',best);renderModes();settings()}}}
+function settings(){if(run&&!paused){pause();return}showModal('settings','Audio & timing','<label class="btSetting"><input type="checkbox" id="btSetting" '+(prefs.bluetoothMode?'checked':'')+'> Bluetooth mode</label><p class="details">In Bluetooth mode, the response melody always plays with a softer sound. Your taps affect only visual judgements and scores, not audio. Personal bests are kept separately.</p><label>Audio volume <span id="volTxt">'+Math.round(prefs.volume*100)+'%</span></label><input type="range" id="volume" min="0" max="100" value="'+Math.round(prefs.volume*100)+'"><label>Audio sync offset <span id="offsetTxt">'+prefs.offset+' ms</span></label><input type="range" id="offset" min="-400" max="400" step="5" value="'+prefs.offset+'"><p class="details">Bluetooth can introduce substantial sound delay. Speakers or wired headphones are recommended. Device timing is automatic. If you hear notes before the cats move, lower the offset. Raise it if you hear them late. Recalibrate if you change audio devices.</p><button class="primary" id="calibrate">Tap calibration</button><button class="secondary" id="testBells">Test my input sound</button><button class="secondary" id="resetOffset">Reset sync offset</button><button class="secondary" id="resetScores">Reset personal bests</button>');$('btSetting').onchange=e=>{setBluetoothMode(e.target.checked);settings()};$('volume').oninput=e=>{prefs.volume=+e.target.value/100;$('volTxt').textContent=e.target.value+'%';setVolume()};$('offset').oninput=e=>{prefs.offset=+e.target.value;$('offsetTxt').textContent=prefs.offset+' ms';saveTrim()};$('calibrate').onclick=startCalibration;$('testBells').onclick=showBellTest;$('resetOffset').onclick=()=>{prefs.offset=0;saveTrim();$('offset').value='0';$('offsetTxt').textContent='0 ms'};$('resetScores').onclick=()=>{if(confirm('Reset all personal bests?')){best={};store.set('best',best);renderModes();settings()}}}
 async function showBellTest(){
  if(prefs.muted||prefs.volume===0){showModal('calError','Audio is muted','<p>Unmute the sound and set a comfortable volume first.</p><button class="secondary" id="backSettings">Settings</button>');$('backSettings').onclick=settings;return}
  try{await audioInit();nextBus()}catch{return}
@@ -282,9 +271,9 @@ function testBell(i){
  if(modalKind!=='bellTest')return;playPlayerNote(i);
  const b=$('testPads').children[i];b.classList.add('lit','hit');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('lit','hit'),140);
 }
-async function startCalibration(){if(prefs.muted||prefs.volume===0){showModal('calError','Audio is muted','<p>Unmute the audio and set a comfortable volume before calibrating.</p><button class="secondary" id="backSettings">Settings</button>');$('backSettings').onclick=settings;return}try{await audioInit();nextBus()}catch{return}showModal('cal','Tap calibration','<p>Listen to the first two clicks. Tap with each of the next six, using the button or SPACE.</p><button class="primary" id="calTap">TAP ON THE CLICK</button><p id="calStatus">Waiting for count-in…</p>');const start=ctx.currentTime+.8;cal={start,spb:.9,used:new Set(),errors:[]};for(let i=0;i<8;i++)tick(start+i*.9,i<2,false);$('calTap').onpointerdown=e=>{e.preventDefault();calibrateTap(e.timeStamp)};$('calTap').onclick=e=>{if(e.detail===0)calibrateTap(e.timeStamp)};const activeCal=cal;setTimeout(()=>{if(cal!==activeCal)return;finishCalibration()},(start-ctx.currentTime+8*.9)*1000+250)}
+async function startCalibration(){if(prefs.muted||prefs.volume===0){showModal('calError','Audio is muted','<p>Unmute the audio and set a comfortable volume before calibrating.</p><button class="secondary" id="backSettings">Settings</button>');$('backSettings').onclick=settings;return}try{await audioInit();nextBus()}catch{return}clock=playbackClock(ctx,prefs.bluetoothMode);showModal('cal','Tap calibration','<p>Listen to the first two clicks. Tap with each of the next six, using the button or SPACE.</p><button class="primary" id="calTap">TAP ON THE CLICK</button><p id="calStatus">Waiting for count-in…</p>');const start=ctx.currentTime+.8;cal={start,spb:.9,used:new Set(),errors:[]};for(let i=0;i<8;i++)tick(start+i*.9,i<2,false);$('calTap').onpointerdown=e=>{e.preventDefault();calibrateTap(e.timeStamp)};$('calTap').onclick=e=>{if(e.detail===0)calibrateTap(e.timeStamp)};const activeCal=cal;setTimeout(()=>{if(cal!==activeCal)return;finishCalibration()},(start-ctx.currentTime+8*.9)*1000+250)}
 function calibrateTap(stamp){if(!cal)return;const delta=inputClock(stamp)-cal.start,i=Math.round(delta/cal.spb);if(i<2||i>=8||cal.used.has(i)||Math.abs(delta-i*cal.spb)>.4)return;cal.used.add(i);cal.errors.push((delta-i*cal.spb)*1000);$('calStatus').textContent=cal.errors.length+' / 6 taps';if(cal.errors.length===6)finishCalibration()}
-function finishCalibration(){if(!cal)return;const errors=cal.errors.sort((a,b)=>a-b);cal=null;$('calTap').onpointerdown=null;if(errors.length<3){$('calStatus').textContent='Not enough taps. Try again.';$('calTap').textContent='Retry';$('calTap').onclick=startCalibration;return}const median=(errors[Math.floor((errors.length-1)/2)]+errors[Math.ceil((errors.length-1)/2)])/2;prefs.offset=clamp(Math.round(median/5)*5,-400,400);store.set('prefs',prefs);$('calStatus').textContent='Saved offset: '+prefs.offset+' ms';$('calTap').textContent='Back to settings';$('calTap').onclick=settings}
+function finishCalibration(){if(!cal)return;const errors=cal.errors.sort((a,b)=>a-b);cal=null;$('calTap').onpointerdown=null;if(errors.length<3){$('calStatus').textContent='Not enough taps. Try again.';$('calTap').textContent='Retry';$('calTap').onclick=startCalibration;return}const median=(errors[Math.floor((errors.length-1)/2)]+errors[Math.ceil((errors.length-1)/2)])/2;prefs.offset=clamp(Math.round(median/5)*5,-400,400);saveTrim();$('calStatus').textContent='Saved offset: '+prefs.offset+' ms';$('calTap').textContent='Back to settings';$('calTap').onclick=settings}
 $('homeBtn').onclick=()=>{if(run){pause();}else home()};$('startBtn').onclick=()=>startGame(false);$('practiceBtn').onclick=()=>startGame(true);$('retryBtn').onclick=()=>startGame(lastPractice);$('resultsHome').onclick=home;$('pauseBtn').onclick=pause;$('howBtn').onclick=howTo;$('closeModal').onclick=closeModal;$('settingsBtn').onclick=settings;$('audioHelp').onclick=settings;$('bluetoothMode').onchange=e=>setBluetoothMode(e.target.checked);$('soundBtn').onclick=()=>{prefs.muted=!prefs.muted;setVolume()};$('creditsBtn').onclick=()=>{if(run){pause();return}showModal('credits','Music & credits','<p><strong>Neko Tempo</strong> · Original game and illustrations by hiuwo.</p><p>“Ode to Joy” theme from Beethoven’s Symphony No. 9, Op. 125 (1824); public-domain first edition, Schott, Mainz (1826), plate 2322. <a href="https://imslp.org/wiki/Symphony_No.9,_Op.125_(Beethoven,_Ludwig_van)" target="_blank" rel="noopener">Score reference</a>.</p><p>Rhythmic variations, accompaniment, and bell sounds are synthesised in the browser. No commercial recordings or samples are used.</p><p>Original artwork, characters, and gameplay. Inspired by listening-and-response rhythm games.</p>')};
 document.addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='Escape'){e.preventDefault();if(modalKind)closeModal();else if(run)pause();return}if(cal&&e.code==='Space'){e.preventDefault();calibrateTap(e.timeStamp);return}if((screen==='game'&&!paused)||modalKind==='bellTest'){let index=['KeyA','KeyS','KeyD','KeyF','KeyG'].indexOf(e.code);if(index<0)index=['Digit1','Digit2','Digit3','Digit4','Digit5'].indexOf(e.code);if(index>=0){e.preventDefault();if(modalKind==='bellTest')testBell(index);else playInput(index,e.timeStamp)}}});document.addEventListener('visibilitychange',()=>{if(document.hidden&&run&&!paused)pause()});setVolume();setBluetoothMode(prefs.bluetoothMode);
 // Original vector-like cartoon animation drawn to a high-DPI canvas.
@@ -335,7 +324,7 @@ function floatingPetals(c,time){
 function cat(c,x,y,s,index,t,anim=0,state='',beatPulse=0){const n=NOTES[index],outline=index===2?'#372e47':'#654858',skin=n.fur,ink=outline,spot=n.spot;
  c.save();c.translate(x,y);c.scale(s,s);
  ellipse(c,0,6,59,12,'#815a7760');
- const bounce=anim>0?Math.sin(Math.min(1,anim)*PI)*19+3:Math.sin(t*2.5+index*.8)*2.3+beatPulse*2;
+ const bounce=anim>0?Math.sin(Math.min(1,anim)*PI*.65)*19+3:Math.sin(t*2.5+index*.8)*2.3+beatPulse*2;
  c.translate(0,-bounce);
  const tilt=(state==='wrong'||state==='miss')?Math.sin(anim*12)*.07:Math.sin(t*1.8+index)*.018;c.rotate(tilt);
  // Long animated tail behind the body.
@@ -394,6 +383,6 @@ function drawScene(canvas,t,kind){
  // A few foreground blossoms at the stage edges.
  blossom(c,40,432,11);blossom(c,861,433,11);
 }
-function loop(ms){if($('nightView')?.open){requestAnimationFrame(loop);return}const t=ms/1000-perfStart;if(screen==='game'){playFrame();if(run&&!paused)drawScene($('stage'),Math.max(0,run.lastTime),'game')}else if(screen==='menu')drawScene($('heroCanvas'),t,'menu');else drawScene($('resultCanvas'),t,'results');requestAnimationFrame(loop)}
+function loop(ms){if($('nightView')?.open){requestAnimationFrame(loop);return}const t=ms/1000-perfStart;if(screen==='game'){playFrame(ms);if(run&&!paused)drawScene($('stage'),Math.max(0,run.lastTime),'game')}else if(screen==='menu')drawScene($('heroCanvas'),t,'menu');else drawScene($('resultCanvas'),t,'results');requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 

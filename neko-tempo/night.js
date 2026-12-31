@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s), cv=$('canvas'),g=cv.getContext('2d'),modal=$('dialog');
 function read(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
-const prefs=read('nekoTempo_prefs',{}),offsets=read('nightSync',{});
+const prefs=read('nekoTempo_prefs',{}),offsets=read('nightTrimV6',{});
 const tracks=[
  ['Prelude in C','J. S. Bach','gravity',144,'Gravity works. I checked.'],
  ['Rondo alla turca','W. A. Mozart','heist',168,'The fish came willingly.'],
@@ -20,7 +20,7 @@ let lanes,half,keys,colors,best;
 function layout(n){
  lanes=n;half=n/2;keys=n===4?'dfjk':'sdfjkl';
  colors=n===4?['#28ebff','#ff348b','#bc7aff','#28ebff']:['#28ebff','#bc7aff','#ff348b','#28ebff','#bc7aff','#ff348b'];
- best=read('nightHoldBest'+n,{});
+ best=read('nightThumbBest'+n,{});
  save('nightKeys',n);
  document.querySelectorAll('[data-keys]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.keys===n));
  select(song)
@@ -40,10 +40,10 @@ function output(b){
  $('#audioHint').textContent=b?'Shadow notes · Melody plays even if you miss.':'Live notes · Your taps play the melody.';
  bt=b;let mode=b?'bluetooth':'standard';
  $('#audio').textContent=b?'Bluetooth ▾':'Speaker / wired ▾';
- $('#sync').value=offsets[mode]??prefs.modeOffsets?.[mode]??prefs.offset??0;
+ $('#sync').value=offsets[mode]??prefs.trim?.[mode]??0;
  $('#ms').value=$('#sync').value+' ms';
 }
-$('#sync').oninput=e=>{offsets[bt?'bluetooth':'standard']=+e.target.value;save('nightSync',offsets);$('#ms').value=e.target.value+' ms'};
+$('#sync').oninput=e=>{offsets[bt?'bluetooth':'standard']=+e.target.value;save('nightTrimV6',offsets);$('#ms').value=e.target.value+' ms'};
 function dialog(title,body,buttons){
  modal.innerHTML='<h2>'+title+'</h2><p>'+body+'</p>';
  buttons.forEach(([label,fn],i)=>{let el=document.createElement('button');el.textContent=label;el.className=i?'box':'go';el.onclick=()=>{modal.close();fn()};modal.append(el)});modal.showModal()
@@ -119,7 +119,7 @@ function render(data){
  else if(key==='snare')v=(noise*.7+Math.sin(1140*t)*.4)*Math.exp(-24*t);
  else if(key==='hat')v=(noise-last)*Math.exp(-62*t);
  else if(key<0)v=Math.tanh(1.6*Math.sin(x)+.45*Math.sin(2*x))*Math.exp(-9*t);
- else v=(Math.sin(x+1.4*Math.sin(x*2)*Math.exp(-25*t))+.34*Math.sin(2.003*x)+.19*Math.sin(3*x)+.12*Math.sin(4*x))*Math.exp(-10*t);
+ else v=(Math.sin(x+1.4*Math.sin(x*2)*Math.exp(-25*t))+.34*Math.sin(2.003*x)+.19*Math.sin(3*x)+.12*Math.sin(4*x))*Math.exp(-15*t);
  a[n]=v*Math.min(1,n/55,(a.length-n)/240);last=noise
  }cache.set(key,a);return a
  }
@@ -138,13 +138,13 @@ function render(data){
   }
   if(bt){const a=samples.get(key).getChannelData(0),start=Math.round((2+s*beat/4)*rate);for(let j=0;j<a.length;j++)mix[start+j]+=a[j]}
  }
- if(bt){for(const {s,p,duration} of data.notes)if(!duration){put(s,p,.415);put(s,p+12,.065)}}
+ if(bt){for(const {s,p,duration} of data.notes)if(!duration){put(s,p,.39);put(s,p+12,.04)}}
  else
  for(const {p} of data.notes){
   if(samples.has(p))continue;
   const sample=ac.createBuffer(1,voice(p).length,rate);
   const out=sample.getChannelData(0),a=voice(p),o=voice(p+12);
-  for(let i=0;i<a.length;i++)out[i]=.46*a[i]+.075*o[i];
+  for(let i=0;i<a.length;i++)out[i]=.43*a[i]+.045*o[i];
   samples.set(p,sample)
  }
  for(let s=0;s<data.step;s+=2){
@@ -159,7 +159,8 @@ function render(data){
  return buffer
 }
 let stats,flashes,label,at,tint,bursts,idx;
-function time(){return ac.currentTime-origin-delay}
+let audioClock;
+function time(stamp){return audioClock.now(stamp)-origin-delay}
 async function start(){
  if(state==='loading')return;state='loading';
  try{
@@ -167,10 +168,22 @@ async function start(){
  await ac.resume();bus.gain.value=prefs.volume??.85;
  held.clear();fingers.clear();beat=60/tracks[song][3];let data=arrange(score(song));end=data.step*beat/4;
  chart=data.notes.map(n=>({...n,t:n.s*beat/4}));idx=0;
+ // Midpoints partition each lane, including notes already hit or missed.
+ const lastLane=Array(lanes);
+ for(const n of chart){
+  n.open=n.t-.12;n.close=n.t+.12;
+  const prev=lastLane[n.l];
+  if(prev){
+   const mid=(prev.t+n.t)/2;
+   prev.close=Math.min(prev.close,mid);
+   n.open=Math.max(n.open,mid)
+  }
+  lastLane[n.l]=n
+ }
  delay=+$('#sync').value/1000;travel=1.4/+$('#speed').value;
  stats={perfect:0,great:0,good:0,miss:0,combo:0,max:0,extra:0};flashes=Array(lanes).fill(-9);at=-9;milestone=-9;tier=0;bursts=[];
  source=ac.createBufferSource();source.buffer=render(data);source.connect(bus);
- origin=ac.currentTime+2.08;source.start(origin-2);
+ audioClock=playbackClock(ac,bt);origin=ac.currentTime+2.08;source.start(origin-2);
  $('main').hidden=true;cv.hidden=$('#pause').hidden=false;state='play';resize();draw()
  }catch(e){home();dialog('Audio unavailable',e.message,[['Back',()=>{}]])}
 }
@@ -185,7 +198,7 @@ modal.oncancel=e=>{if(state!=='menu')e.preventDefault()};
 function points(){return Math.max(0,Math.round(1e6*(stats.perfect+.75*stats.great+.4*stats.good-.25*stats.extra)/chart.length))}
 function finish(){
  state='results';stop();let p=points(),rank=p>=980000?'S':p>=900000?'A':p>=800000?'B':p>=650000?'C':'D';
- if(p>(best[song]||0)){best[song]=p;save('nightHoldBest'+lanes,best)}
+ if(p>(best[song]||0)){best[song]=p;save('nightThumbBest'+lanes,best)}
  dialog(rank+'　'+p.toLocaleString(),tracks[song][0]+' · '+lanes+' keys · '+(bt?'Bluetooth':'Speaker / wired')+'<br><br><b>'+(!stats.miss&&!stats.extra?'FULL COMBO':'MAX COMBO　'+stats.max)+'</b><br>Perfect '+stats.perfect+'　Great '+stats.great+'<br>Good '+stats.good+'　Miss '+stats.miss+'　Extra '+stats.extra+'<br><br>'+'“'+tracks[song][4]+'”',[['Replay',start],['Track selection',home]])
 }
 function judge(k,t){
@@ -203,11 +216,15 @@ function expire(t){
 }
 function hit(l,e){
  if(state!=='play')return;
- let t=time()-Math.min(.06,Math.max(0,(performance.now()-e.timeStamp)/1000));
- if(t<-.12||t>end)return;
+ let t=time(e.timeStamp);
+ if(t<-.12||t>end+.12)return;
  expire(t);flashes[l]=t;
- if(held.has(l)){held.get(l).grace=0;held.get(l).id=inputId(e);return}
- let n=chart.slice(idx,idx+10).find(q=>!q.done&&q.l===l&&Math.abs(t-q.t)<=.12);
+ if(held.has(l)){const h=held.get(l);if(h.grace){h.grace=0;h.id=inputId(e)}return}
+ let n=null;
+ for(let i=idx;i<chart.length&&chart[i].t<=t+.120001;i++){
+  const q=chart[i];
+  if(!q.done&&q.l===l&&t>=q.open&&t<q.close){n=q;break}
+ }
  if(!n){judge('extra',t);return}
  n.done=true;const d=Math.abs(t-n.t),grade=d<.038?'perfect':d<.078?'great':'good';
  const voice=bt?null:playPitch(n.p,n.duration);
@@ -216,30 +233,37 @@ function hit(l,e){
   label='HOLD';at=t;tint='#ffde59'
  }else{judge(grade,t);bursts.push({l,t})}
 }
-// Map to four physical keys without collisions or rapid same-key repeats.
+// A thumb owns one half of the highway throughout the song. Keep every
+// melody onset. Octave doubles are optional, never a reason for a fast jump.
 function arrange(data){
- const last=Array(lanes).fill(-20);
- if(lanes===4)for(const n of data.notes){
-  const target=Math.round(n.l*3/5);
-  n.l=[0,1,2,3].sort((a,b)=>cost(a)-cost(b))[0];
-  function cost(l){return (n.s-last[l]<2?100:0)+Math.abs(l-target)+last[l]*.001}
-  last[n.l]=n.s
- }
- // Reserve a free lane and avoid three-finger requirements during holds.
- let next=8;
+ const groups=[];
  for(const n of data.notes){
-  if(n.s<next||n.s%2)continue;
-  const available=data.notes.filter(q=>q.s>=n.s&&q.s<=n.s+8);
-  for(const d of [6,4,3,2]){
-   if(n.s+d>=data.step||available.some(q=>q!==n&&q.l===n.l&&q.s<=n.s+d+1))continue;
-   const seen=new Set();
-   const during=available.filter(q=>q.s>n.s&&q.s<=n.s+d);
-   for(const q of during)seen.add(q.s);
-   if(seen.size!==during.length)continue;
-   n.duration=d*beat/4;next=n.s+d+16;break
-  }
+  if(groups.at(-1)?.s!==n.s)groups.push({s:n.s,main:n});
+  else groups.at(-1).octave=n
  }
- return data
+ const notes=[],last=[-10,-10],previous=[-1,-1];
+ function put(n,side){
+  let col=lanes===4?Math.round((n.l%3)/2):n.l%3;
+  if(previous[side]===col&&n.s-last[side]<=2)col=(col+1)%half;
+  previous[side]=col;last[side]=n.s;
+  n.l=side*half+col;
+  notes.push(n)
+ }
+ groups.forEach(({s,main,octave},i)=>{
+  const gap=(groups[i+1]?.s??data.step)-s;
+  const prefer=main.l<3?0:1;
+  const side=s-last[prefer]<2?1-prefer:prefer;
+  put(main,side);
+  if(octave&&s-last[1-side]>=2&&gap>=2)put(octave,1-side);
+  // Only sustain a beat-aligned melody that has at least a full beat
+  // before its next onset. The other thumb takes the following note.
+  if(s%4===0&&gap>=4){
+   const length=Math.min(8,gap-(groups[i+1]?1:0));
+   main.duration=length*beat/4;
+   last[side]=s+length
+  }
+ });
+ return {...data,notes}
 }
 const held=new Map(),fingers=new Map();
 function completeHold(l,t,early=false){
@@ -277,19 +301,13 @@ cv.onpointerdown=e=>{
  e.preventDefault();if(cv.isConnected&&cv.hasPointerCapture&&e.isTrusted)cv.setPointerCapture(e.pointerId);
  const l=laneAt(e);fingers.set(e.pointerId,l);hit(l,e)
 };
-cv.onpointermove=e=>{
- if(state!=='play'||!fingers.has(e.pointerId))return;
- let prev=fingers.get(e.pointerId),l=laneAt(e);
- while(prev!==l){release(inputId(e));prev+=Math.sign(l-prev);hit(prev,e)}
- fingers.set(e.pointerId,l)
-};
 cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{
  if(fingers.delete(e.pointerId))release(inputId(e))
 };
 let W,H,L,Y,C,topY;
 function resize(){
  W=innerWidth;H=innerHeight;L=Math.min(W*.978,H*.858)/lanes;Y=H*.825;C=W/2;topY=Math.min(H*.39,Math.max(139,H*.285));
- let r=Math.min(devicePixelRatio,W<700?1.45:2,1600/Math.max(W,H));cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0)
+ let r=Math.min(devicePixelRatio,W<700?1.25:2,1600/Math.max(W,H));cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0)
 }
 addEventListener('resize',resize);
 cv.oncontextmenu=e=>e.preventDefault();
@@ -319,9 +337,9 @@ function bloom(){
  g.save();g.globalCompositeOperation='lighter';g.globalAlpha=.22;
  g.drawImage(light,0,0,W,H);g.restore()
 }
-function draw(){
+function draw(ms=performance.now()){
  if(state!=='play')return;
- let t=time();expire(t);if(t>end+.85){finish();return}
+ const heard=time();expire(heard);let t=heard+audioClock.lead(ms);if(heard>end+.85){finish();return}
  let b=t/beat,pulse=Math.exp(-5*(b-Math.floor(b)));
  g.fillStyle='#090818';g.fillRect(0,0,W,H);
  backdrop();
@@ -342,7 +360,7 @@ function draw(){
  for(let l=0;l<lanes;l++){
  let x=l-half,c=colors[l],f=Math.max(0,1-(t-flashes[l])*6);
  plane(x,1,0,1,c+(l%2?'0e':'19'));if(f){g.globalAlpha=f*.38;plane(x,1,0,1,c);g.globalAlpha=1}
- plane(x,.011,0,1,'#a59cda80');
+ plane(x,x===0?.023:.011,0,1,x===0?'#fff9':'#a59cda80');
  }
  for(let i=Math.ceil(b);i<b+travel/beat;i++)plane(-half,lanes,(i-b)*beat/travel,.004,i%4?'#ffffff30':'#ffffff70');
  for(let x of [-half,half]){let c=x<0?'#14efff':'#ff177c';glow(c,10+10*pulse);plane(x-.017,.034,0,1,c);g.shadowBlur=0}
@@ -363,7 +381,7 @@ function draw(){
  for(let j=0;j<15;j++)g.fillRect(C+L*(q.l-half+.5+Math.cos(j*7)*f*.75),Y-H*f*(.06+j%5*.04),3,9);
  g.globalAlpha=1
  }
- bloom();
+ if(W>=700)bloom();
  hud(t,pulse);
  frame=requestAnimationFrame(draw)
 }
