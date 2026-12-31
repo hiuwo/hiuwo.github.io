@@ -6,13 +6,24 @@
 #nightView iframe{width:100%;height:100%;border:0;display:block}
 html:has(#nightView[open]){overflow:hidden}
 @media(max-width:540px){#nightBtn{right:6px;bottom:6px;font-size:12px;padding:7px 10px}}
+#nightBtn{overflow:visible;animation:charge 4.5s infinite}
+#nightBtn:before{content:"";position:absolute;inset:-2px;border-radius:inherit;background:linear-gradient(110deg,transparent 38%,#6bffff99 47%,white 50%,#f946baaa 53%,transparent 62%) 115% 0/300% 100%;animation:surge 4.5s infinite;pointer-events:none}
+.bat{pointer-events:none;position:absolute;width:32px;bottom:70%;left:30%;opacity:0;animation:flight 4.5s infinite;--dx:-67px;--dy:-80px}
+.bat:nth-child(2){--dx:-22px;--dy:-113px;animation-delay:.16s;width:27px}
+.bat:nth-child(3){--dx:22px;--dy:-82px;animation-delay:.36s;width:24px}
+.wings{transform-origin:center;animation:flap .17s linear infinite alternate}
+@keyframes flap{to{transform:scaleY(-.6)}}
+@keyframes flight{0%,10%{opacity:0;transform:scale(.25)}16%{opacity:1}25%{transform:translate(calc(var(--dx)*.3),-32px) rotate(-16deg)}38%{opacity:1}52%,100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(15deg) scale(.6)}}
+@keyframes charge{0%,16%,100%{box-shadow:0 2px #d3337b}5%,11%{box-shadow:0 0 4px white,0 0 12px #56fcff,0 0 20px #ff218f}8%{box-shadow:0 0 5px #ff1282}}
+@keyframes surge{0%{background-position:115% 0}15%,100%{background-position:-15% 0}}
+@media(prefers-reduced-motion:reduce){#nightBtn,#nightBtn:before,.bat,.wings{animation:none}}
 </style></head>
 <body>
 <main id="app">
 <header class="top"><button class="brand" id="homeBtn" aria-label="Home"><span class="brandMark">♪</span><span>NEKO <b>TEMPO</b></span></button><div class="topright"><button class="iconBtn" id="soundBtn" aria-label="Toggle sound">♫</button><button class="iconBtn" id="settingsBtn" aria-label="Settings">⚙</button></div></header>
 <section id="menu" class="menu">
 <div class="intro"><div class="tiny">猫拍子 <span>·</span> A CAT RHYTHM GAME</div><h1>Neko<br> <em>Tempo</em><span class="titleNote">♪</span></h1><p>Listen to the cats. Remember their notes. Play them back <strong>right on the beat.</strong></p><div class="songLabel"><span class="record">♫</span><div><strong>Ode to Joy</strong><small>Ludwig van Beethoven · Classical arrangement</small></div></div><div class="desktopHint">Keyboard or touch</div></div>
-<div class="hero"><canvas id="heroCanvas" aria-label="Five illustrated cats performing in a Japanese festival theatre"></canvas><div class="heroTag"><span></span> THE PAW-DOJO ENSEMBLE</div><button id="nightBtn" aria-label="Hardcore · four-lane rhythm mode">Hardcore</button></div>
+<div class="hero"><canvas id="heroCanvas" aria-label="Five illustrated cats performing in a Japanese festival theatre"></canvas><div class="heroTag"><span></span> THE PAW-DOJO ENSEMBLE</div><button id="nightBtn" aria-label="Hardcore · six-lane rhythm mode">Hardcore<svg class="bat" aria-hidden="true" viewBox="0 0 46 24"><g fill="#201331" stroke="#ff8fbf" stroke-width=".9"><path class="wings" d="M19 11Q10 1 1 5Q6 9 4 16Q9 12 12 19Q14 16 19 19M27 11Q36 1 45 5Q40 9 42 16Q37 12 34 19Q32 16 27 19"/><path d="M15 12L16 3L21 8H25L30 3L31 12C35 25 11 25 15 12Z"/></g><path fill="#7fffff" d="M17 12l5 1-1 2zM29 12l-5 1 1 2z"/></svg><svg class="bat" aria-hidden="true" viewBox="0 0 46 24"><g fill="#201331" stroke="#ff8fbf" stroke-width=".9"><path class="wings" d="M19 11Q10 1 1 5Q6 9 4 16Q9 12 12 19Q14 16 19 19M27 11Q36 1 45 5Q40 9 42 16Q37 12 34 19Q32 16 27 19"/><path d="M15 12L16 3L21 8H25L30 3L31 12C35 25 11 25 15 12Z"/></g><path fill="#7fffff" d="M17 12l5 1-1 2zM29 12l-5 1 1 2z"/></svg><svg class="bat" aria-hidden="true" viewBox="0 0 46 24"><g fill="#201331" stroke="#ff8fbf" stroke-width=".9"><path class="wings" d="M19 11Q10 1 1 5Q6 9 4 16Q9 12 12 19Q14 16 19 19M27 11Q36 1 45 5Q40 9 42 16Q37 12 34 19Q32 16 27 19"/><path d="M15 12L16 3L21 8H25L30 3L31 12C35 25 11 25 15 12Z"/></g><path fill="#7fffff" d="M17 12l5 1-1 2zM29 12l-5 1 1 2z"/></svg></button></div>
 <div class="difficulty"><div class="sectionHead"><h2>Choose your performance</h2><button class="plain" id="howBtn">How to play <span>?</span></button></div><div id="modes" class="modes"></div><div class="actionRow"><button id="startBtn" class="primary">Start performance <span>♫</span></button><button id="practiceBtn" class="secondary">Practice</button></div><div class="audioNotice"><div class="audioNoticeCopy"><span><strong>Audio tip:</strong> Bluetooth can delay sound. Use speakers or wired headphones for precise rhythm.</span><span id="bluetoothStatus" class="bluetoothStatus">Normal mode · notes sound when tapped</span></div><div class="audioControls"><label class="btToggle"><input id="bluetoothMode" type="checkbox"> Bluetooth mode</label><button id="audioHelp" class="plain">Test &amp; calibrate</button></div></div></div>
 </section>
 <section id="game" hidden>
@@ -37,7 +48,7 @@ html:has(#nightView[open]){overflow:hidden}
 <section class="results" id="results" hidden>
 <div class="resultArt"><canvas id="resultCanvas"></canvas></div><div class="resultBody"><p class="eyebrow">PERFORMANCE COMPLETE</p><div id="rank" class="rank">A</div><h2 id="resultTitle">Great performance!</h2><p id="newBest" class="newBest" hidden>NEW PERSONAL BEST!</p><div class="numbers"><div><span>Score</span><b id="finalScore"></b></div><div><span>Accuracy</span><b id="accuracy"></b></div><div><span>Best combo</span><b id="bestCombo"></b></div></div><div id="breakdown" class="breakdown"></div><div class="actionRow"><button class="primary" id="retryBtn">Play again</button><button class="secondary" id="resultsHome">Menu</button></div></div>
 </section>
-<footer>Original game by hiuwo <span>·</span> <button id="creditsBtn" class="plain">Music & credits</button> <span>·</span> v0.2.0</footer>
+<footer>Original game by hiuwo <span>·</span> <button id="creditsBtn" class="plain">Music & credits</button> <span>·</span> v0.3.0</footer>
 </main>
 <div class="modalBack" id="modalBack" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button id="closeModal" class="close" aria-label="Close">×</button><h2 id="modalTitle"></h2><div id="modalBody"></div></div></div>
 <dialog id="nightView" aria-label="Neko Tempo Hardcore"></dialog>
@@ -47,7 +58,7 @@ const nightView=$('nightView');
 $('nightBtn').onclick=()=>{
  const frame=document.createElement('iframe');
  frame.title='Neko Tempo Hardcore';
- frame.src='hardcore.html?v=0.2.0';
+ frame.src='hardcore.html?v=0.3.0';
  nightView.replaceChildren(frame);
  nightView.showModal();
  frame.focus();
