@@ -405,7 +405,7 @@ function stop(){clearCount();for(const note of playing)note.stop();playing.clear
 function home(){protectNight(false);stop();state='menu';cv.hidden=$('#pause').hidden=true;$('main').hidden=false;select(song);restoreMenu()}
 function pause(){
  if(state!=='play'&&state!=='countdown')return;clearCount();state='pause';for(const h of held.values())h.grace=judgementTime()+.16;fingers.clear();cancelAnimationFrame(frame);ac.suspend();
- dialog('Paused',keys.toUpperCase().split('').join(' ')+'　 /　 '+lanes+' keys',[['Resume',resumeCountdown],['Restart',()=>{stop();start()}],['Track selection',()=>{ac.resume();home()}]]);switchLink()
+ dialog('Paused',keys.toUpperCase().split('').join(' ')+'　 /　 '+lanes+' keys',[['Resume',resumeCountdown],['Restart',()=>{stop();start()}],['Track selection',()=>{ac.resume();home()}]]);
 }
 $('#pause').onclick=pause;document.onvisibilitychange=()=>{if(document.hidden){stopPreview();pause()}else requestAnimationFrame(restoreMenu)};
 modal.oncancel=e=>{if(state!=='menu')e.preventDefault()};

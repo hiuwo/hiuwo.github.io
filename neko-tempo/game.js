@@ -253,7 +253,7 @@ function finish(){
  lastPractice=r.practice;run=null;clearPads();show('results');window.scrollTo(0,0);
 }
 let lastPractice=false;
-async function pause(){if(!run||paused)return;const current=run;paused=true;try{await ctx.suspend()}catch{return}if(!paused||run!==current)return;showModal('pause','Take a breath','<p>Your performance is paused. Resume whenever you are ready.</p><button class="primary" id="resume">Resume performance</button><button class="secondary" id="restart">Restart phrase set</button><button class="secondary" id="quit">Return to menu</button><button class="secondary" id="pauseNight">Switch to Hardcore</button>');$('resume').onclick=resume;$('restart').onclick=()=>startGame(run?.practice);$('quit').onclick=home;$('pauseNight').onclick=openNight;}
+async function pause(){if(!run||paused)return;const current=run;paused=true;try{await ctx.suspend()}catch{return}if(!paused||run!==current)return;showModal('pause','Take a breath','<p>Your performance is paused. Resume whenever you are ready.</p><button class="primary" id="resume">Resume performance</button><button class="secondary" id="restart">Restart phrase set</button><button class="secondary" id="quit">Return to menu</button>');$('resume').onclick=resume;$('restart').onclick=()=>startGame(run?.practice);$('quit').onclick=home;}
 async function resume(){if(!run)return;const current=run;hideModal();try{await ctx.resume()}catch{return}if(current===run)paused=false}
 function showModal(kind,title,body){modalKind=kind;$('modalTitle').textContent=title;$('modalBody').innerHTML=body;$('modalBack').hidden=false;$('closeModal').focus()}
 function hideModal(){clearTimeout(calTimer);if((cal||modalKind==='bellTest')&&ctx){nextBus()}modalKind=null;$('modalBack').hidden=true;cal=null}
