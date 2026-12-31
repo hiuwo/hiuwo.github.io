@@ -26,14 +26,73 @@ function layout(n){
  select(song)
 }
 let song=0,bt=!!prefs.bluetoothMode,confirmed=window.parent!==window&&parent.nightConfirmed?.(),ac,bus,source,state='menu',chart,beat,end,origin,delay,travel,frame;
+const favourites=new Set(read('nightStars',[]));
+let preview=null,requestNumber=0;
+const clips=new Map();
+function readyAudio(){
+ if(!ac){ac=new AudioContext({latencyHint:'interactive'});bus=ac.createGain();bus.connect(ac.destination)}
+ bus.gain.value=prefs.volume??.85;
+ return ac.resume()
+}
+function stopPreview(){
+ requestNumber++;
+ const old=preview;preview=null;
+ $('#previewStatus').hidden=true;
+ if(!old)return;
+ const now=ac.currentTime,v=old.gain.gain;
+ if(v.cancelAndHoldAtTime)v.cancelAndHoldAtTime(now);
+ else{const level=v.value;v.cancelScheduledValues(now);v.setValueAtTime(level,now)}
+ v.linearRampToValueAtTime(0,now+.12);old.src.stop(now+.13)
+}
+async function audition(i){
+ stopPreview();
+ const token=requestNumber;
+ try{
+  await readyAudio();
+  if(token!==requestNumber||state!=='menu'||document.hidden)return;
+  const bpm=60/tracks[i][3],duration=8;
+  if(!clips.has(i)){
+   const full=arrange(score(i),bpm);
+   const from=[0,0,0,128,0,0,0][i],step=Math.ceil(duration*4/bpm);
+   const excerpt={step,bass:full.bass.slice(from/8),notes:full.notes.filter(n=>n.s>=from&&n.s<from+step).map(n=>({...n,s:n.s-from}))};
+   clips.set(i,render(excerpt,bpm,step*bpm/4,true,i));
+   if(clips.size>3)clips.delete(clips.keys().next().value)
+  }
+  const src=ac.createBufferSource(),gain=ac.createGain(),t=ac.currentTime+.015;
+  src.buffer=clips.get(i);src.connect(gain).connect(bus);
+  gain.gain.setValueAtTime(0,t);
+  gain.gain.linearRampToValueAtTime(.76,t+.45);
+  gain.gain.setValueAtTime(.76,t+duration-1.1);
+  gain.gain.linearRampToValueAtTime(0,t+duration);
+  preview={src,gain};
+  src.onended=()=>{
+   src.disconnect();gain.disconnect();
+   if(preview?.src===src){preview=null;$('#previewStatus').hidden=true}
+  };
+  src.start(t,2,duration);
+  $('#previewStatus').hidden=false
+ }catch(error){stopPreview();console.warn('Preview unavailable',error)}
+}
+$('#previewStatus').onclick=stopPreview;
+addEventListener('pagehide',stopPreview);
+function starButton(btn,i){
+ const key=tracks[i][2],marked=favourites.has(key);
+ btn.setAttribute('aria-pressed',marked);
+ btn.setAttribute('aria-label',(marked?'Remove from favourites · ':'Add to favourites · ')+tracks[i][0]);
+ btn.onclick=()=>{
+  if(favourites.has(key))favourites.delete(key);else favourites.add(key);
+  save('nightStars',[...favourites]);starButton(btn,i)
+ }
+}
 function select(i){
  song=i;const [name,author,img,bpm,line]=tracks[i];
  const art=$('#art');
  art.src=(i%2?'heist':'gravity')+'.webp';
  art.style.filter='hue-rotate('+[0,0,-38,45,84,142,200][i]+'deg)';
  $('#chapter').textContent='CASE 0'+(order.indexOf(i)+1)+'　/　'+img.toUpperCase();$('#quip').textContent='“'+line+'”';
- const pos=$('#list').scrollTop;$('#list').innerHTML=order.map((j,pos)=>{const [title,by,file,b]=tracks[j];return '<button class=track aria-pressed="'+(i===j)+'"><i>0'+(pos+1)+'</i><span>'+title.replace('(remixed)','<em>(remixed)</em>')+'<small>'+by+' · '+b+' BPM</small></span><strong>LV '+levels[j]+'<small>'+(best[j]?'BEST '+best[j]:'—')+'</small></strong></button>'}).join('');
- $('#list').scrollTop=pos;document.querySelectorAll('.track').forEach((el,j)=>el.onclick=()=>select(order[j]));
+ const pos=$('#list').scrollTop;$('#list').innerHTML=order.map((j,pos)=>{const [title,by,file,b]=tracks[j];return '<div class=trackRow><button class=track aria-pressed="'+(i===j)+'"><i>0'+(pos+1)+'</i><span>'+title.replace('(remixed)','<em>(remixed)</em>')+'<small>'+by+' · '+b+' BPM</small></span><strong>LV '+levels[j]+'<small>'+(best[j]?'BEST '+best[j]:'—')+'</small></strong></button><button class=star><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 15 8.4 22 9.3 16.9 14.3 18.2 21.4 12 18 5.8 21.4 7 14.3 2 9.3 9 8.4Z"/></svg></button></div>'}).join('');
+ $('#list').scrollTop=pos;document.querySelectorAll('.track').forEach((el,j)=>el.onclick=()=>{select(order[j]);audition(order[j])});
+ document.querySelectorAll('.star').forEach((el,j)=>starButton(el,order[j]));
  $('#start').textContent='PLAY　/　'+name+'　▶';
 }
 function output(b){
@@ -45,6 +104,7 @@ function output(b){
 }
 $('#sync').oninput=e=>{offsets[bt?'bluetooth':'standard']=+e.target.value;save('nightTrimV6',offsets);$('#ms').value=e.target.value+' ms'};
 function dialog(title,body,buttons){
+ stopPreview();
  modal.innerHTML='<h2>'+title+'</h2><p>'+body+'</p>';
  buttons.forEach(([label,fn],i)=>{let el=document.createElement('button');el.textContent=label;el.className=i?'box':'go';el.onclick=()=>{modal.close();fn()};modal.append(el)});modal.showModal()
 }
@@ -108,7 +168,7 @@ function playPitch(p,duration){
  note.onended=()=>{playing.delete(note);note.disconnect()};
  note.start();return note
 }
-function render(data){
+function render(data,beat=60/tracks[song][3],end=data.step*beat/4,shadow=bt,trackIndex=song){
  const rate=32000,buffer=ac.createBuffer(1,Math.ceil((end+3)*rate),rate),mix=buffer.getChannelData(0),cache=new Map();
  function voice(key){
  if(cache.has(key))return cache.get(key);
@@ -136,9 +196,9 @@ function render(data){
    }
    samples.set(key,buf)
   }
-  if(bt){const a=samples.get(key).getChannelData(0),start=Math.round((2+s*beat/4)*rate);for(let j=0;j<a.length;j++)mix[start+j]+=a[j]}
+  if(shadow){const a=samples.get(key).getChannelData(0),start=Math.round((2+s*beat/4)*rate);for(let j=0;j<a.length;j++)mix[start+j]+=a[j]}
  }
- if(bt){for(const {s,p,duration} of data.notes)if(!duration){put(s,p,.39);put(s,p+12,.04)}}
+ if(shadow){for(const {s,p,duration} of data.notes)if(!duration){put(s,p,.39);put(s,p+12,.04)}}
  else
  for(const {p} of data.notes){
   if(samples.has(p))continue;
@@ -154,7 +214,7 @@ function render(data){
  put(s,'hat',s%4?.125:.05);put(s,-(root-(s%4?0:12)),s%4?.32:.23);
  if(drop&&s%8===6)put(s+1,'hat',.11)
  }
- put(data.step,'kick',.6);put(data.step,[-36,-33,-33,-38,-31,-35,-37][song],.34);
+ put(data.step,'kick',.6);put(data.step,[-36,-33,-33,-38,-31,-35,-37][trackIndex],.34);
  for(let n=0;n<mix.length;n++)mix[n]=Math.tanh(mix[n]*1.25)*.9;
  return buffer
 }
@@ -171,8 +231,7 @@ function time(stamp){return audioClock.now(stamp)-origin-delay}
 async function start(){
  if(state==='loading')return;state='loading';
  try{
- if(!ac){ac=new AudioContext({latencyHint:'interactive'});bus=ac.createGain();bus.connect(ac.destination)}
- await ac.resume();bus.gain.value=prefs.volume??.85;
+ stopPreview();await readyAudio();
  held.clear();fingers.clear();beat=60/tracks[song][3];let data=arrange(score(song));end=data.step*beat/4;
  chart=data.notes.map(n=>({...n,t:n.s*beat/4}));idx=0;
  // Midpoints partition each lane, including notes already hit or missed.
@@ -200,7 +259,7 @@ function pause(){
  if(state!=='play')return;state='pause';for(const h of held.values())h.grace=judgementTime()+.16;fingers.clear();cancelAnimationFrame(frame);ac.suspend();
  dialog('Paused',keys.toUpperCase().split('').join(' ')+'　 /　 '+lanes+' keys',[['Resume',async()=>{await ac.resume();state='play';draw()}],['Restart',()=>{stop();start()}],['Track selection',()=>{ac.resume();home()}]])
 }
-$('#pause').onclick=pause;document.onvisibilitychange=()=>{if(document.hidden)pause()};
+$('#pause').onclick=pause;document.onvisibilitychange=()=>{if(document.hidden){stopPreview();pause()}};
 modal.oncancel=e=>{if(state!=='menu')e.preventDefault()};
 function points(){return Math.max(0,Math.round(1e6*(stats.perfect+.75*stats.great+.4*stats.good-.25*stats.extra)/chart.length))}
 function finish(){
@@ -240,37 +299,67 @@ function hit(l,e){
   label='HOLD';at=t;tint='#ffde59'
  }else{judge(grade,t);bursts.push({l,t})}
 }
-// A thumb owns one half of the highway throughout the song. Keep every
-// melody onset. Octave doubles are optional, never a reason for a fast jump.
-function arrange(data){
+// Optimise the phrase as a whole. The next few pitches tell us how much
+// room to leave for a climb or descent before changing hands.
+function arrange(data,secondsPerBeat=beat){
  const groups=[];
  for(const n of data.notes){
   if(groups.at(-1)?.s!==n.s)groups.push({s:n.s,main:n});
   else groups.at(-1).octave=n
  }
- const notes=[],last=[-10,-10],previous=[-1,-1];
- function put(n,side){
-  let col=lanes===4?Math.round((n.l%3)/2):n.l%3;
-  if(previous[side]===col&&n.s-last[side]<=2)col=(col+1)%half;
-  previous[side]=col;last[side]=n.s;
-  n.l=side*half+col;
-  notes.push(n)
- }
- groups.forEach(({s,main,octave},i)=>{
-  const gap=(groups[i+1]?.s??data.step)-s;
-  const prefer=main.l<3?0:1;
-  const side=s-last[prefer]<2?1-prefer:prefer;
-  put(main,side);
-  if(octave&&s-last[1-side]>=2&&gap>=2)put(octave,1-side);
-  // Only sustain a beat-aligned melody that has at least a full beat
-  // before its next onset. The other thumb takes the following note.
-  if(s%4===0&&gap>=4){
-   const length=Math.min(8,gap-(groups[i+1]?1:0));
-   main.duration=length*beat/4;
-   last[side]=s+length
+ let paths=[{cost:0,hand:[null,null]}];
+ for(let i=0;i<groups.length;i++){
+  const {main,s,octave}=groups[i],gap=(groups[i+1]?.s??data.step)-s;
+  const length=s%4===0&&gap>=4?Math.min(8,gap-(groups[i+1]?1:0)):0;
+  const pitches=groups.slice(Math.max(0,i-4),i+5).map(q=>q.main.p);
+  const lo=Math.min(...pitches),hi=Math.max(...pitches);
+  const target=(hi===lo ? .5 : (main.p-lo)/(hi-lo))*(lanes-1);
+  // Fast alternating runs have a separate pitch range for each thumb.
+  const line=groups.slice(Math.max(0,i-6),i+7).filter(q=>(q.s-s)%2===0).map(q=>q.main.p);
+  const low=Math.min(...line),high=Math.max(...line);
+  const fingerTarget=high===low?(half-1)/2:(main.p-low)/(high-low)*(half-1);
+  const next=new Map();
+  for(const prev of paths)for(let l=0;l<lanes;l++){
+   const side=Math.floor(l/half),other=1-side,h=prev.hand[side];
+   // A thumb needs at least two steps between release and reuse.
+   if(h&&(s-h.free<2||s-h.s<3&&l===h.l))continue;
+   const o=prev.hand[other];
+   const double=octave&&gap>=2&&(!o||s-o.free>=2);
+   const ol=other*half+(o&&s-o.s<3?(o.l+1)%half:l%half);
+   let cost=prev.cost+.65*Math.abs(target-l)+1.15*Math.abs(fingerTarget-l%half);
+   if(i){
+    const dp=main.p-groups[i-1].main.p,dl=l-prev.l;
+    const change=Math.sign(dp)*Math.sign(dl);
+    if(dp)cost+=change<0?6:change===0?3:0;
+    else cost+=dl===0?0:2;
+    cost+=.32*Math.abs(Math.abs(dl)-Math.min(lanes-1,Math.abs(dp)*.35));
+    if(double&&((main.p>octave.p)!==(l>ol)))cost+=4
+   }
+   if(h&&s-h.s<=8){
+    // In rapid passages hands alternate. Each thumb traces its own line.
+    const dp=main.p-h.p,dl=l-h.l;
+    if(dp*dl<0)cost+=2.8;
+    if(dp===0&&dl!==0)cost+=1.2;
+    if(Math.abs(dl)>1&&s-h.s===2)cost+=.9
+   }
+   const hand=prev.hand.slice();
+   hand[side]={s,free:s+length,l,p:main.p};
+   if(double)hand[other]={s,free:s,l:ol,p:octave.p};
+   const key=l+':'+(hand[other]?.l??-1)+':'+(hand[other]?.s??-1);
+   if(!next.has(key)||cost<next.get(key).cost)
+    next.set(key,{cost,prev,hand,l,ol:double?ol:null,length})
   }
- });
- return {...data,notes}
+  paths=[...next.values()].sort((a,b)=>a.cost-b.cost).slice(0,32)
+ }
+ let path=paths[0];
+ for(let i=groups.length-1;i>=0;i--){
+  const q=groups[i];
+  q.main.l=path.l;
+  if(path.length)q.main.duration=path.length*secondsPerBeat/4;
+  if(path.ol===null)q.octave=null;else q.octave.l=path.ol;
+  path=path.prev
+ }
+ return {...data,notes:groups.flatMap(q=>q.octave?[q.main,q.octave]:[q.main])}
 }
 const held=new Map(),fingers=new Map();
 function completeHold(l,t,early=false){
