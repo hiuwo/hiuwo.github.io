@@ -86,7 +86,7 @@ async function audition(i){
   const bpm=60/tracks[i][3],duration=8;
   const clipKey=i+'-'+lanes;
   if(!clips.has(clipKey)){
-   const full=arrange(score(i),bpm);
+   const full=chartFor(i);
    const from=[0,0,0,128,0,0,0][i],step=Math.ceil(duration*4/bpm);
    const excerpt={step,fills:full.fills.filter(n=>n.s>=from&&n.s<from+step).map(n=>({...n,s:n.s-from})),bass:full.bass.slice(from/8),notes:full.notes.filter(n=>n.s>=from&&n.s<from+step).map(n=>({...n,s:n.s-from}))};
    clips.set(clipKey,render(excerpt,bpm,step*bpm/4,true,i));
@@ -273,7 +273,7 @@ async function start(){
  if(state==='loading')return;state='loading';
  try{
  stopPreview();await readyAudio();
- held.clear();fingers.clear();beat=60/tracks[song][3];let data=arrange(score(song));end=data.step*beat/4;
+ held.clear();fingers.clear();beat=60/tracks[song][3];let data=chartFor(song);end=data.step*beat/4;
  chart=data.notes.map(n=>({...n,t:n.s*beat/4}));idx=0;
  // Midpoints partition each lane, including notes already hit or missed.
  const lastLane=Array(lanes);
@@ -327,7 +327,7 @@ function showCard(i,r,archive=false,improved=false,achievement=false){
  const [title,by]=tracks[i],num=r.p.toLocaleString('en-US');
  const award=r.p===1000000?'ALL PERFECT':r.legacy?'EARLIER CHART':r.max===r.total?'FULL COMBO':'MAX COMBO';
  const pose=full(r)||r.max>=150?2:r.max>=50?1:0;
- const art=r.theme&&themes[r.theme]?'background-image:url(stages.webp);background-size:300% 500%;background-position:'+pose*50+'% '+(r.theme-1)*25+'%;aspect-ratio:1;width:auto':r.legacy||r.max<50?'background-image:url('+(i%2?'heist':'gravity')+'.webp)':'background-image:url(hype.webp);background-size:200% 300%;background-position:'+((Math.floor(r.max/50)-1)%2*100)+'% '+(Math.floor((Math.floor(r.max/50)-1)/2)*50)+'%';
+ const art=r.theme&&themes[r.theme]?'background-image:url(stages.webp);background-size:300% 500%;background-position:'+pose*50+'% '+(r.theme-1)*25+'%;aspect-ratio:1;width:auto':r.legacy||r.max<50?'background-image:url('+(i%2?'heist':'gravity')+'.webp)':'background-image:url(hype.webp);aspect-ratio:1;width:auto;background-size:200% 300%;background-position:'+((Math.floor(r.max/50)-1)%2*100)+'% '+(Math.floor((Math.floor(r.max/50)-1)/2)*50)+'%';
  const rows=r.legacy?'<p>Only the score was saved for this earlier play.</p>':
  '<section class="breakdown">'+[['Perfect',r.perfect],['Great',r.great],['Good',r.good],['Miss',r.miss],['Extra',r.extra]].map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+'</section>';
  dialog('Run summary','',archive?[['Close',()=>{}]]:[['Replay',start],['Track selection',home]]);
@@ -390,6 +390,12 @@ function hit(l,e){
   label='HOLD';at=t;tint='#ffde59'
  }else{judge(grade,t);bursts.push({l,t})}
 }
+const chartCache=new Map();
+function chartFor(i){
+ const key=i+'-'+lanes;
+ if(!chartCache.has(key))chartCache.set(key,arrange(score(i),60/tracks[i][3]));
+ return chartCache.get(key)
+}
 // Optimise the phrase as a whole. The next few pitches tell us how much
 // room to leave for a climb or descent before changing hands.
 function arrange(data,secondsPerBeat=beat){
@@ -403,12 +409,16 @@ function arrange(data,secondsPerBeat=beat){
  const prelude=data.step===320&&data.bass[0]===48;
  const rests=lanes===4?[
  '13579bdf','1579bd','3579bf','1379bdef','159d','379bf','157bdf','3579def',
- '1379bd','579bf','139df','1579bdef','379df','159bf','137bd','579bdef',
+ '1379bd','579bf','139df','1579bdef','379df','159be','137ad','579bcef',
  '159d','379b','159bf','13579bdef'
  ]:[
  '59d','7f','3b','5def','9','37','5b','df','15','7d','3f','9ef',
- '5','b','39','57f','1','7','d','5bef'
+ '5','b','39','57f','16','7','d','5bef'
  ];
+ // Moonlight's eleven-note climbs exceed the keyboard. Voice them as
+ // two rising waves, leaving space to reposition at the second attack.
+ const moon=data.step===392&&data.bass[0]===37;
+ const climbs=lanes===6?['369','267','367','269','169','259']:['3579d','1579b','2679d','3569d','3679b','2579d'];
  const fills=[];
  groups.forEach((q,i)=>q.gap=(groups[i+1]?.s??data.step)-q.s);
  for(let i=groups.length-1;i>=0;i--){
@@ -417,68 +427,113 @@ function arrange(data,secondsPerBeat=beat){
   // Sparse passages keep their downbeats. Thin rapid figures in 4K,
   // then vary where the breath falls when the same phrase returns.
   const pattern=['59d','37b','15bf','79d','359f','17bd','59bf','37df'][(bar+data.bass[s>>3])%8];
-  const skip=prelude?rests[bar].includes(pos.toString(16)):lanes===6?
+  const skip=moon&&bar%2===0&&bar<24?climbs[(bar>>1)%6].includes(pos.toString(16)):prelude?rests[bar].includes(pos.toString(16)):lanes===6?
    (bar%3!==0&&pos===[3,5,7,11,13,15][bar%6]&&q.gap===1&&groups[i-1]?.gap===1):(
    pattern.includes(pos.toString(16))||pos===2&&bar%4===0||pos===14&&bar%4===1||
    (pos===6||pos===10)&&bar%6===2&&q.gap>=2);
   if(skip){fills.push(q.main);groups.splice(i,1)}
   else if(lanes===4)q.octave=null
  }
- let paths=[{cost:0,hand:[null,null]}];
- for(let i=0;i<groups.length;i++){
-  const {main,s,octave}=groups[i],gap=(groups[i+1]?.s??data.step)-s;
-  const length=s%4===0&&groups[i].gap>=4?Math.min(8,groups[i].gap-(groups[i+1]?1:0)):0;
-  const pitches=groups.slice(Math.max(0,i-4),i+5).map(q=>q.main.p);
-  const lo=Math.min(...pitches),hi=Math.max(...pitches);
-  const target=(hi===lo ? .5 : (main.p-lo)/(hi-lo))*(lanes-1);
-  // Fast alternating runs have a separate pitch range for each thumb.
-  const line=groups.slice(Math.max(0,i-6),i+7).filter(q=>(q.s-s)%2===0).map(q=>q.main.p);
-  const low=Math.min(...line),high=Math.max(...line);
-  const fingerTarget=high===low?(half-1)/2:(main.p-low)/(high-low)*(half-1);
-  const next=new Map();
-  for(const prev of paths)for(let l=0;l<lanes;l++){
-   const side=Math.floor(l/half),other=1-side,h=prev.hand[side];
-   // A thumb needs at least two steps between release and reuse.
-   if(h&&(s-h.free<2||s-h.s<3&&l===h.l))continue;
-   const o=prev.hand[other];
-   const double=octave&&gap>=2&&(!o||s-o.free>=2);
-   const ol=other*half+(o&&s-o.s<3?(o.l+1)%half:l%half);
-   let cost=prev.cost+.65*Math.abs(target-l)+1.15*Math.abs(fingerTarget-l%half);
-   // Give repeated figures different starting positions and avoid
-   // cycling through the same four lanes in rapid arpeggios.
-   const motif=[0,2,1,0,1,2,0,1,2,1,0,2][(s>>3)%12];
-   if(s%8===0)cost+=1.45*Math.abs(l%half-Math.round(motif*(half-1)/2));
-   if(prev.prev?.prev?.prev&&prev.prev.prev.prev.l===l)cost+=lanes===6?2.25:.8;
-   if(i){
-    const dp=main.p-groups[i-1].main.p,dl=l-prev.l;
-    const change=Math.sign(dp)*Math.sign(dl);
-    if(dp)cost+=change<0?6:change===0?3:0;
-    else cost+=dl===0?0:2;
-    cost+=.32*Math.abs(Math.abs(dl)-Math.min(lanes-1,Math.abs(dp)*.35));
-    if(double&&((main.p>octave.p)!==(l>ol)))cost+=4
+ function solve(){
+  // The middle pair is shared. Keep several possible fingerings alive so
+  // a thumb can shift inward in advance of the following run.
+  let paths=[{cost:0,hand:[null,null]}];
+  for(let i=0;i<groups.length;i++){
+   const {main,s,octave}=groups[i],gap=(groups[i+1]?.s??data.step)-s;
+   const length=s%4===0&&groups[i].gap>=4?Math.min(8,groups[i].gap-(groups[i+1]?1:0)):0;
+   const pitches=groups.slice(Math.max(0,i-4),i+5).map(q=>q.main.p);
+   const lo=Math.min(...pitches),hi=Math.max(...pitches);
+   const target=(hi===lo ? .5 : (main.p-lo)/(hi-lo))*(lanes-1);
+   const dp=i?main.p-groups[i-1].main.p:0;
+   const reset=moon&&s%32===4;
+   const next=new Map();
+   for(const prev of paths)for(let side=0;side<2;side++){
+    const other=1-side,h=prev.hand[side],o=prev.hand[other];
+    if(h&&s<=h.free)continue;
+    const rapid=h&&s-h.s===1;
+    if(rapid&&h.rapid)continue;
+    const pair=octave&&gap>=2&&(!i||s-groups[i-1].s>=2)&&(!o||s-o.free>=2);
+    const double=pair&&side===Number(main.p>octave.p);
+    for(let l=side?half-1:0;l<=(side?lanes-1:half);l++){
+     if(rapid&&Math.abs(l-h.l)!==1)continue;
+     if(o&&s-o.free<=1&&(side?l<=o.l:l>=o.l))continue;
+     const recent=x=>h&&h.l===x&&s-h.s<3||o&&o.l===x&&s-o.s<3||
+       prev.prev&&groups[i-2]?.s>=s-2&&(prev.prev.l===x||prev.prev.ol===x);
+     if(recent(l))continue;
+     let ol=null;
+     if(double){
+      for(let j=0;j<half;j++){
+       const x=side?j:lanes-1-j;
+       if(!recent(x)&&Math.abs(l-x)>=2){ol=x;break}
+      }
+      if(ol===null)continue
+     }
+     let cost=prev.cost+(pair&&!double?9:0)+1.2*Math.abs(target-l);
+     if(side!==Number(l>=half))cost+=.8;
+     if(rapid)cost+=secondsPerBeat<.39?4.8:3.2;
+     if(h&&s-h.free<=2)cost+=Math.max(0,Math.abs(h.l-l)-1)*1.7;
+     if(i){
+      const dl=l-prev.l;
+      if(reset&&dl>=0)cost+=50;
+      if(dp){
+       if(dp*dl<0)cost+=reset?6:28;
+       if(!dl)cost+=25;
+       const span=Math.min(lanes-1,1+(Math.abs(dp)-1)*(lanes-1)/13);
+       cost+=1.1*Math.abs(Math.abs(dl)-span)
+      }else cost+=Math.abs(dl)*2;
+      // Recall nearby pitches, especially the two sides of a trill.
+      let back=prev.prev;
+      for(let j=i-2;j>=0&&j>=i-5&&s-groups[j].s<=8;j--,back=back.prev){
+       const delta=main.p-groups[j].main.p;
+       if(!delta){cost+=1.7*Math.abs(l-back.l);break}
+       if(delta*(l-back.l)<0)cost+=1.8/(i-j-1)
+      }
+     }
+     const key=(((side*lanes+l)*8+(ol??7))*8+(o?.l??7))*16+Math.min(15,s-(o?.s??-20));
+     if(next.has(key)&&next.get(key).cost<=cost)continue;
+     const hand=prev.hand.slice();
+     hand[side]={s,free:s+length,l,rapid};
+     if(double)hand[other]={s,free:s,l:ol};
+     next.set(key,{cost,prev,hand,side,l,ol,length})
+    }
    }
-   if(h&&s-h.s<=8){
-    // In rapid passages hands alternate. Each thumb traces its own line.
-    const dp=main.p-h.p,dl=l-h.l;
-    if(dp*dl<0)cost+=2.8;
-    if(dp===0&&dl!==0)cost+=1.2;
-    if(Math.abs(dl)>1&&s-h.s===2)cost+=.9
-   }
-   const hand=prev.hand.slice();
-   hand[side]={s,free:s+length,l,p:main.p};
-   if(double)hand[other]={s,free:s,l:ol,p:octave.p};
-   const key=l+':'+(hand[other]?.l??-1)+':'+(hand[other]?.s??-1);
-   if(!next.has(key)||cost<next.get(key).cost)
-    next.set(key,{cost,prev,hand,l,ol:double?ol:null,length})
+   paths=[...next.values()].sort((a,b)=>a.cost-b.cost).slice(0,40)
   }
-  paths=[...next.values()].sort((a,b)=>a.cost-b.cost).slice(0,32)
+  return paths[0]
  }
- let path=paths[0];
+ // Thin the interior of a long scale before asking a thumb for a third
+ // consecutive sixteenth. Preserve phrase starts, chords and held notes.
+ let path=solve();
+ const budget=Math.ceil(groups.length*.12);
+ let spare=budget;
+ for(let pass=0;pass<3&&spare;pass++){
+  const cuts=new Set();
+  for(let j=groups.length-1,p=path;j>0;j--,p=p.prev){
+   const direction=Math.sign(groups[j].main.p-groups[j-1].main.p);
+   if(!direction||direction*(p.l-p.prev.l)>0||!spare)continue;
+   let left=j-1,right=j;
+   const rising=k=>Math.sign(groups[k].main.p-groups[k-1].main.p)===direction&&groups[k].s-groups[k-1].s<=3;
+   while(left>0&&rising(left))left--;
+   while(right+1<groups.length&&rising(right+1))right++;
+   if(moon&&groups[j].s%32===4)continue;
+   let choice=-1,weight=Infinity;
+   for(let k=left+1;k<right;k++){
+    const q=groups[k];
+    if(q.octave||q.s%4===0||q.gap>=4||cuts.has(k)||cuts.has(k+1)||cuts.has(k-1))continue;
+    const v=(q.s%2?0:2)+Math.abs(k-j)*.35+((q.s*7+(q.s>>3)*5)%11)*.25;
+    if(v<weight){weight=v;choice=k}
+   }
+   if(choice>=0){cuts.add(choice);spare--}
+  }
+  if(!cuts.size)break;
+  for(let j=groups.length-1;j>=0;j--)if(cuts.has(j))fills.push(groups.splice(j,1)[0].main);
+  path=solve()
+ }
  for(let i=groups.length-1;i>=0;i--){
   const q=groups[i];
-  q.main.l=path.l;
+  q.main.l=path.l;q.main.hand=path.side;
   if(path.length)q.main.duration=path.length*secondsPerBeat/4;
-  if(path.ol===null)q.octave=null;else q.octave.l=path.ol;
+  if(path.ol===null)q.octave=null;else {q.octave.l=path.ol;q.octave.hand=1-path.side}
   path=path.prev
  }
  return {...data,fills,notes:groups.flatMap(q=>q.octave?[q.main,q.octave]:[q.main])}
