@@ -606,17 +606,23 @@ onkeydown=e=>{
  const l=keys.indexOf(e.key.toLowerCase());if(l>=0)hit(l,e)
 };
 onkeyup=e=>release(inputId(e),e.timeStamp);
-function laneAt(e){return Math.max(0,Math.min(lanes-1,Math.floor((e.clientX-cv.getBoundingClientRect().left-C)/L+half)))}
+function laneAt(e){
+ const x=e.clientX-cv.getBoundingClientRect().left-C;
+ // Keep the six-key gutters outside the playfield, including during slides.
+ if(lanes===6&&(x< -half*L||x>=half*L))return -1;
+ return Math.max(0,Math.min(lanes-1,Math.floor(x/L+half)))
+}
 cv.onpointerdown=e=>{
  if(state!=='play'||e.clientY<cv.getBoundingClientRect().top+topY||e.button!==0)return;
+ const l=laneAt(e);if(l<0)return;
  e.preventDefault();if(cv.isConnected&&cv.hasPointerCapture&&e.isTrusted)cv.setPointerCapture(e.pointerId);
- const l=laneAt(e);fingers.set(e.pointerId,hit(l,e))
+ fingers.set(e.pointerId,hit(l,e))
 };
 cv.onpointermove=e=>{
  const from=fingers.get(e.pointerId);
  if(!from||from.duration||state!=='play'||e.clientY<cv.getBoundingClientRect().top+topY)return;
  const l=laneAt(e);
- if(Math.abs(l-from.l)!==1||Math.abs((e.clientX-cv.getBoundingClientRect().left-C)/L+half-l-.5)>.42)return;
+ if(l<0||Math.abs(l-from.l)!==1||Math.abs((e.clientX-cv.getBoundingClientRect().left-C)/L+half-l-.5)>.42)return;
  const n=hit(l,e,from);
  if(n)fingers.set(e.pointerId,n)
 };
@@ -653,7 +659,10 @@ cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{
 };
 let W,H,L,Y,C,topY;
 function resize(){
- W=cv.clientWidth||innerWidth;H=cv.clientHeight||innerHeight;L=Math.min(W*.978,H*.858)/lanes;Y=H-Math.min(H*.27,Math.max(98,H*.185));C=W/2;topY=Math.min(H*.39,Math.max(139,H*.285));
+ W=cv.clientWidth||innerWidth;H=cv.clientHeight||innerHeight;
+ const inset=lanes===6?Math.min(32,Math.max(24,Math.round(W*.07))):W*.011;
+ L=Math.min(W-2*inset,H*.858)/lanes;
+ Y=H-Math.min(H*.27,Math.max(98,H*.185));C=W/2;topY=Math.min(H*.39,Math.max(139,H*.285));
  let r=Math.min(devicePixelRatio,W<700?1.25:2,1600/Math.max(W,H));cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0)
 }
 addEventListener('resize',resize);
