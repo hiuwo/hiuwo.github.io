@@ -16,10 +16,43 @@ for(const track of tracks){track[0]+=' (remixed)';track[3]=+(track[3]*.95).toFix
 const atlas=new Image();atlas.src='hype.webp';
 const levels=[7,10,8,8,9,7,12];
 const order=tracks.map((_,i)=>i).sort((a,b)=>levels[a]-levels[b]);
+const themes=[
+ ['Midnight','#28ebff','#bc7aff','#ff348b'],
+ ['Frost Beat','#52fbff','#b3acff','#408fff'],
+ ['Sunset Rush','#ffd25c','#ff853c','#ff4289'],
+ ['Voltage','#48edff','#ad72ff','#ff49ed'],
+ ['Royal Flush','#ffdf62','#ff958c','#ff385f'],
+ ['Jade Moon','#77ff99','#c7f75e','#28dada']
+];
+const stages=new Image();stages.src='stages.webp';
+let theme=0,palette;
+function dress(id){
+ theme=Number.isInteger(id)&&themes[id]?id:0;
+ palette=themes[theme].slice(1);
+ const style=document.body.style;
+ style.setProperty('--ice',palette[0]);style.setProperty('--pink',palette[2]);
+ style.setProperty('--mid',palette[1]);style.setProperty('--row',(theme-1)*25+'%');
+ document.body.classList.toggle('custom',!!theme);
+ $('#coat').title='Theme · '+themes[theme][0];
+}
+dress(read('nightTheme',0));
+$('#coat').onclick=()=>{
+ dialog('Stage themes','',[['Close',()=>{}]]);
+ const grid=document.createElement('div');grid.className='wardrobe';
+ themes.forEach(([name,a,b,c],id)=>{
+  const el=document.createElement('button');
+  el.setAttribute('aria-pressed',theme===id);
+  el.style.cssText='--a:'+a+';--b:'+b+';--c:'+c+';--y:'+(id-1)*25+'%';
+  el.innerHTML='<i></i>'+name;
+  el.onclick=()=>{dress(id);save('nightTheme',id);layout(lanes);modal.close()};
+  grid.append(el)
+ });
+ modal.querySelector('p').replaceWith(grid)
+};
 let lanes,half,keys,colors,best;
 function layout(n){
  lanes=n;half=n/2;keys=n===4?'dfjk':'sdfjkl';
- colors=n===4?['#28ebff','#ff348b','#bc7aff','#28ebff']:['#28ebff','#bc7aff','#ff348b','#28ebff','#bc7aff','#ff348b'];
+ colors=(n===4?[0,2,1,0]:[0,1,2,0,1,2]).map(j=>palette[j]);
  best=read('nightThumbBest'+n,{});
  save('nightKeys',n);
  document.querySelectorAll('[data-keys]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.keys===n));
@@ -94,6 +127,8 @@ function select(i){
  const pos=$('#list').scrollTop;$('#list').innerHTML=order.map((j,pos)=>{const [title,by,file,b]=tracks[j];return '<div class=trackRow><button class=track aria-pressed="'+(i===j)+'"><i>0'+(pos+1)+'</i><span>'+title.replace('(remixed)','<em>(remixed)</em>')+'<small>'+by+' · '+b+' BPM</small></span><strong>LV '+levels[j]+'</strong></button>'+recordButton(j)+'<button class=star><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 15 8.4 22 9.3 16.9 14.3 18.2 21.4 12 18 5.8 21.4 7 14.3 2 9.3 9 8.4Z"/></svg></button></div>'}).join('');
  document.querySelectorAll('.trackRow').forEach((el,k)=>{
   const button=el.querySelector('.record'),id=order[k];
+  const badge=el.querySelector('.medal');
+  if(badge)badge.onclick=()=>showCard(id,comboCard(id),true,false,true);
   if(button)button.onclick=()=>showCard(id,high(id),true)
  });
  $('#list').scrollTop=pos;document.querySelectorAll('.track').forEach((el,j)=>el.onclick=()=>{select(order[j]);audition(order[j])});
@@ -276,21 +311,29 @@ function high(i){
  if(saved&&saved.p>=Number(legacy||0))return saved;
  return legacy==null?null:{p:legacy,lanes,legacy:true}
 }
+function full(r){
+ return !!r&&(r.p===1000000||(!r.legacy&&r.total>0&&r.max===r.total&&!r.miss))
+}
+function comboCard(i){
+ const r=high(i);
+ return full(r)?r:read('nightFull'+lanes,{})[i]
+}
 function recordButton(i){
  const r=high(i);
  if(!r)return '';
- return '<button class="record" aria-label="Best play for '+tracks[i][0]+'"><span>BEST</span> '+r.p.toLocaleString('en-US')+' <b>'+accuracy(r.p)+'</b> ›</button>'
+ return '<button class="record" aria-label="Best play for '+tracks[i][0]+'"><span>BEST</span> '+r.p.toLocaleString('en-US')+' <b>'+accuracy(r.p)+'</b> ›</button>'+(comboCard(i)?'<button class="medal" aria-label="Full combo for '+tracks[i][0]+'">★ FULL COMBO</button>':'')
 }
-function showCard(i,r,archive=false,improved=false){
+function showCard(i,r,archive=false,improved=false,achievement=false){
  const [title,by]=tracks[i],num=r.p.toLocaleString('en-US');
  const award=r.p===1000000?'ALL PERFECT':r.legacy?'EARLIER CHART':r.max===r.total?'FULL COMBO':'MAX COMBO';
- const art=r.legacy||r.max<50?'background-image:url('+(i%2?'heist':'gravity')+'.webp)':'background-image:url(hype.webp);background-size:200% 300%;background-position:'+((Math.floor(r.max/50)-1)%2*100)+'% '+(Math.floor((Math.floor(r.max/50)-1)/2)*50)+'%';
+ const pose=full(r)||r.max>=150?2:r.max>=50?1:0;
+ const art=r.theme&&themes[r.theme]?'background-image:url(stages.webp);background-size:300% 500%;background-position:'+pose*50+'% '+(r.theme-1)*25+'%;aspect-ratio:1;width:auto':r.legacy||r.max<50?'background-image:url('+(i%2?'heist':'gravity')+'.webp)':'background-image:url(hype.webp);background-size:200% 300%;background-position:'+((Math.floor(r.max/50)-1)%2*100)+'% '+(Math.floor((Math.floor(r.max/50)-1)/2)*50)+'%';
  const rows=r.legacy?'<p>Only the score was saved for this earlier play.</p>':
  '<section class="breakdown">'+[['Perfect',r.perfect],['Great',r.great],['Good',r.good],['Miss',r.miss],['Extra',r.extra]].map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+'</section>';
  dialog('Run summary','',archive?[['Close',()=>{}]]:[['Replay',start],['Track selection',home]]);
  modal.classList.add('result');
  modal.querySelector('h2').remove();
- modal.querySelector('p').outerHTML='<article class="ticket"><div class="cover"><div class="portrait" style="'+art+'"></div><div class="brand">NEKO TEMPO <b>HARDCORE</b></div><span class="grade">'+grade(r.p)+'</span><small>'+(archive?'PERSONAL BEST':improved?'NEW PERSONAL BEST':'PERFORMANCE')+'</small></div>'+
+ modal.querySelector('p').outerHTML='<article class="ticket'+(full(r)?' flawless':'')+'"><div class="cover"><div class="portrait" style="'+art+'"></div><div class="brand">NEKO TEMPO <b>HARDCORE</b></div><span class="grade">'+grade(r.p)+'</span><small>'+(achievement?'FULL COMBO RECORD':archive?'PERSONAL BEST':improved?'NEW PERSONAL BEST':'PERFORMANCE')+'</small>'+(full(r)?'<b class="seal">★ FULL COMBO</b>':'')+'</div>'+
  '<section class="recap"><h2>'+title.replace(' (remixed)','')+'</h2><div class="artist">'+by+' · Remixed</div><small>'+r.lanes+' KEYS'+(r.legacy?'':'　/　'+r.speed+'×　/　'+(r.bt?'BLUETOOTH':'WIRED · SPEAKER'))+'</small>'+
  '<div class="numbers"><div>SCORE<strong>'+num+'</strong></div><div>ACCURACY<strong>'+accuracy(r.p)+'</strong></div></div>'+
  '<div class="award">'+award+(r.legacy?'':'　'+r.max+' / '+r.total)+'</div>'+rows+
@@ -298,9 +341,17 @@ function showCard(i,r,archive=false,improved=false){
 }
 function finish(){
  state='results';stop();
- const r={...stats,p:points(),lanes,total:chart.length,bt,speed:speed.value};
+ const r={...stats,theme,p:points(),lanes,total:chart.length,bt,speed:speed.value};
  const before=high(song),improved=!before||r.p>before.p;
- if(improved||before.legacy&&r.p===before.p){
+ const previous=comboCard(song);
+ if(full(r)&&(!previous||r.p>=previous.p)){
+  const earned=read('nightFull'+lanes,{});
+  earned[song]=r;save('nightFull'+lanes,earned)
+ }else if(full(before)&&!full(r)&&improved){
+  const earned=read('nightFull'+lanes,{});
+  earned[song]=before;save('nightFull'+lanes,earned)
+ }
+ if(improved||(before.legacy||full(r)&&!full(before))&&r.p===before.p){
   const saved=read('nightCards'+lanes,{});
   saved[song]=r;save('nightCards'+lanes,saved);
   best[song]=r.p;save('nightThumbBest'+lanes,best)
@@ -514,7 +565,7 @@ function draw(ms=performance.now()){
  fade.addColorStop(0,'#06031ddb');fade.addColorStop(.31,'#07051a22');fade.addColorStop(1,'#08052199');g.fillStyle=fade;g.fillRect(0,0,W,Y);
  // Passing neon towers and illuminated roof edges
  for(let j=17;j>=0;j--)for(let side of [-1,1]){
- let z=((j-b*.9+180)%18)/12-.16,x=side*(half+.22+(j*7%5)*.45),a=.16+(j*13%7)*.075,c=j%2?'#ff187e':'#30dbff';
+ let z=((j-b*.9+180)%18)/12-.16,x=side*(half+.22+(j*7%5)*.45),a=.16+(j*13%7)*.075,c=j%2?palette[2]:palette[0];
  let k=side*.44;
  if(z>.88)continue; a*=1-z*.95;
  poly('#10112d',project(x,-.65,z),project(x,a,z),project(x+k,a,z),project(x+k,-.65,z));
@@ -530,7 +581,7 @@ function draw(ms=performance.now()){
  plane(x,x===0?.023:.011,0,1,x===0?'#fff9':'#a59cda80');
  }
  for(let i=Math.ceil(b);i<b+travel/beat;i++)plane(-half,lanes,(i-b)*beat/travel,.004,i%4?'#ffffff30':'#ffffff70');
- for(let x of [-half,half]){let c=x<0?'#14efff':'#ff177c';glow(c,10+10*pulse);plane(x-.017,.034,0,1,c);g.shadowBlur=0}
+ for(let x of [-half,half]){let c=x<0?palette[0]:palette[2];glow(c,10+10*pulse);plane(x-.017,.034,0,1,c);g.shadowBlur=0}
  g.fillStyle='#0a081c';g.fillRect(C-half*L,Y,lanes*L,H-Y);
  for(let l=0;l<lanes;l++){
  let x=C+(l-half)*L,c=colors[l],f=held.has(l)||t-flashes[l]<.12;
@@ -662,7 +713,7 @@ function crowd(b){
  // Each occupied seat represents one sixteenth of a perfect performance.
  const count=Math.min(16,Math.floor(points()*16/1000000));
  for(let i=0;i<count;i++){
-  const side=i%2?1:-1,j=i>>1,id=i%5;
+  const side=i%2?1:-1,j=i>>1,id=(theme+1+i%5)%6;
   const u=.07+j*.091,y=topY+(Y-topY)*u;
   const edge=C-L*half*(.535+.465*u);
   const size=Math.min((Y-topY)*.085,edge*.85,68);
@@ -682,7 +733,7 @@ function surge(t){
  const burst=Math.max(0,1-age/.55),amp=calm ? .18 : .26+tier*.078+.23*burst;
  g.save();
  for(const side of [-1,1]){
-  const color=side===1?'#ff219a':'#4dfaff';
+  const color=side===1?palette[2]:palette[0];
   for(let branch=0;branch<1+Math.floor(tier/3);branch++){
    const path=new Path2D(),parts=16+tier*3;
    for(let i=0;i<=parts;i++){
@@ -779,18 +830,32 @@ function hud(t,pulse){
 const scene=document.createElement('canvas');
 let sceneKey='';
 function backdrop(){
- const img=$('#art'),key=[W,H,tier,song,atlas.naturalWidth,img.currentSrc,img.complete].join('/');
+ const img=$('#art'),key=[theme,stages.naturalWidth,W,H,tier,song,atlas.naturalWidth,img.currentSrc,img.complete].join('/');
  if(sceneKey!==key){
   sceneKey=key;
   const scale=Math.min(2,cv.width/W);
   scene.width=Math.round(W*scale);scene.height=Math.round(H*.84*scale);
   const c=scene.getContext('2d');c.scale(scale,scale);
   const w=Math.max(W,H*1.63),h=w*9/16;
-  if(img.naturalWidth){
+  if(theme&&stages.naturalWidth){
+   const pose=tier>=3?2:tier?1:0,sz=topY*1.1;
+   const sx=pose*320+4,sy=(theme-1)*320+4;
+   c.globalAlpha=.46;c.drawImage(stages,sx,sy,312,312,0,0,W,H*.84);c.globalAlpha=1;
+   const shade=c.createLinearGradient(0,0,0,topY*1.6);
+   shade.addColorStop(0,palette[0]+'45');shade.addColorStop(1,'#070419eb');
+   c.fillStyle=shade;c.fillRect(0,0,W,H*.84);
+   const patch=document.createElement('canvas');patch.width=patch.height=312;
+   const pc=patch.getContext('2d');pc.drawImage(stages,sx,sy,312,312,0,0,312,312);
+   pc.globalCompositeOperation='destination-in';
+   const edge=pc.createRadialGradient(156,156,98,156,156,156);
+   edge.addColorStop(0,'white');edge.addColorStop(1,'transparent');
+   pc.fillStyle=edge;pc.fillRect(0,0,312,312);
+   c.drawImage(patch,C-sz/2,0,sz,sz)
+  }else if(img.naturalWidth){
    c.save();c.filter=img.style.filter;
    c.drawImage(img,(W-w)*.65,-h*.08,w,h);c.restore()
   }
-  if(tier&&atlas.naturalWidth){
+  if(!theme&&tier&&atlas.naturalWidth){
    const cell=tier-1,size=topY*1.14;
    const x=C-size*.5,y=tier===6?6:tier===3?topY*.105:-size*.105;
    const patch=document.createElement('canvas');patch.width=patch.height=506;
