@@ -242,9 +242,25 @@ function prepare(){
  g.restore()
  let bounds=path.match(/\d+/g).map(Number),xs=bounds.filter((_,i)=>!(i%2)),ys=bounds.filter((_,i)=>i%2)
  let x=Math.min(...xs)-2,y=Math.min(...ys)-2,w=Math.max(...xs)-x+2,h=Math.max(...ys)-y+2
+ // Broaden the male upper back, tapering to the original neck and waist.
+ let pad=male&&k===1?15:0
+ if(pad){x-=pad;w+=pad}
  let layers=[0,1].map(dark=>{
  let buffer=document.createElement('canvas');buffer.width=w;buffer.height=h
- let b=buffer.getContext('2d');b.drawImage(atlas,-x,-y)
+ let b=buffer.getContext('2d')
+ if(pad){
+   for(let row=0;row<h;row++){
+     const z=y+row, bulge=13*smooth((z-126)/52)*smooth((304-z)/95)
+     b.drawImage(atlas,x+pad,z,w-pad,1,pad-bulge,row,w-pad+bulge,1)
+   }
+   b.globalCompositeOperation='source-atop'
+   const shade=b.createRadialGradient(37,46,6,37,46,85)
+   shade.addColorStop(0,'rgba(255,255,245,.18)')
+   shade.addColorStop(.66,'rgba(15,53,53,.12)')
+   shade.addColorStop(1,'transparent')
+   b.fillStyle=shade;b.fillRect(0,0,w,h)
+ }else b.drawImage(atlas,-x,-y)
+
  if(dark){b.globalCompositeOperation='source-atop';b.fillStyle='rgba(14,22,38,.24)';b.fillRect(0,0,w,h)}
  return buffer})
  return {layers,x:x-anchors[k][0],y:y-anchors[k][1]}
@@ -292,7 +308,7 @@ function athlete(j,p,h,bend){
  let high=support?-pi/2+.075*s:-1.46+3.17*tuck+.085*s
  let blend=Math.max(reach,air&&index===0?.36*(1-run):0)
  
- c.rotate(a+(high-a)*blend);part(6);part(8);c.translate(male?125:114,male?-7:-3)
+ c.rotate(a+(high-a)*blend);part(6);c.save();if(male){c.translate(-3,0);c.scale(1.13,1.16)}part(8);c.restore();c.translate(male?125:114,male?-7:-3)
  c.rotate(-.08-1.26*stride-1.57*tuck-.23*squat);part(7);c.restore()
  }
  far=1;arm(-1);leg(-1);far=0
