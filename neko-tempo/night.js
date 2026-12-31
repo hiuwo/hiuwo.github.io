@@ -479,17 +479,26 @@ function expire(t){
  if(!chart[idx].done)judge('miss',t);idx++
  }
 }
+const touchWidth=1.12;
 function hit(l,e,slideFrom=null){
  if(state!=='play')return;
  let t=judgementTime(e.timeStamp);
  if(t< -hitWindow||t>end+hitWindow)return;
- expire(t);if(!slideFrom)flashes[l]=t;
+ expire(t);
  if(held.has(l)){const h=held.get(l);if(h.grace){h.grace=0;h.id=inputId(e)}return}
- let n=null;
+ // Prefer a direct hit even if a neighbouring note is closer in time.
+ // Only touch can borrow the outer 6% of an otherwise empty lane.
+ const touch=e.pointerType==='touch';
+ const x=touch&&!slideFrom?(e.clientX-cv.getBoundingClientRect().left-C)/L+half:null;
+ let n=null,near=null;
  for(let i=idx;i<chart.length&&chart[i].t<=t+hitWindow+.000001;i++){
   const q=chart[i];
-  if(!q.done&&q.l===l&&t>=q.open&&t<q.close){n=q;break}
+  if(q.done||t<q.open||t>=q.close)continue;
+  if(q.l===l){n=q;break}
+  if(x!==null&&Math.abs(q.l-l)===1&&!held.has(q.l)&&Math.abs(x-q.l-.5)<=touchWidth/2)near=q
  }
+ if(!n&&near){n=near;l=n.l}
+ if(!slideFrom)flashes[l]=t;
  // A move can only continue the run started by this pointer. Ignore
  // empty lanes and incidental movement immediately after a tap.
  if(slideFrom){
@@ -646,7 +655,8 @@ onkeydown=e=>{
 onkeyup=e=>release(inputId(e),e.timeStamp);
 function laneAt(e){
  const rect=cv.getBoundingClientRect(),y=e.clientY-rect.top;
- if(y<topY||y>=keyBottom)return -1;
+ const touch=e.pointerType==='touch';
+ if(y<(touch?touchTop:topY)||y>=(touch?touchBottom:keyBottom))return -1;
  const x=e.clientX-rect.left-C;
  return Math.max(0,Math.min(lanes-1,Math.floor(x/L+half)))
 }
@@ -660,7 +670,7 @@ cv.onpointermove=e=>{
  const from=fingers.get(e.pointerId);
  if(!from||from.duration||state!=='play')return;
  const l=laneAt(e);
- if(l<0||Math.abs(l-from.l)!==1||Math.abs((e.clientX-cv.getBoundingClientRect().left-C)/L+half-l-.5)>.42)return;
+ if(l<0||Math.abs(l-from.l)!==1||Math.abs((e.clientX-cv.getBoundingClientRect().left-C)/L+half-l-.5)>.42*(e.pointerType==='touch'?touchWidth:1))return;
  const n=hit(l,e,from);
  if(n)fingers.set(e.pointerId,n)
 };
@@ -695,16 +705,19 @@ function switchLink(){
 cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{
  if(fingers.delete(e.pointerId))release(inputId(e),e.timeStamp)
 };
-let W,H,L,Y,C,topY,keyBottom;
+let W,H,L,Y,C,topY,keyBottom,touchTop,touchBottom;
 function resize(){
  W=cv.clientWidth||innerWidth;H=cv.clientHeight||innerHeight;
  L=Math.min(W*.978,H*.858)/lanes;
- // Keep the toolbar buffer outside both the painted pads and slide detection.
+ // The painted keys stay fixed. Keep a dead strip at the toolbar edge.
  const touch=matchMedia('(any-pointer: coarse)').matches||navigator.maxTouchPoints>0;
  const gap=touch?Math.min(64,Math.max(40,Math.round(H*.08)),H*.12):0;
  keyBottom=H-Math.max(0,gap-20);
  const strip=Math.min(H*.27,Math.max(98,H*.185));
  Y=Math.min(H-strip,H-gap-Math.min(68,H*.18));C=W/2;topY=Math.min(H*.39,Math.max(139,H*.285));
+ // Add reach under the keys first, then extend the remaining allowance upwards.
+ touchBottom=keyBottom+Math.min((keyBottom-Y)*.25,Math.max(0,H-keyBottom-12));
+ touchTop=touchBottom-(keyBottom-topY)*1.25;
  let r=Math.min(devicePixelRatio,W<700?1.25:2,1600/Math.max(W,H));cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0)
 }
 addEventListener('resize',resize);
