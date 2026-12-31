@@ -11,6 +11,7 @@
 #nightView iframe{width:100%;height:100%;max-width:100%;max-height:100%;border:0;display:block}
 html:has(#nightView[open]){overflow:hidden}
 .pad.lit,.pad.hit,.pad.wrong{transition:none}#how{position:absolute;right:12px;bottom:10px;width:44px;height:44px;padding:0;border:1px solid #ff74ae;border-radius:50%;background:#100c24e8;color:white;font:bold 23px Arial;box-shadow:0 0 12px #ff227b55}#how:hover,#how:focus-visible{background:#ae1255}#quip{max-width:calc(100% - 48px)}.row:has(#speed){margin-top:12px;flex-wrap:wrap}.row label:has(#speed){display:flex;flex-direction:column;gap:4px;font-size:10px;letter-spacing:1px}
+html,body{overscroll-behavior-x:none}
 </style></head>
 <body>
 <main id="app">
@@ -40,15 +41,20 @@ html:has(#nightView[open]){overflow:hidden}
 <p class="instruction" id="instruction">Use A S D F G or tap the bells.</p>
 </section>
 <section class="results" id="results" hidden>
-<div class="resultArt"><canvas id="resultCanvas"></canvas></div><div class="resultBody"><p class="eyebrow">PERFORMANCE COMPLETE</p><div id="rank" class="rank">A</div><h2 id="resultTitle">Great performance!</h2><p id="newBest" class="newBest" hidden>NEW PERSONAL BEST!</p><div class="numbers"><div><span>Score</span><b id="finalScore"></b></div><div><span>Accuracy</span><b id="accuracy"></b></div><div><span>Best combo</span><b id="bestCombo"></b></div></div><div id="breakdown" class="breakdown"></div><div class="actionRow"><button class="primary" id="retryBtn">Play again</button><button class="secondary" id="resultsHome">Menu</button></div></div>
+<div class="resultArt"><canvas id="resultCanvas"></canvas></div><div class="resultBody"><p class="eyebrow">PERFORMANCE COMPLETE</p><div id="rank" class="rank">A</div><h2 id="resultTitle">Great performance!</h2><p id="newBest" class="newBest" hidden>NEW PERSONAL BEST!</p><div class="numbers"><div><span>Score</span><b id="finalScore"></b></div><div><span>Accuracy</span><b id="accuracy"></b></div><div><span>Best combo</span><b id="bestCombo"></b></div></div><div id="breakdown" class="breakdown"></div><div class="actionRow"><button class="primary" id="retryBtn">Play again</button><button class="secondary" id="resultsHome">Menu</button></div><button class="plain" id="resultNight">Switch to Hardcore</button></div>
 </section>
-<footer>Original game by hiuwo <span>·</span> <button id="creditsBtn" class="plain">Music & credits</button> <span>·</span> v0.11.2</footer>
+<footer>Original game by hiuwo <span>·</span> <button id="creditsBtn" class="plain">Music & credits</button> <span>·</span> v0.12.0</footer>
 </main>
 <div class="modalBack" id="modalBack" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button id="closeModal" class="close" aria-label="Close">×</button><h2 id="modalTitle"></h2><div id="modalBody"></div></div></div>
 <dialog id="nightView" aria-label="Neko Tempo Hardcore"></dialog>
-<script src="clock.js?v=0.6.0"></script><script src="game.js?v=0.6.0"></script>
+<script src="clock.js?v=0.6.0"></script><script src="game.js?v=0.12.0"></script>
 <script>
 const nightView=$('nightView');
+function warnRunExit(e){e.preventDefault();e.returnValue=true}
+function protectRun(active){
+ if(active)window.addEventListener('beforeunload',warnRunExit);
+ else window.removeEventListener('beforeunload',warnRunExit)
+}
 // The parent sees Safari's actual toolbar and home indicator insets.
 function fitNight(){
  if(!nightView.open)return;
@@ -76,18 +82,33 @@ window.addEventListener('pageshow',e=>{
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)settleNight()});
 function openNight(){
  if(nightView.open)return;
+ if(screen!=='menu'||modalKind){
+  if(run&&!paused)pause();
+  if(!confirm(screen==='game'?'Switch to Hardcore? Your current run will end.':'Leave this screen and switch to Hardcore?')){
+   if(location.hash==='#hardcore')history.replaceState(null,'',location.pathname+location.search);
+   return
+  }
+  home()
+ }
+ if(location.hash!=='#hardcore')location.hash='hardcore';
  const frame=document.createElement('iframe');
  frame.title='Neko Tempo Hardcore';
- frame.src='hardcore.html?v=0.11.2';
+ frame.src='hardcore.html?v=0.12.0';
  nightView.replaceChildren(frame);
  nightView.showModal();settleNight();
  frame.focus({preventScroll:true});
 };
-$('nightBtn').onclick=()=>{location.hash='hardcore';openNight()};
+$('nightBtn').onclick=openNight;
+$('resultNight').onclick=openNight;
 function leaveNight(){
+ const child=nightView.querySelector('iframe')?.contentWindow;
+ if(child?.canLeaveNight&&!child.canLeaveNight()){
+  if(location.hash!=='#hardcore')history.replaceState(null,'','#hardcore');
+  return
+ }
  if(location.hash==='#hardcore')history.replaceState(null,'',location.pathname+location.search);
  if(!nightView.open)return;
- nightView.close();
+ protectRun(false);nightView.close();
  nightView.replaceChildren();
  $('nightBtn').focus({preventScroll:true});
 }
@@ -96,6 +117,9 @@ function nightAudio(choice){setBluetoothMode(choice);audioModeConfirmed=true}
 function nightConfirmed(){return audioModeConfirmed}
 function syncTab(){if(location.hash==='#hardcore')openNight();else leaveNight()}
 window.addEventListener('hashchange',syncTab);
+$('pads').addEventListener('touchstart',e=>{
+ if(run&&e.cancelable&&Array.from(e.changedTouches).some(p=>p.clientX<30||p.clientX>innerWidth-30))e.preventDefault()
+},{passive:false});
 syncTab();
 </script></body></html>
 

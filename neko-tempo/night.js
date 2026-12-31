@@ -20,8 +20,8 @@ const atlas=new Image();atlas.src='hype.webp';
 // + .32 for the second note of a chord. Blend mean effort/sec (58%)
 // with the 90th percentile of two-second runs (42%). Precomputed here
 // so the menu doesn't have to solve all fourteen charts at startup.
-const difficulty={4:[7.04,5.97,6.43,7.32,6.18,6.94,7.49],
-                  6:[9.45,8.30,8.47,9.34,8.75,8.06,9.59]};
+const difficulty={4:[6.32,6.24,4.39,5.38,7.07,5.47,6.71],
+                  6:[10.45,8.38,8.85,10.40,9.55,8.76,12.32]};
 let levels,order;
 const themes=[
  ['Midnight','#28ebff','#bc7aff','#ff348b'],
@@ -60,7 +60,7 @@ let lanes,half,keys,colors,best;
 function layout(n){
  const changed=lanes!==n;
  const weights=difficulty[n];
- levels=weights.map(w=>Math.round(w*2-7));
+ levels=weights.map(w=>Math.round(w+0.15));
  order=tracks.map((_,i)=>i).sort((a,b)=>weights[a]-weights[b]);
  if(!lanes)song=order[0];
  lanes=n;half=n/2;keys=n===4?'dfjk':'sdfjkl';
@@ -140,7 +140,7 @@ function select(i){
  art.src=theme?'banner'+theme+'.webp':(i%2?'heist':'gravity')+'.webp';
  art.style.filter=theme?'none':'hue-rotate('+[0,0,-38,45,84,142,200][i]+'deg)';
  $('#chapter').textContent='CASE 0'+(order.indexOf(i)+1)+'　/　'+img.toUpperCase();$('#quip').textContent='“'+line+'”';
- const pos=$('#list').scrollTop;$('#list').innerHTML=order.map((j,pos)=>{const [title,by,file,b]=tracks[j];return '<div class=trackRow><button class=track aria-pressed="'+(i===j)+'"><i>0'+(pos+1)+'</i><span>'+title.replace('(remixed)','<em>(remixed)</em>')+'<small>'+by+' · '+b+' BPM</small></span><strong>LV '+levels[j]+'</strong></button>'+recordButton(j)+'<button class=star><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 15 8.4 22 9.3 16.9 14.3 18.2 21.4 12 18 5.8 21.4 7 14.3 2 9.3 9 8.4Z"/></svg></button></div>'}).join('');
+ const pos=$('#list').scrollTop;$('#list').innerHTML=order.map((j,pos)=>{const [title,by,file,b]=tracks[j];return '<div class=trackRow><button class=track aria-pressed="'+(i===j)+'"><i>0'+(pos+1)+'</i><span>'+title.replace('(remixed)','<em>(remixed)</em>')+'<small>'+by+'<span class=tempo> · '+b+' BPM</span></small></span><strong>LV '+levels[j]+'</strong></button>'+recordButton(j)+'<button class=star><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 15 8.4 22 9.3 16.9 14.3 18.2 21.4 12 18 5.8 21.4 7 14.3 2 9.3 9 8.4Z"/></svg></button></div>'}).join('');
  document.querySelectorAll('.trackRow').forEach((el,k)=>{
   const button=el.querySelector('.record'),id=order[k];
   const badge=el.querySelector('.medal');
@@ -188,6 +188,9 @@ speed.value=read('nightScrollV5','1.5');
 if(!speed.value)speed.value='1.5';
 speed.onchange=()=>save('nightScrollV5',speed.value);
 // Only replace the menu document. A paused run or open result must survive.
+function protectNight(active){
+ if(parent!==window)parent.protectRun?.(active)
+}
 function refreshNightMenu(){
  if(state==='menu'&&!modal.open)location.reload()
 }
@@ -317,7 +320,7 @@ const hitWindow=.150;
 function judgementTime(stamp){return time(stamp)-allowance}
 function time(stamp){return audioClock.now(stamp)-origin-delay}
 async function start(){
- if(state==='loading')return;state='loading';
+ if(state==='loading')return;state='loading';protectNight(true);
  try{
  stopPreview();await readyAudio();
  held.clear();fingers.clear();beat=60/tracks[song][3];let data=chartFor(song);end=data.step*beat/4;
@@ -342,10 +345,10 @@ async function start(){
  }catch(e){home();dialog('Audio unavailable',e.message,[['Back',()=>{}]])}
 }
 function stop(){for(const note of playing)note.stop();playing.clear();cancelAnimationFrame(frame);if(source){source.stop();source.disconnect();source=null}}
-function home(){stop();state='menu';cv.hidden=$('#pause').hidden=true;$('main').hidden=false;select(song);restoreMenu()}
+function home(){protectNight(false);stop();state='menu';cv.hidden=$('#pause').hidden=true;$('main').hidden=false;select(song);restoreMenu()}
 function pause(){
  if(state!=='play')return;state='pause';for(const h of held.values())h.grace=judgementTime()+.16;fingers.clear();cancelAnimationFrame(frame);ac.suspend();
- dialog('Paused',keys.toUpperCase().split('').join(' ')+'　 /　 '+lanes+' keys',[['Resume',async()=>{await ac.resume();state='play';draw()}],['Restart',()=>{stop();start()}],['Track selection',()=>{ac.resume();home()}]])
+ dialog('Paused',keys.toUpperCase().split('').join(' ')+'　 /　 '+lanes+' keys',[['Resume',async()=>{await ac.resume();state='play';draw()}],['Restart',()=>{stop();start()}],['Track selection',()=>{ac.resume();home()}]]);switchLink()
 }
 $('#pause').onclick=pause;document.onvisibilitychange=()=>{if(document.hidden){stopPreview();pause()}else requestAnimationFrame(restoreMenu)};
 modal.oncancel=e=>{if(state!=='menu')e.preventDefault()};
@@ -368,7 +371,7 @@ function comboCard(i){
 function recordButton(i){
  const r=high(i);
  if(!r)return '';
- return '<button class="record" aria-label="Best play for '+tracks[i][0]+'"><span>BEST</span> '+r.p.toLocaleString('en-US')+' <b>'+accuracy(r.p)+'</b> ›</button>'+(comboCard(i)?'<button class="medal" aria-label="Full combo for '+tracks[i][0]+'">★ FULL COMBO</button>':'')
+ return '<button class="record" aria-label="Best play for '+tracks[i][0]+'"><span>BEST</span> '+r.p.toLocaleString('en-US')+' <b>'+accuracy(r.p)+'</b> ›</button>'+(comboCard(i)?'<button class="medal" aria-label="Full combo for '+tracks[i][0]+'">★ FC</button>':'')
 }
 function showCard(i,r,archive=false,improved=false,achievement=false){
  const [title,by]=tracks[i],num=r.p.toLocaleString('en-US');
@@ -378,6 +381,7 @@ function showCard(i,r,archive=false,improved=false,achievement=false){
  const rows=r.legacy?'<p>Only the score was saved for this earlier play.</p>':
  '<section class="breakdown">'+[['Perfect',r.perfect],['Great',r.great],['Good',r.good],['Miss',r.miss],['Extra',r.extra]].map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+'</section>';
  dialog('Run summary','',archive?[['Close',()=>{}]]:[['Replay',start],['Track selection',home]]);
+ if(!archive)switchLink();
  modal.classList.add('result');
  modal.querySelector('h2').remove();
  modal.querySelector('p').outerHTML='<article class="ticket'+(full(r)?' flawless':'')+'"><div class="cover"><div class="portrait" style="'+art+'"></div><div class="brand">NEKO TEMPO <b>HARDCORE</b></div><span class="grade">'+grade(r.p)+'</span><small>'+(achievement?'FULL COMBO RECORD':archive?'PERSONAL BEST':improved?'NEW PERSONAL BEST':'PERFORMANCE')+'</small>'+(full(r)?'<b class="seal">★ FULL COMBO</b>':'')+'</div>'+
@@ -387,7 +391,7 @@ function showCard(i,r,archive=false,improved=false,achievement=false){
  '<div class="signature">hiuwo.github.io/neko-tempo/#hardcore</div></section></article>'
 }
 function finish(){
- state='results';stop();
+ state='results';protectNight(false);stop();
  const r={...stats,theme,p:points(),lanes,total:chart.length,bt,speed:speed.value};
  const before=high(song),improved=!before||r.p>before.p;
  const previous=comboCard(song);
@@ -418,24 +422,32 @@ function expire(t){
  if(!chart[idx].done)judge('miss',t);idx++
  }
 }
-function hit(l,e){
+function hit(l,e,slideFrom=null){
  if(state!=='play')return;
  let t=judgementTime(e.timeStamp);
  if(t< -hitWindow||t>end+hitWindow)return;
- expire(t);flashes[l]=t;
+ expire(t);if(!slideFrom)flashes[l]=t;
  if(held.has(l)){const h=held.get(l);if(h.grace){h.grace=0;h.id=inputId(e)}return}
  let n=null;
  for(let i=idx;i<chart.length&&chart[i].t<=t+hitWindow+.000001;i++){
   const q=chart[i];
   if(!q.done&&q.l===l&&t>=q.open&&t<q.close){n=q;break}
  }
+ // A move can only continue the run started by this pointer. Ignore
+ // empty lanes and incidental movement immediately after a tap.
+ if(slideFrom){
+  if(!n||n.s!==slideFrom.s+1||n.hand!==slideFrom.hand||Math.abs(t-n.t)>.095||t-slideFrom.struck<.035)return;
+  flashes[l]=t
+ }
  if(!n){judge('extra',t);return}
+ n.struck=t;
  n.done=true;const d=Math.abs(t-n.t),grade=d<.038?'perfect':d<.078?'great':'good';
  const voice=bt?null:playPitch(n.p,n.duration);
  if(n.duration){
   held.set(l,{n,until:n.t+n.duration,id:inputId(e),grade,voice});
   label='HOLD';at=t;tint='#ffde59'
  }else{judge(grade,t);bursts.push({l,t})}
+ return n
 }
 const chartCache=new Map();
 function chartFor(i){
@@ -451,39 +463,25 @@ function arrange(data,secondsPerBeat=beat){
   if(groups.at(-1)?.s!==n.s)groups.push({s:n.s,main:n});
   else groups.at(-1).octave=n
  }
- // Use an explicit rhythm for each bar of the Prelude. Unplayed inner
- // voices stay in the accompaniment, while the player takes the accents.
- const prelude=data.step===320&&data.bass[0]===48;
- const rests=lanes===4?[
- '13579bdf','1579bd','3579bf','1379bdef','159d','379bf','157bdf','3579def',
- '1379bd','579bf','139df','1579bdef','379df','159be','137ad','579bcef',
- '159d','379b','159bf','13579bdef'
- ]:[
- '59d','7f','3b','5def','9','37','5b','df','15','7d','3f','9ef',
- '5','b','39','57f','16','7','d','5bef'
- ];
- // Moonlight's eleven-note climbs exceed the keyboard. Voice them as
- // two rising waves, leaving space to reposition at the second attack.
+ // Outside Prelude, keep the whole lead in 6K. For 4K use a steady eighth-note pulse
+ // for dense bars and retain every onset in quieter bars.
  const moon=data.step===392&&data.bass[0]===37;
- const climbs=lanes===6?['369','267','367','269','169','259']:['3579d','1579b','2679d','3569d','3679b','2579d'];
- const fills=[];
+ const fills=[],density=[];
+ for(const q of groups)density[q.s>>4]=(density[q.s>>4]||0)+1;
  groups.forEach((q,i)=>q.gap=(groups[i+1]?.s??data.step)-q.s);
+ const prelude=data.step===320&&data.bass[0]===48;
  for(let i=groups.length-1;i>=0;i--){
-  const q=groups[i],s=q.s,bar=s>>4,pos=s%16;
-
-  // Sparse passages keep their downbeats. Thin rapid figures in 4K,
-  // then vary where the breath falls when the same phrase returns.
-  const pattern=['59d','37b','15bf','79d','359f','17bd','59bf','37df'][(bar+data.bass[s>>3])%8];
-  const skip=moon&&bar%2===0&&bar<24?climbs[(bar>>1)%6].includes(pos.toString(16)):prelude?rests[bar].includes(pos.toString(16)):lanes===6?
-   (bar%3!==0&&pos===[3,5,7,11,13,15][bar%6]&&q.gap===1&&groups[i-1]?.gap===1):(
-   pattern.includes(pos.toString(16))||pos===2&&bar%4===0||pos===14&&bar%4===1||
-   (pos===6||pos===10)&&bar%6===2&&q.gap>=2);
+  const q=groups[i];
+  if(lanes===4)q.octave=null;
+  // Bach's figure begins with three low notes and answers with five
+  // upper notes. Alternate complete parts in four-bar sections.
+  const section=q.s>>6,low=q.s%8<3;
+  const skip=prelude?(lanes===4?(section%2?!low:low):
+    section===1?low:section===3?!low:false):lanes===4&&density[q.s>>4]>10&&q.s%2;
   if(skip){fills.push(q.main);groups.splice(i,1)}
-  else if(lanes===4)q.octave=null
  }
  function solve(){
-  // The middle pair is shared. Keep several possible fingerings alive so
-  // a thumb can shift inward in advance of the following run.
+  // Keep thumbs on their own sides. Fast same-thumb chains are slides.
   let paths=[{cost:0,hand:[null,null]}];
   for(let i=0;i<groups.length;i++){
    const {main,s,octave}=groups[i],gap=(groups[i+1]?.s??data.step)-s;
@@ -492,16 +490,16 @@ function arrange(data,secondsPerBeat=beat){
    const lo=Math.min(...pitches),hi=Math.max(...pitches);
    const target=(hi===lo ? .5 : (main.p-lo)/(hi-lo))*(lanes-1);
    const dp=i?main.p-groups[i-1].main.p:0;
-   const reset=moon&&s%32===4;
+   const reset=moon&&(s%32===4||lanes===6&&s%32===8);
    const next=new Map();
    for(const prev of paths)for(let side=0;side<2;side++){
     const other=1-side,h=prev.hand[side],o=prev.hand[other];
     if(h&&s<=h.free)continue;
     const rapid=h&&s-h.s===1;
-    if(rapid&&h.rapid)continue;
+    if(rapid&&h.chain>=half)continue;
     const pair=octave&&gap>=2&&(!i||s-groups[i-1].s>=2)&&(!o||s-o.free>=2);
     const double=pair&&side===Number(main.p>octave.p);
-    for(let l=side?half-1:0;l<=(side?lanes-1:half);l++){
+    for(let l=side*half;l<(side+1)*half;l++){
      if(rapid&&Math.abs(l-h.l)!==1)continue;
      if(o&&s-o.free<=1&&(side?l<=o.l:l>=o.l))continue;
      const recent=x=>h&&h.l===x&&s-h.s<3||o&&o.l===x&&s-o.s<3||
@@ -516,7 +514,7 @@ function arrange(data,secondsPerBeat=beat){
       if(ol===null)continue
      }
      let cost=prev.cost+(pair&&!double?9:0)+1.2*Math.abs(target-l);
-     if(side!==Number(l>=half))cost+=.8;
+     
      if(rapid)cost+=secondsPerBeat<.39?4.8:3.2;
      if(h&&s-h.free<=2)cost+=Math.max(0,Math.abs(h.l-l)-1)*1.7;
      if(i){
@@ -539,8 +537,8 @@ function arrange(data,secondsPerBeat=beat){
      const key=(((side*lanes+l)*8+(ol??7))*8+(o?.l??7))*16+Math.min(15,s-(o?.s??-20));
      if(next.has(key)&&next.get(key).cost<=cost)continue;
      const hand=prev.hand.slice();
-     hand[side]={s,free:s+length,l,rapid};
-     if(double)hand[other]={s,free:s,l:ol};
+     hand[side]={s,free:s+length,l,chain:rapid?h.chain+1:1};
+     if(double)hand[other]={s,free:s,l:ol,chain:1};
      next.set(key,{cost,prev,hand,side,l,ol,length})
     }
    }
@@ -548,37 +546,11 @@ function arrange(data,secondsPerBeat=beat){
   }
   return paths[0]
  }
- // Thin the interior of a long scale before asking a thumb for a third
- // consecutive sixteenth. Preserve phrase starts, chords and held notes.
  let path=solve();
- const budget=Math.ceil(groups.length*.12);
- let spare=budget;
- for(let pass=0;pass<3&&spare;pass++){
-  const cuts=new Set();
-  for(let j=groups.length-1,p=path;j>0;j--,p=p.prev){
-   const direction=Math.sign(groups[j].main.p-groups[j-1].main.p);
-   if(!direction||direction*(p.l-p.prev.l)>0||!spare)continue;
-   let left=j-1,right=j;
-   const rising=k=>Math.sign(groups[k].main.p-groups[k-1].main.p)===direction&&groups[k].s-groups[k-1].s<=3;
-   while(left>0&&rising(left))left--;
-   while(right+1<groups.length&&rising(right+1))right++;
-   if(moon&&groups[j].s%32===4)continue;
-   let choice=-1,weight=Infinity;
-   for(let k=left+1;k<right;k++){
-    const q=groups[k];
-    if(q.octave||q.s%4===0||q.gap>=4||cuts.has(k)||cuts.has(k+1)||cuts.has(k-1))continue;
-    const v=(q.s%2?0:2)+Math.abs(k-j)*.35+((q.s*7+(q.s>>3)*5)%11)*.25;
-    if(v<weight){weight=v;choice=k}
-   }
-   if(choice>=0){cuts.add(choice);spare--}
-  }
-  if(!cuts.size)break;
-  for(let j=groups.length-1;j>=0;j--)if(cuts.has(j))fills.push(groups.splice(j,1)[0].main);
-  path=solve()
- }
  for(let i=groups.length-1;i>=0;i--){
   const q=groups[i];
   q.main.l=path.l;q.main.hand=path.side;
+  if(i&&path.prev.side===path.side&&q.s===groups[i-1].s+1)q.main.slide=path.l-path.prev.l;
   if(path.length)q.main.duration=path.length*secondsPerBeat/4;
   if(path.ol===null)q.octave=null;else {q.octave.l=path.ol;q.octave.hand=1-path.side}
   path=path.prev
@@ -619,7 +591,31 @@ function laneAt(e){return Math.max(0,Math.min(lanes-1,Math.floor((e.clientX-C)/L
 cv.onpointerdown=e=>{
  if(state!=='play'||e.clientY<topY||e.button!==0)return;
  e.preventDefault();if(cv.isConnected&&cv.hasPointerCapture&&e.isTrusted)cv.setPointerCapture(e.pointerId);
- const l=laneAt(e);fingers.set(e.pointerId,l);hit(l,e)
+ const l=laneAt(e);fingers.set(e.pointerId,hit(l,e))
+};
+cv.onpointermove=e=>{
+ const from=fingers.get(e.pointerId);
+ if(!from||from.duration||state!=='play'||e.clientY<topY)return;
+ const l=laneAt(e);
+ if(Math.abs(l-from.l)!==1||Math.abs((e.clientX-C)/L+half-l-.5)>.42)return;
+ const n=hit(l,e,from);
+ if(n)fingers.set(e.pointerId,n)
+};
+// Cancel browser edge navigation where the OS exposes a cancellable touch.
+cv.addEventListener('touchstart',e=>{
+ if(state==='play'&&e.cancelable&&Array.from(e.changedTouches).some(p=>p.clientX<30||p.clientX>W-30))e.preventDefault()
+},{passive:false});
+function canLeaveNight(){
+ if(state==='menu')return true;
+ if(state==='play')pause();
+ return confirm(state==='results'?'Leave these results and switch to Neko Tempo?':'Switch to Neko Tempo? Your current run will end.')
+}
+function switchLink(){
+ if(parent===window)return;
+ const link=document.createElement('button');
+ link.className='switchMode';link.textContent='Switch to Neko Tempo';
+ link.onclick=()=>parent.leaveNight();
+ modal.append(link)
 };
 cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{
  if(fingers.delete(e.pointerId))release(inputId(e),e.timeStamp)
@@ -694,7 +690,12 @@ function draw(ms=performance.now()){
  glow('#57faff',15);g.fillStyle='white';g.fillRect(C-half*L,Y-2,lanes*L,4);g.shadowBlur=0;
  comboMark(t,pulse);surge(t);
  for(let i=idx;i<chart.length;i++){
- let n=chart[i],z=(n.t-t)/travel;if(z>1)break;if(!n.done&&z>-.039){if(n.duration)ribbon(n,t,false);block(n.l,z)}
+ let n=chart[i],z=(n.t-t)/travel;if(z>1)break;if(!n.done&&z>-.039){if(n.duration)ribbon(n,t,false);
+ if(n.slide){
+  const x=n.l-half+.5,from=x-n.slide,z0=z-beat/4/travel;
+  if(z0>0)poly(colors[n.l]+'99',project(from-.085,0,z0),project(from+.085,0,z0),project(x+.085,0,z),project(x-.085,0,z))
+ }
+ block(n.l,z)}
  }
  for(const h of held.values())ribbon(h.n,t,true);
  bursts=bursts.filter(q=>t-q.t<.26);

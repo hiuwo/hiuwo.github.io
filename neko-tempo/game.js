@@ -118,7 +118,7 @@ function setBluetoothMode(enabled){
 function setVolume(){if(bus&&ctx)bus.gain.setTargetAtTime(prefs.muted?0:prefs.volume,ctx.currentTime,.03);$('soundBtn').textContent=prefs.muted?'♪̸':'♫';$('soundBtn').setAttribute('aria-label',prefs.muted?'Unmute sound':'Mute sound');store.set('prefs',prefs)}
 function react(n,type='hit',dur=.32){const now=performance.now()/1000;catReact[n]={start:now,until:now+dur,type};}
 function renderModes(){ $('modes').innerHTML=MODES.map(m=>'<button class="modeCard '+(m.id===selected?'active':'')+'" data-mode="'+m.id+'" aria-pressed="'+(m.id===selected)+'"><div class="modeTop"><span class="modeGlyph">'+m.glyph+'</span><span class="modeName">'+m.name+'</span><span class="stars">'+m.stars+'</span></div><small>'+m.desc+'</small><div class="modeMeta">'+m.bpm+' BPM · '+Math.round(m.good*1000)+' ms'+(best[bestKey(m.id)]?' · BEST '+best[bestKey(m.id)].score:'')+'</div></button>').join('');document.querySelectorAll('.modeCard').forEach(el=>el.onclick=()=>{selected=el.dataset.mode;store.set('mode',selected);renderModes()})}
-function show(name){document.querySelector('.editions').hidden=name!=='menu';screen=name;['menu','game','results'].forEach(s=>$(s).hidden=s!==name);$('settingsBtn').hidden=name==='game'}
+function show(name){window.protectRun?.(name==='game');document.querySelector('.editions').hidden=name!=='menu';screen=name;['menu','game','results'].forEach(s=>$(s).hidden=s!==name);$('settingsBtn').hidden=name==='game'}
 function stopRun(){run?.source?.stop();if(ctx&&ctx.state==='suspended')ctx.resume().catch(()=>{});if(ctx)nextBus();run=null;paused=false;hideModal();clearPads()}
 function home(){stopRun();show('menu');renderModes()}
 function createRun(m,practice=false){
@@ -252,7 +252,7 @@ function finish(){
  lastPractice=r.practice;run=null;clearPads();show('results');window.scrollTo(0,0);
 }
 let lastPractice=false;
-async function pause(){if(!run||paused)return;paused=true;await ctx.suspend();showModal('pause','Take a breath','<p>Your performance is paused. Resume whenever you are ready.</p><button class="primary" id="resume">Resume performance</button><button class="secondary" id="restart">Restart phrase set</button><button class="secondary" id="quit">Return to menu</button>');$('resume').onclick=resume;$('restart').onclick=()=>startGame(run?.practice);$('quit').onclick=home;}
+async function pause(){if(!run||paused)return;paused=true;await ctx.suspend();if(!paused||!run)return;showModal('pause','Take a breath','<p>Your performance is paused. Resume whenever you are ready.</p><button class="primary" id="resume">Resume performance</button><button class="secondary" id="restart">Restart phrase set</button><button class="secondary" id="quit">Return to menu</button><button class="secondary" id="pauseNight">Switch to Hardcore</button>');$('resume').onclick=resume;$('restart').onclick=()=>startGame(run?.practice);$('quit').onclick=home;$('pauseNight').onclick=openNight;}
 async function resume(){if(!run)return;hideModal();await ctx.resume();paused=false}
 function showModal(kind,title,body){modalKind=kind;$('modalTitle').textContent=title;$('modalBody').innerHTML=body;$('modalBack').hidden=false;$('closeModal').focus()}
 function hideModal(){if((cal||modalKind==='bellTest')&&ctx){nextBus()}modalKind=null;$('modalBack').hidden=true;cal=null}
