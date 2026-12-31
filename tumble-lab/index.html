@@ -37,6 +37,8 @@ dialog::backdrop{background:#020711ac}dialog *{touch-action:pan-y}h2{margin:0 0 
 @media(max-width:420px){header b{font-size:14px}header button,#person,section button{font-size:10px;padding:9px 5px}}
 @media(max-width:360px){header b{display:none}header{justify-content:space-between}}
 @media(max-height:510px){nav{width:calc(100% - 380px)}#bar{height:9px}}
+#grid .blocked{color:#abb3c3;background:#202631}#grid .blocked span{color:#ffbd73;font-weight:bold}#reason{margin:0 0 12px;font-size:13px;line-height:1.45;font-weight:400;color:#c6d1e3}#reason strong{color:#ffbd73}
+@media(max-width:420px){#grid button{font-size:12px;padding:11px 4px}dialog{padding:15px}}
 </style>
 <main><header><b><i>///</i> TUMBLE<i>LAB</i></b><button id=person aria-label="Choose gymnast">Male ▾</button><section><button id=floor>Hard floor</button><button id=tramp>Trampoline</button></section><button id=speed>1×</button><button id=reset aria-label="Restart">↻</button><button id=help>?</button></header>
 <nav id=strip></nav>
@@ -66,14 +68,57 @@ function menu(){
  $('strip').innerHTML=seq.map((j,k)=>'<button class="'+(k===index?'now':'')+'" onclick="edit('+k+')"><em>0'+(k+1)+'</em>'+skills[j]+'</button>').join('')+(seq.length<8?'<button id=add onclick="edit(seq.length)">＋ Skill</button>':'')+'<button onclick="edit(-1)">⚑ Land</button>'
  $('strip').scrollLeft=Math.max(0,($('strip').children[index]?.offsetLeft||0)-$('strip').offsetLeft-50)
 }
-function reset(){dirty=true;
+function reset(){dirty=true;facing=back(seq[0])?-1:1;
  $('jump').firstChild.nodeValue='Jump';keys={};state='ready';v=x=index=t=fold=angle=travel=elapsed=offset=landing=step=contact=0;dir=1;marks=[2.25];results=[];for(let j of seq)marks.push(marks.at(-1)+duration(j)*speed(j));menu();sync()
 }
 function show(s){$('content').innerHTML=s;$('modal').showModal();keys={};sync()}
 $('close').onclick=()=>$('modal').close()
-function edit(k){show('<h2>'+(k<0?'Routine':k===seq.length?'Add skill':'Skill 0'+(k+1))+'</h2>'+(k<0?'<p>'+seq.map(j=>skills[j]).join(' → ')+' → Land</p>':'<div id=grid>'+skills.map((n,j)=>'<button class="'+(seq[k]===j?'on':'')+'" onclick="change('+k+','+j+')">'+n+'</button>').join('')+'</div>')+(k>=0&&k<seq.length&&seq.length>1?'<button onclick="change('+k+',-1)">Remove skill</button> ':'')+'<button onclick="change(0,-2)">Single flip</button><button class=go onclick="change(0,-3)">Restore sample routine</button>')}
-function change(k,j){if(j===-3)seq=[0,2,3,5];else if(j===-2)seq=[0];else if(j<0)seq.splice(k,1);else seq[k]=j;$('modal').close();reset()}
-$('help').onclick=()=>show('<h2>Timing practice</h2><p>Tap a numbered skill to replace or remove it. Use ＋ Skill to extend your pass. Land is automatic at the end.</p><p>Hold either arrow to set your direction. Tap Jump as the white cursor enters green. Keep advancing and tap again just before each linked landing or on contact.</p><p>Blue means hold Tuck. Release where blue meets green. Tap Jump when the cursor reaches the final green section to connect skills. Layouts and supported moves need straight legs. The game guides hand placement and body orientation.</p><p>Use 1× to slow down. Keyboard controls are A / D, Space, Shift and R to retry.</p><small>Game by hiuwo · Simulated timing only</small>')
+// Facing relative to travel. A straight jump keeps the existing orientation.
+let facing=1
+const accepts=(j,f)=>j===12||f===(back(j)?-1:1)
+function conflict(pass){
+ let f=back(pass[0])?-1:1
+ for(let i=0;i<pass.length;i++){
+  if(!accepts(pass[i],f))return i
+  if(pass[i]===3)f=-1
+ }
+ return -1
+}
+function proposal(k,j){
+ const a=seq.slice()
+ if(j===-3)return [0,2,3,5]
+ if(j===-2)return [0]
+ if(j<0)a.splice(k,1);else a[k]=j
+ return a
+}
+function edit(k){
+ let html='<h2>'+(k<0?'Routine':k===seq.length?'Add skill':'Skill 0'+(k+1))+'</h2>'
+ if(k<0)html+='<p>'+seq.map(j=>skills[j]).join(' → ')+' → Land</p>'
+ else{
+  html+='<div id=grid>'+skills.map((n,j)=>{
+   const bad=conflict(proposal(k,j))>=0
+   return '<button class="'+(bad?'blocked':seq[k]===j?'on':'')+'" onclick="change('+k+','+j+')">'+n+(bad?' <span>!</span>':'')+'</button>'
+  }).join('')+'</div>'
+  html+='<div id=reason role=status>Tap a marked skill to see why it cannot connect directly.</div>'
+  if(k<seq.length&&seq.length>1)html+='<button onclick="change('+k+',-1)">Remove skill</button> '
+ }
+ show(html+'<button onclick="change(0,-2)">Single flip</button><button class=go onclick="change(0,-3)">Restore sample routine</button>')
+}
+function change(k,j,bridge=false){
+ const a=proposal(k,j)
+ let i=conflict(a)
+ if(i>=0&&bridge&&a.length<8){a.splice(i,0,3);i=conflict(a)}
+ if(i>=0){
+  const fix=a.slice();fix.splice(i,0,3)
+  let msg='<strong>'+skills[a[i-1]]+' → '+skills[a[i]]+'</strong><br>'
+  msg+=back(a[i])?'You land facing forward. This skill needs a backward entry.':'You land facing backwards. This skill needs a forward entry.'
+  if(fix.length<=8&&conflict(fix)<0)msg+='<button class=go onclick="change('+k+','+j+',true)">Insert round-off before skill '+(i+1)+'</button>'
+  else msg+= ' Choose another skill or end the pass here.'
+  $('reason').innerHTML=msg;$('reason').scrollIntoView({block:'nearest'});return
+ }
+ seq=a;$('modal').close();reset()
+}
+$('help').onclick=()=>show('<h2>Timing practice</h2><p>Tap a numbered skill to replace or remove it. Use ＋ Skill to extend your pass. Land is automatic at the end.</p><p>A round-off turns you to face backwards for the rest of the pass. Straight jumps preserve facing. The cartwheel uses a forward step-through exit. Start a new pass to change direction again. Toes point automatically in the air and relax for landing.</p><p>Hold either arrow to set your direction. Tap Jump as the white cursor enters green. Keep advancing and tap again just before each linked landing or on contact.</p><p>Blue means hold Tuck. Release where blue meets green. Tap Jump when the cursor reaches the final green section to connect skills. Layouts and supported moves need straight legs. The game guides hand placement and body orientation.</p><p>Use 1× to slow down. Keyboard controls are A / D, Space, Shift and R to retry.</p><small>Game by hiuwo · Simulated timing only</small>')
 $('floor').onclick=()=>{spring=false;reset()};$('tramp').onclick=()=>{spring=true;reset()};$('reset').onclick=reset
 $('speed').onclick=()=>{slow=!slow;$('speed').textContent=slow?'0.6×':'1×'}
 function sync(){for(let a of ['left','right','jump','tuck'])$(a).classList.toggle('down',!!keys[a])}
@@ -100,6 +145,7 @@ function finish(msg,ok=false){
  state='end';v=0;point=msg;quality=ok;sound(ok?850:110,.22);$('jump').firstChild.nodeValue='Retry'
 }
 function launch(e){
+ if(!accepts(seq[index],facing)){finish('Incompatible take-off direction');return}
  if(Math.abs(e)>windowSize()){finish(e<0?'Jumped too early':'Jumped too late');return}
  let j=seq[index];if(index&&!(dir===1?keys.right:keys.left)){finish('Keep holding the arrow');return}
  err=e;state='air';T=duration(j)*(1-.045*Math.abs(e)/windowSize());t=angle=fold=0;early=release=null;v=speed(j);marks[index+1]=x+v*T;for(let k=index+1;k<seq.length;k++)marks[k+1]=marks[k]+duration(seq[k])*speed(seq[k]);sound(spring?295:180)
@@ -110,7 +156,7 @@ function tick(dt){
  if(state==='end')return
  if(state==='ready'&&drive){dir=drive;state='run'}
  if(state==='run'){
- v+=cl(3.5*drive*dir-v,-dt*10,dt*10);x=Math.max(0,x+v*dt);step+=v*dt*3.42
+ v+=cl(3.5*drive*dir-v,-dt*10,dt*10);x=Math.max(0,x+v*dt);step+=facing*v*dt*3.42
  if(x===0&&drive===-dir){dir=drive;v=0}
  if(x>marks[0]+windowSize()*3.5)finish('Missed take-off')
  }else if(state==='link'){
@@ -129,6 +175,7 @@ function tick(dt){
  if(!shape(j)&&release!==null&&release>.22){finish('Keep legs extended');return}
  if(fold>.32){finish('Open earlier · legs still bent');return}
  if(Math.abs(delta)>(n===2?58:37)){finish(delta<0?'Under-rotated · hold longer':'Over-rotated · open earlier');return}
+ if(j===3)facing=-1
  sound(130);index++;angle=fold=t=0;menu()
  if(index===seq.length){finish('Routine landed',true);return}
  marks[index]=x
@@ -276,11 +323,10 @@ function athlete(j,p,h,bend){
  let reach=air?smooth(t/.145):closing&&quality?smooth(age/.25):0
  if(index>0||state==='link')reach=1
  if(closing&&!quality)reach=0
- let tuck=air?smooth(fold):0,fac=back(j)?-1:1,rot=air?angle:0
- if(closing||state==='link'){let last=seq[Math.max(0,index-(quality||state==='link'?1:0))];fac=back(last)||last===3?-1:1}
+ let tuck=air?smooth(fold):0,fac=facing,rot=air?angle*facing:0
  if(j===3&&air&&p>.5){fac=-1;rot=-angle}
  if(air&&p>.86){
- let sign=j===3? -1:1,goal=tau*(j===12?0:j>=10?2:1)
+ let sign=fac,goal=tau*(j===12?0:j>=10?2:1)
  let projected=angle+(T-t)*goal/duration(j)/(shape(j)?(j===6||j===7?1.566:1.94):1)
  rot-=sign*smooth((p-.86)/.14)*cl(projected-goal,-.55,.55)
  }
@@ -299,8 +345,8 @@ function athlete(j,p,h,bend){
  let knee=.085+stride*(.38+1.22*swing*swing)+1.27*squat+((j===6||j===7)?0:2.24)*tuck+.3*prep
  c.rotate(thigh);part(3);c.translate(male?-2:-10,male?156:164)
  c.rotate(knee);part(4);c.translate(male?-12:-10,male?194:172)
- let toe=air?smooth(p/.17)*smooth((1-p)/.16):0
- c.rotate((-thigh-knee-lean-.64*swing*stride)*(1-toe)+toe*(-1.22+.92*tuck));part(5);c.restore()
+ let toe=air?smooth(p/.145)*smooth((1-p)/.17):0
+ c.rotate((-thigh-knee-lean-.64*swing*stride)*(1-toe)+toe*((male?1.09:1.18)-.075*tuck));part(5);c.restore()
  }
  function arm(s){
  c.save();c.translate(5+s*9,male?-225:-209)
