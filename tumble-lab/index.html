@@ -354,12 +354,12 @@ function previewPose(j,face){
  g.globalCompositeOperation='source-over'
  const tile=document.createElement('canvas');tile.width=460;tile.height=690
  const ctx=tile.getContext('2d')
- ctx.shadowColor='#071831';ctx.shadowBlur=6
+ ctx.shadowColor='#07183180';ctx.shadowBlur=2
  ctx.drawImage(frame,0,0)
  ctx.shadowBlur=0
  ctx.globalCompositeOperation='destination-over';ctx.fillStyle='#17263e'
  g.globalCompositeOperation='source-in';g.fillStyle='#182f47';g.fillRect(0,0,460,690)
- for(let a=0;a<tau;a+=pi/4)ctx.drawImage(frame,2.5*Math.cos(a),2.5*Math.sin(a))
+ for(let a=0;a<tau;a+=pi/4)ctx.drawImage(frame,1*Math.cos(a),1*Math.sin(a))
  const item={tile,q};previews.set(id,item);return item
 }
 function drawGuides(w,sx,base,unit,air,p){
