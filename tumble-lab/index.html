@@ -661,7 +661,7 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
  const wrist=(-.08+.025*s)*rest+.065*swing+.04*follow-.065*pronation
  c.rotate(plant*turn+(1-plant)*wrist)
  const top=fore.y-wristY
- c.scale(male?1:.93,(male?1:.91)*(1-.15*pronation))
+ c.scale(male?1.065:.93,(male?1.09:.91)*(1-.15*pronation))
  // Reuse the athlete's skin texture, reversing the lighting across the palm.
  function skin(path,x,y,w,h,flip=false){
   c.save();c.clip(path)
@@ -690,6 +690,7 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
  // Finger flexion is mostly into the picture plane at rest.
  for(let n=0;n<4;n++){
   const digit=far?n:3-n
+  if(male&&digit===3)continue
   c.save()
   const len=[40,43,40,32][digit]*(1-loose*[.14,.16,.21,.25][digit])
   const offset=(digit-1.5)*(3.82*width-.5*pronation)
@@ -706,9 +707,24 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
   c.restore()
  }
  c.save();c.scale(1,width)
- const edge=(8.5+.8*pronation)/width
+ const edge=(8.5+.8*pronation)/width/(male?1.09:1)
+ if(male){
+  // Draw the outer edge from wrist through the fifth knuckle in one curve.
+  const tip=67-7*loose, outer=8.5-.45*pronation-(far?.8:.15)*loose
+  const palm=new Path2D(`M-4 ${-edge} Q4 ${-edge} 12 -8 Q25 -12 39 -9
+    Q43 -3 39 3 L${tip-3} ${outer-4.6}
+    C${tip+1} ${outer-4.4} ${tip+1} ${outer-.6} ${tip-3} ${outer}
+    C${tip-12} ${outer+.5} 39 9.2 26 9 Q14 9 6 ${edge} L-4 ${edge}Z`)
+  skin(palm,-6,-11,75,22,!!far)
+  if(far)crease('M47 4.5 Q46 6 47 7.5 M55 4.5 L55 7',.2)
+  else{
+   c.fillStyle='rgba(255,235,222,.32)'
+   c.beginPath();c.ellipse(tip-4,outer-2.4,3,1.4,0,0,tau);c.fill()
+  }
+ }else{
  const palm=new Path2D('M-4 '+(-edge)+' Q4 '+(-edge)+' 12 -8 Q25 -12 39 -9 Q44 -2 36 9 Q28 11 12 8 Q4 '+edge+' -4 '+edge+'Z')
  skin(palm,-6,-11,51,23,!!far)
+ }
  if(far)crease('M9 -5 Q16 4 29 -2 M32 -7 Q27 0 31 7 M37 -3 L35 6',.22)
  else crease('M9 -2 L36 -5 M12 2 L35 4',.09)
  c.restore()
