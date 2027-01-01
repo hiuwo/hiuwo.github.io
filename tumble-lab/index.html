@@ -56,7 +56,7 @@ dialog::backdrop{background:#020711ac}dialog *{touch-action:pan-y}h2{margin:0 0 
 .inputs .hold,#grid .blocked .inputs .hold{background:var(--tuck);color:white}
 #strip button:has(.inputs),#grid button:has(.inputs){padding:7px 10px}
 #grid .on:has(.inputs){background:#202b21;box-shadow:inset 0 0 0 1px var(--a);color:var(--a)}
-#jump:disabled,#reset:disabled,#retryRun:disabled{opacity:.54;cursor:default;transform:none;filter:none}
+#jump:disabled,#reset:disabled,#retryRun:disabled{pointer-events:none;opacity:.54;cursor:default;transform:none;filter:none}
 @media(max-height:510px){#strip button:has(.inputs){padding:4px 8px}#strip .inputs{margin-top:2px}}
 </style>
 <main><header><b><i>///</i> TUMBLE<i>LAB</i></b><button id=person aria-label="Choose gymnast">Male ▾</button><section><button id=floor>Hard floor</button><button id=tramp>Trampoline</button></section><button id=speed>1×</button><button id=reset aria-label="Restart">↻</button><button id=help>?</button></header>
@@ -198,8 +198,8 @@ function report(){
   if(j===12&&r)detail='Jump '+timing(r[1]);if(r&&shape(j))detail+='<br>'+(r[4]===null?'No tuck':('Tuck '+Math.round(r[6]*1000*r[7])+' ms · '+(r[5]===null?'Held at landing':'Released at '+Math.round(r[5]*100)+'% of flight')))
   return '<div class="result '+(failed?'miss':!r?'unused':'')+'"><span>'+(i+1)+'&nbsp; '+skills[j]+'</span><strong>'+(failed?'Miss':r?r[3]+' / 100':'—')+'</strong><div>'+detail+'</div></div>'
  }).join('')
- show('<small>Run summary · '+(spring?'Trampoline':'Hard floor')+' · '+runSpeed+'</small><h2>'+point+'</h2><div class=totals>'+index+' / '+seq.length+' landed <span>'+(Math.round(total/seq.length)+' / 100 overall')+'</span></div>'+(tip?'<p class=tip>'+tip+'</p>':'')+rows+'<button class=go id=retryRun onclick="retry()">Retry routine</button>')
- syncRetry();$('modal').scrollTop=0
+ show('<small>Run summary · '+(spring?'Trampoline':'Hard floor')+' · '+runSpeed+'</small><h2>'+point+'</h2><div class=totals>'+index+' / '+seq.length+' landed <span>'+(Math.round(total/seq.length)+' / 100 overall')+'</span></div>'+(tip?'<p class=tip>'+tip+'</p>':'')+rows+'<button class=go id=retryRun disabled onclick="retry()">Retry routine</button>')
+ $('modal').scrollTop=0;retryAt=performance.now()+1000;syncRetry()
 }
 let retryAt=0,retryTimer
 function syncRetry(){
@@ -320,14 +320,15 @@ function draw(){
  }
  for(let k=0;k<marks.length;k++){
  let u=sx+dir*(marks[k]-x)*unit
- let active=k===(air?index+1:index)
+ let land=k===seq.length,active=!land&&k===(air?index+1:index)
  let span=(marks[k+1]-marks[k])*unit,prevSpan=(marks[k]-marks[k-1])*unit
  let before=k&&shape(seq[k-1])?Math.min(72,prevSpan*(1-tuckEnd)):72
  let after=shape(seq[k])?span*tuckStart:72
- matBand(u-dir*before,u+dir*after,active?'#b9fa45bb':'#17293a44')
+ matBand(u-dir*before,u+dir*after,land?'#39414ee8':active?'#b9fa45bb':'#17293a44')
  if(shape(seq[k]))matBand(u+dir*after,u+dir*span*tuckEnd,k===index?'#4483ffe6':'#4483ff80')
  if(u<-90||u>w+90)continue
- c.fillStyle=active?'#172029':'#35445c';c.fillRect(u-3,base-29,6,58)
+ c.fillStyle=land?'#ced3db':active?'#172029':'#35445c';c.fillRect(u-3,base-29,6,58)
+ if(land)c.fillStyle='#272d36'
  c.beginPath();c.roundRect(u-48,base+33,96,36,9);c.fill()
  c.fillStyle=active?'#c0fa50':'white';c.textAlign='center';c.font='bold 19px Arial';c.fillText(k===seq.length?'LAND':'0'+(k+1)+'  ↑',u,base+58)
  }
