@@ -625,7 +625,7 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
  const roll=cl(.63*contactPose+.59*bend)
  // Keep the pelvis stable as the chest lifts, rounds or extends.
  const neutral=(1-reach)*(1-stride)*(1-prep)
- const bendBack=cl((male?-6:1)*neutral+5*stride+7*prep+11*squat+26*tuck-82*arch-8*takeoff,-20,28)
+ const bendBack=cl((male?4:1)*neutral+5*stride+7*prep+11*squat+26*tuck-82*arch-8*takeoff,-20,28)
  const ribs=bendBack*.8
  const easeShoulder=(1-reach)*(1-.6*stride)
  const settle=10*easeShoulder
@@ -718,8 +718,8 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
  }
  far=1;arm(-1);leg(-1);far=0
  c.save();const neck=male?-255:-241
- c.translate(bendBack-(male?7:4)*(1-supportPhase),neck-3*neutral)
- c.rotate(-.15*stride-.46*squat-.18*prep+.19*tuck-.08*curve+.025*neutral)
+ c.translate(bendBack-(male?7:4)*(1-supportPhase)+(male?5*neutral:0),neck-(male?0:3)*neutral)
+ c.rotate(-.15*stride-.46*squat-.18*prep+.19*tuck-.08*curve+(male?.046:.025)*neutral)
  c.translate(0,-neck);part(0);c.restore()
  leg(1);part(2)
  const shirt=parts[1]
