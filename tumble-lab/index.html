@@ -605,7 +605,8 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
  const sweep=air?smooth(p/.27)*smooth((1-p)/.29):0
  const follow=air?smooth(delayed):0
  c.save();c.translate(5+s*9-6*stride*swingAngle,(male?-225:-209)-6*reach+4*stride*Math.sin(step)*s)
- const a=1.47-s*.12+stride*(swingAngle*.84+.09)-1.52*prep-1.12*squat
+ const idle=(1-run)*(1-reach)*(1-prep)
+ const a=1.47-s*.12+idle*(.237+.065*s)+stride*(swingAngle*.84+.09)-1.52*prep-1.12*squat
  const balance=roll*(1-.2*loading)
  const spread=.085*s+.085*s*sweep
  const open=support?-pi/2+.075*s:-1.46+spread+(j===12?.11:.35)*sweep
@@ -613,7 +614,7 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
  const blend=reach
  const shoulder=mix(a,high,blend)
  c.rotate(shoulder);part(6);c.save();if(male){c.translate(-3,0);c.scale(1.13,1.16)}part(8);c.restore();c.translate(male?125:114,male?-7:-3)
- const elbow=-.08-(1.17+.23*Math.sin(step-.75)*s)*stride-1.48*follow-.23*squat-.17*balance-.16*prep
+ const elbow=-.08-.15*idle-(1.17+.23*Math.sin(step-.75)*s)*stride-1.48*follow-.23*squat-.17*balance-.16*prep
  c.rotate(elbow)
  // Keep the palm horizontal in the athlete’s facing direction while supporting weight.
  const wristX=male?102:103,wristY=male?-6:-4
@@ -623,39 +624,44 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
  const foreAngle=rot+lean+shoulder+elbow
  const turn=cl(-(foreAngle+(rot<0?tau:0)),-1.74,1.74)
  const plant=support?smooth((p-.225)/.125)*smooth((.775-p)/.125):0
- const relaxed=air?.18+.52*tuck:closing&&quality?.24:.59
+ // Sample the original palm and fingertips for every joint, including the thumb.
+ const rest=(state==='ready'||state==='run'||(closing&&!quality))?1-stride:air&&!index?start*(1-stride):0
  const swing=stride*Math.sin(step+s*1.15)
- const curl=(1-plant)*(.19*relaxed+.14*stride+.045*swing)*(1-.65*roll)
- const wrist=.08*relaxed+.075*swing-.14*roll+.03*s
+ const pronation=cl(roll*1.25)*(1-plant)
+ const loose=cl(rest+.72*stride+.58*follow+.12)*(1-plant)*(1-pronation*.85)
+ const wrist=.105*rest+.10*swing+.055*follow-.08*pronation
  c.rotate(plant*turn+(1-plant)*wrist)
- // Project the width of the palm and finger spacing as the forearm rolls.
- const pronation=cl(roll*1.22)*(1-plant)
- const width=1.07-.31*pronation-.24*plant
- c.scale(male?1:.91,width)
- const flesh=far?['#d9ae8c','#bd8869','#855442']:male?['#ffe2c8','#e9b48f','#b77758']:['#ffdec0','#e3ad87','#ab6c50']
- const skin=c.createLinearGradient(0,-13,0,14)
- flesh.forEach((tone,i)=>skin.addColorStop(i/2,tone))
- c.fillStyle=skin
- c.beginPath();c.moveTo(-7,-9);c.bezierCurveTo(9,-12,26,-14,43,-9)
- c.quadraticCurveTo(49,1,41,10);c.bezierCurveTo(29,15,11,11,-7,10);c.closePath();c.fill()
- c.lineCap='round'
- for(let digit=3;digit>=0;digit--){
-  const spread=(digit-1.5)*(4.6+1.45*pronation)
-  const length=[41,45,40,31][digit]-2*pronation
-  const bend=curl*(.68+digit*.22)
-  const tip=spread*(.7+.15*pronation)+bend*33+plant*4
-  c.beginPath();c.moveTo(36,spread);c.quadraticCurveTo(56,spread+bend*6,36+length,tip)
-  c.lineWidth=8.2;c.strokeStyle=flesh[2];c.stroke()
-  c.lineWidth=6.7;c.strokeStyle=digit<2?flesh[0]:flesh[1];c.stroke()
+ const top=fore.y-wristY,knuckle=male?40:36
+ const handWidth=1+.13*loose-.18*pronation
+ c.scale(1-.055*loose,handWidth)
+ // The thumb sits on the leading edge at rest and turns in as the palm rolls down.
+ const thumbOpen=(1-plant)*(.145+.225*loose+.055*swing)*(1-.62*pronation)
+ function thumb(){
+  c.save();c.translate(10,-4+pronation*8);c.rotate(-thumbOpen)
+  c.beginPath();c.roundRect(-2,-5,male?42:38,11,5);c.clip()
+  c.drawImage(img,cut+24,-top-7,49,14,-2,-5,male?42:38,11)
+  c.restore()
  }
- // Thumb separates from the index finger at rest, tucking alongside on contact.
- const out=(1-plant)*(1-.34*pronation)
- c.beginPath();c.moveTo(10,-3+9*pronation);c.quadraticCurveTo(20,-9+7*pronation,28,-8-8*out+6*pronation)
- c.lineTo(48-6*pronation,-6-15*out+2*pronation)
- c.lineWidth=11;c.strokeStyle=flesh[2];c.stroke()
- c.lineWidth=8.8;c.strokeStyle=flesh[1];c.stroke()
- c.beginPath();c.moveTo(21,-8-4*out+6*pronation);c.lineTo(47-6*pronation,-8-15*out+2*pronation)
- c.lineWidth=3.5;c.strokeStyle=flesh[0];c.stroke()
+ if(pronation<.5)thumb()
+ c.drawImage(img,cut-6,0,knuckle+10,img.height,-6,top,knuckle+10,img.height)
+ if(pronation>=.5)thumb()
+ // The little and ring fingers close slightly more than the index finger.
+ for(let digit=3;digit>=0;digit--){
+  c.save()
+  const length=(male?45:40)*[.96,1,.9,.73][digit]
+  const spacing=4.25-.9*pronation-.48*loose
+  const flex=loose*(.11+digit*.023)
+  c.translate(knuckle-2,(digit-1.5)*spacing+1)
+  c.rotate(flex+.012*digit+.035*pronation)
+  const edge=-top-7+digit*1.8
+  c.drawImage(img,cut+knuckle-6,edge,25,8,-4,-3.9,length*.54+5,7.8)
+  c.translate(length*.54,0)
+  c.rotate(flex*1.23)
+  const tip=img.width-4
+  c.beginPath();c.roundRect(-2,-3.6,length*.46+2,7.2,3.5);c.clip()
+  c.drawImage(img,tip-26,-top-(male?6:4),25,7,-2,-3.6,length*.46+2,7.2)
+  c.restore()
+ }
  c.restore()
 
  }
