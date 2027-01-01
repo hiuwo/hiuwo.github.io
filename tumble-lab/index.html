@@ -619,49 +619,71 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
  // Keep the palm horizontal in the athlete’s facing direction while supporting weight.
  const wristX=male?102:103,wristY=male?-6:-4
  const fore=parts[7],img=fore.layers[far],cut=wristX-fore.x
- c.drawImage(img,0,0,cut+4,img.height,fore.x,fore.y,cut+4,img.height)
+ c.save();c.beginPath();c.rect(fore.x,wristY-45,cut-5,90);c.moveTo(wristX+5,wristY);c.arc(wristX-5,wristY,10,0,tau);c.clip();c.drawImage(img,fore.x,fore.y);c.restore()
  c.translate(wristX,wristY)
  const foreAngle=rot+lean+shoulder+elbow
  const turn=cl(-(foreAngle+(rot<0?tau:0)),-1.74,1.74)
  const plant=support?smooth((p-.225)/.125)*smooth((.775-p)/.125):0
- // Sample the original palm and fingertips for every joint, including the thumb.
+ // In profile the thumbs both lead, but only the far palm faces the viewer.
  const rest=(state==='ready'||state==='run'||(closing&&!quality))?1-stride:air&&!index?start*(1-stride):0
  const swing=stride*Math.sin(step+s*1.15)
  const pronation=cl(roll*1.25)*(1-plant)
- const loose=cl(rest+.72*stride+.58*follow+.12)*(1-plant)*(1-pronation*.85)
- const wrist=.105*rest+.10*swing+.055*follow-.08*pronation
+ const loose=cl(rest+.72*stride+.58*follow+.08)*(1-plant)*(1-pronation*.9)
+ const wrist=(-.08+.025*s)*rest+.065*swing+.04*follow-.065*pronation
  c.rotate(plant*turn+(1-plant)*wrist)
- const top=fore.y-wristY,knuckle=male?40:36
- const handWidth=1+.13*loose-.18*pronation
- c.scale(1-.055*loose,handWidth)
- // The thumb sits on the leading edge at rest and turns in as the palm rolls down.
- const thumbOpen=(1-plant)*(.145+.225*loose+.055*swing)*(1-.62*pronation)
+ const top=fore.y-wristY
+ c.scale(male?1:.93,(male?1:.91)*(1-.15*pronation))
+ // Reuse the athlete's skin texture, reversing the lighting across the palm.
+ function skin(path,x,y,w,h,flip=false){
+  c.save();c.clip(path)
+  if(flip){c.translate(0,2*y+h);c.scale(1,-1)}
+  c.drawImage(img,cut-3,-top-8,39,16,x,y,w,h)
+  const g=c.createLinearGradient(0,y,0,y+h)
+  g.addColorStop(0,'rgba(91,44,27,.17)')
+  g.addColorStop(.35,'rgba(255,234,210,.09)')
+  g.addColorStop(1,'rgba(89,43,26,.31)')
+  c.fillStyle=g;c.fillRect(x,y,w,h);c.restore()
+ }
+ function crease(d,alpha){
+  c.strokeStyle='rgba(99,49,30,'+alpha+')';c.lineWidth=1.15;c.stroke(new Path2D(d))
+ }
+ const width=1+loose*(far?.29:.34)
  function thumb(){
-  c.save();c.translate(10,-4+pronation*8);c.rotate(-thumbOpen)
-  c.beginPath();c.roundRect(-2,-5,male?42:38,11,5);c.clip()
-  c.drawImage(img,cut+24,-top-7,49,14,-2,-5,male?42:38,11)
-  c.restore()
- }
- if(pronation<.5)thumb()
- c.drawImage(img,cut-6,0,knuckle+10,img.height,-6,top,knuckle+10,img.height)
- if(pronation>=.5)thumb()
- // The little and ring fingers close slightly more than the index finger.
- for(let digit=3;digit>=0;digit--){
   c.save()
-  const length=(male?45:40)*[.96,1,.9,.73][digit]
-  const spacing=4.25-.9*pronation-.48*loose
-  const flex=loose*(.11+digit*.023)
-  c.translate(knuckle-2,(digit-1.5)*spacing+1)
-  c.rotate(flex+.012*digit+.035*pronation)
-  const edge=-top-7+digit*1.8
-  c.drawImage(img,cut+knuckle-6,edge,25,8,-4,-3.9,length*.54+5,7.8)
-  c.translate(length*.54,0)
-  c.rotate(flex*1.23)
-  const tip=img.width-4
-  c.beginPath();c.roundRect(-2,-3.6,length*.46+2,7.2,3.5);c.clip()
-  c.drawImage(img,tip-26,-top-(male?6:4),25,7,-2,-3.6,length*.46+2,7.2)
+  c.translate(8,far?-3:-4)
+  c.rotate((far?-.065:-.095)-loose*(far?.17:.21)+.14*pronation)
+  const outline=new Path2D('M0 -3 Q6 -10 20 -7 L31 -5 Q44 -5 44 0 Q43 5 33 5 L20 4 Q8 8 0 3Z')
+  skin(outline,-1,-10,46,19,!!far)
+  if(far)crease('M10 5 Q18 6 23 3 M29 -3 Q27 0 29 3',.19)
   c.restore()
  }
+ if(!far)thumb()
+ // Finger flexion is mostly into the picture plane at rest.
+ for(let n=0;n<4;n++){
+  const digit=far?n:3-n
+  c.save()
+  const len=[40,43,40,32][digit]*(1-loose*[.14,.16,.21,.25][digit])
+  const offset=(digit-1.5)*(3.82*width-.5*pronation)
+  c.translate(38-(digit===3?3:0),offset)
+  c.rotate(.008*(digit-1)+loose*(far?-.038:.032)*(digit+1))
+  c.scale(len/42,(.82+.18*loose)*(digit===3?.83:1))
+  const finger=new Path2D('M-5 -3 Q3 -4.5 17 -3.6 Q25 -3.6 38 -3 Q45 0 39 3 Q27 4 16 3.6 L-5 3Z')
+  skin(finger,-6,-4.5,50,9,!!far)
+  if(far)crease('M16 -2 Q15 0 16 2 M29 -2 L29 2',.23)
+  else{
+   c.fillStyle='rgba(255,235,222,.36)'
+   c.beginPath();c.ellipse(36,0,4,2.2,0,0,Math.PI*2);c.fill()
+  }
+  c.restore()
+ }
+ c.save();c.scale(1,width)
+ const edge=(8.5+.8*pronation)/width
+ const palm=new Path2D('M-4 '+(-edge)+' Q4 '+(-edge)+' 12 -8 Q25 -12 39 -9 Q44 -2 36 9 Q28 11 12 8 Q4 '+edge+' -4 '+edge+'Z')
+ skin(palm,-6,-11,51,23,!!far)
+ if(far)crease('M9 -5 Q16 4 29 -2 M32 -7 Q27 0 31 7 M37 -3 L35 6',.22)
+ else crease('M9 -2 L36 -5 M12 2 L35 4',.09)
+ c.restore()
+ if(far)thumb()
  c.restore()
 
  }
