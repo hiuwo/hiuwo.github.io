@@ -20,7 +20,7 @@ canvas{width:100%;height:100%;display:block}
 aside{gap:18px;padding:2px 5px;min-height:48px}
 #cue{font-size:19px;color:var(--a)}#hint{font-weight:400;color:#c0c9d7;margin-top:4px;font-size:14px}
 #bar{position:relative;background:#3a424e;height:7px;border-radius:6px;margin:0 10px 0 auto;width:38%}#target,#dot{position:absolute;background:var(--a);height:100%;border-radius:6px}#dot{background:white;top:-6px;width:5px;height:19px;box-shadow:0 0 4px black}
-footer button{height:clamp(63px,10vh,96px);font-size:18px;flex:1;border-radius:15px}footer .dir{flex:.64;font-size:27px}#tuck{background:#3966ed}kbd{display:block;font:600 11px Arial;opacity:.7;margin-top:5px;letter-spacing:1px}
+footer button{height:clamp(63px,10vh,96px);font-size:18px;flex:1;border-radius:15px}footer .dir{flex:.64;font-size:27px}:root{--tuck:#3966ed}#tuck{background:var(--tuck)}kbd{display:block;font:600 11px Arial;opacity:.7;margin-top:5px;letter-spacing:1px}
 dialog{background:#161c25;color:white;border:1px solid #394250;border-radius:20px;padding:22px;width:min(480px,94vw);max-height:95dvh;touch-action:pan-y;overflow:auto}
 dialog::backdrop{background:#020711ac}dialog *{touch-action:pan-y}h2{margin:0 0 14px}p{font-weight:400;line-height:1.5;color:#c1cddd}#grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:15px 0}dialog button{background:#303949}dialog .go{width:100%;margin-top:12px}#close{float:right}
 @media(max-width:620px){main{padding-inline:8px;gap:8px}header,footer{gap:5px}header button,section button{font-size:11px;padding:9px 7px}aside{display:block;min-height:76px}#bar{width:98%;margin:14px auto 0}#hint{font-size:12px}footer button{padding:4px;font-size:15px}#badge,#stats{font-size:11px;top:8px;padding:7px}b{font-size:17px}}
@@ -50,6 +50,14 @@ dialog::backdrop{background:#020711ac}dialog *{touch-action:pan-y}h2{margin:0 0 
 #modal:has(.totals) h2{margin:10px 0;font-size:21px}
 #modal:has(.totals) .go{position:sticky;bottom:0}
 #modal:has(.totals) small{font-size:10px;letter-spacing:.75px}
+
+.inputs{display:flex;justify-content:center;gap:4px;margin-top:5px;pointer-events:none}
+.inputs span,#grid .blocked .inputs span{background:var(--a);color:#10151a;font:800 10px/16px Arial;letter-spacing:.35px;padding:0 6px;border-radius:5px}
+.inputs .hold,#grid .blocked .inputs .hold{background:var(--tuck);color:white}
+#strip button:has(.inputs),#grid button:has(.inputs){padding:7px 10px}
+#grid .on:has(.inputs){background:#202b21;box-shadow:inset 0 0 0 1px var(--a);color:var(--a)}
+#jump:disabled,#reset:disabled,#retryRun:disabled{opacity:.54;cursor:default;transform:none;filter:none}
+@media(max-height:510px){#strip button:has(.inputs){padding:4px 8px}#strip .inputs{margin-top:2px}}
 </style>
 <main><header><b><i>///</i> TUMBLE<i>LAB</i></b><button id=person aria-label="Choose gymnast">Male ▾</button><section><button id=floor>Hard floor</button><button id=tramp>Trampoline</button></section><button id=speed>1×</button><button id=reset aria-label="Restart">↻</button><button id=help>?</button></header>
 <nav id=strip></nav>
@@ -74,12 +82,15 @@ const hand=j=>j>=2&&j<=5,shape=j=>j<2||j===6||j===7||j===10||j===11,back=j=>[1,5
 function sound(freq,len=.11){
  if(!ac)return;let o=ac.createOscillator(),g=ac.createGain();o.connect(g).connect(ac.destination);o.frequency.value=freq;o.frequency.exponentialRampToValueAtTime(freq*.45,ac.currentTime+len);g.gain.value=.16;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+len);o.start();o.stop(ac.currentTime+len)
 }
+function inputs(j){
+ return '<span class="inputs"><span>JUMP</span>'+(shape(j)?'<span class="hold">TUCK</span>':'')+'</span>'
+}
 function menu(){
  $('floor').classList.toggle('on',!spring);$('tramp').classList.toggle('on',spring)
- $('strip').innerHTML=seq.map((j,k)=>'<button class="'+(k===index?'now':'')+'" onclick="edit('+k+')"><em>0'+(k+1)+'</em>'+skills[j]+'</button>').join('')+(seq.length<8?'<button id=add onclick="edit(seq.length)">＋ Skill</button>':'')+'<button onclick="edit(-1)">⚑ Land</button>'
+ $('strip').innerHTML=seq.map((j,k)=>'<button class="'+(k===index?'now':'')+'" onclick="edit('+k+')"><em>0'+(k+1)+'</em>'+skills[j]+inputs(j)+'</button>').join('')+(seq.length<8?'<button id=add onclick="edit(seq.length)">＋ Skill</button>':'')+'<button onclick="edit(-1)">⚑ Land</button>'
  $('strip').scrollLeft=Math.max(0,($('strip').children[index]?.offsetLeft||0)-$('strip').offsetLeft-50)
 }
-function reset(){clearTimeout(reportTimer);missTime=null;$("stats").disabled=true;$("stats").classList.remove("review");dirty=true;facing=back(seq[0])?-1:1;
+function reset(){retryAt=0;syncRetry();clearTimeout(reportTimer);missTime=null;$("stats").disabled=true;$("stats").classList.remove("review");dirty=true;facing=back(seq[0])?-1:1;
  $('jump').firstChild.nodeValue='Jump';keys={};state='ready';v=x=index=t=fold=angle=travel=elapsed=offset=landing=step=contact=0;dir=1;marks=[2.25];results=[];for(let j of seq)marks.push(marks.at(-1)+duration(j)*speed(j));menu();sync()
 }
 function show(s){$('content').innerHTML=s;$('modal').showModal();keys={};sync()}
@@ -108,7 +119,7 @@ function edit(k){
  else{
   html+='<div id=grid>'+skills.map((n,j)=>{
    const bad=conflict(proposal(k,j))>=0
-   return '<button class="'+(bad?'blocked':seq[k]===j?'on':'')+'" onclick="change('+k+','+j+')">'+n+(bad?' <span>!</span>':'')+'</button>'
+   return '<button class="'+(bad?'blocked':seq[k]===j?'on':'')+'" onclick="change('+k+','+j+')">'+n+(bad?' <span>!</span>':'')+inputs(j)+'</button>'
   }).join('')+'</div>'
   html+='<div id=reason role=status>Tap a marked skill to see why it cannot connect directly.</div>'
   if(k<seq.length&&seq.length>1)html+='<button onclick="change('+k+',-1)">Remove skill</button> '
@@ -130,7 +141,7 @@ function change(k,j,bridge=false){
  seq=a;$('modal').close();reset()
 }
 $('help').onclick=()=>show('<h2>Timing practice</h2><p>Tap a numbered skill to replace or remove it. Use ＋ Skill to extend your pass. Land is automatic at the end.</p><p>A round-off turns you to face backwards for the rest of the pass. Straight jumps preserve facing. The cartwheel uses a forward step-through exit. Start a new pass to change direction again. Toes point automatically in the air and relax for landing.</p><p>Hold either arrow to set your direction. Tap Jump as the white cursor enters green. Keep advancing and tap again just before each linked landing or on contact.</p><p>Blue means hold Tuck. Release where blue meets green. Tap Jump when the cursor reaches the final green section to connect skills. Layouts and supported moves need straight legs. The game guides hand placement and body orientation.</p><p>Use 1× to slow down. Keyboard controls are A / D, Space, Shift and R to retry.</p><small>Game by hiuwo · Simulated timing only</small>')
-$('floor').onclick=()=>{spring=false;reset()};$('tramp').onclick=()=>{spring=true;reset()};$('reset').onclick=reset
+$('floor').onclick=()=>{spring=false;reset()};$('tramp').onclick=()=>{spring=true;reset()};$('reset').onclick=retry
 $('speed').onclick=()=>{slow=!slow;$('speed').textContent=slow?'0.6×':'1×'}
 function sync(){for(let a of ['left','right','jump','tuck'])$(a).classList.toggle('down',!!keys[a])}
 function press(a,on){
@@ -143,11 +154,11 @@ function press(a,on){
 for(let a of ['left','right','jump','tuck']){
  let b=$(a);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);press(a,true)};b.onlostpointercapture=()=>press(a,false);b.oncontextmenu=e=>e.preventDefault()
 }
-function key(e){let a=({ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',Space:'jump',ShiftLeft:'tuck',ShiftRight:'tuck',ArrowUp:'jump',ArrowDown:'tuck'})[e.code];if($('modal').open){if(state==='end'&&$('modal').querySelector('.totals')&&e.type==='keydown'&&!e.repeat&&['Space','KeyR'].includes(e.code)){e.preventDefault();retry()}return}if(a){e.preventDefault();if(!e.repeat)press(a,e.type==='keydown')}if(e.code==='KeyR')reset()}
+function key(e){let a=({ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',Space:'jump',ShiftLeft:'tuck',ShiftRight:'tuck',ArrowUp:'jump',ArrowDown:'tuck'})[e.code];if($('modal').open){if(state==='end'&&$('modal').querySelector('.totals')&&e.type==='keydown'&&!e.repeat&&['Space','KeyR'].includes(e.code)){e.preventDefault();retry()}return}if(a){e.preventDefault();if(!e.repeat)press(a,e.type==='keydown')}if(e.code==='KeyR'&&e.type==='keydown'&&!e.repeat)retry()}
 onkeydown=onkeyup=key;onblur=()=>{keys={};sync()}
 const windowSize=()=>spring?.165:.135
 function attempt(){
- if(state==='end'){reset();return}
+ if(state==='end'){retry();return}
  if(state==='air'){if(index+1<seq.length)early=t-T;return}
  if(state==='link')launch(t)
  else if(state==='run'){if(v<2.2)finish('Build up speed first');else launch((x-marks[0])/3.5)}
@@ -187,12 +198,23 @@ function report(){
   if(j===12&&r)detail='Jump '+timing(r[1]);if(r&&shape(j))detail+='<br>'+(r[4]===null?'No tuck':('Tuck '+Math.round(r[6]*1000*r[7])+' ms · '+(r[5]===null?'Held at landing':'Released at '+Math.round(r[5]*100)+'% of flight')))
   return '<div class="result '+(failed?'miss':!r?'unused':'')+'"><span>'+(i+1)+'&nbsp; '+skills[j]+'</span><strong>'+(failed?'Miss':r?r[3]+' / 100':'—')+'</strong><div>'+detail+'</div></div>'
  }).join('')
- show('<small>Run summary · '+(spring?'Trampoline':'Hard floor')+' · '+runSpeed+'</small><h2>'+point+'</h2><div class=totals>'+index+' / '+seq.length+' landed <span>'+(Math.round(total/seq.length)+' / 100 overall')+'</span></div>'+(tip?'<p class=tip>'+tip+'</p>':'')+rows+'<button class=go onclick="retry()">Retry routine</button>')
- $('modal').scrollTop=0
+ show('<small>Run summary · '+(spring?'Trampoline':'Hard floor')+' · '+runSpeed+'</small><h2>'+point+'</h2><div class=totals>'+index+' / '+seq.length+' landed <span>'+(Math.round(total/seq.length)+' / 100 overall')+'</span></div>'+(tip?'<p class=tip>'+tip+'</p>':'')+rows+'<button class=go id=retryRun onclick="retry()">Retry routine</button>')
+ syncRetry();$('modal').scrollTop=0
 }
-function retry(){$('modal').close();reset()}
+let retryAt=0,retryTimer
+function syncRetry(){
+ clearTimeout(retryTimer)
+ const wait=retryAt-performance.now()
+ for(const id of ['jump','reset','retryRun'])if($(id))$(id).disabled=wait>0
+ if(wait>0)retryTimer=setTimeout(syncRetry,Math.ceil(wait))
+}
+function retry(){
+ if(performance.now()<retryAt)return
+ $('modal').close();reset()
+}
 $('stats').onclick=report
 function finish(msg,ok=false){
+ retryAt=performance.now()+1000;syncRetry()
  runSpeed=slow?"0.6×":"1×";$("stats").disabled=false;$("stats").classList.add("review");reportTimer=setTimeout(report,520)
  state='end';v=0;point=msg;quality=ok;sound(ok?850:110,.22);$('jump').firstChild.nodeValue='Retry'
 }
