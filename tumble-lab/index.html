@@ -397,6 +397,12 @@ function prepare(){
  let g=atlas.getContext('2d')
  return (male?manPieces:pieces).map((path,k)=>{
  g.clearRect(0,0,546,800);g.save();g.clip(new Path2D(path));g.drawImage(male?boy:bodyImg,0,0,male?546:492,800)
+ if(male&&k===0){
+  // Taper the visible brow along the existing profile.
+  const brow=g.createLinearGradient(228,56,244,56)
+  brow.addColorStop(0,'rgba(46,30,24,0)');brow.addColorStop(.48,'rgba(43,27,20,.54)');brow.addColorStop(1,'rgba(33,22,19,.76)')
+  g.fillStyle=brow;g.fill(new Path2D('M228 59 Q234 52 238 53 L244 55 L244 59 Q236 55 228 59'))
+ }
  if(k===1){g.fillStyle=male?'#cadbda':'#106078';if(male)g.fillRect(187,148,64,48);else g.fillRect(141,155,47,42)}
  g.restore()
  let bounds=path.match(/\d+/g).map(Number),xs=bounds.filter((_,i)=>!(i%2)),ys=bounds.filter((_,i)=>i%2)
@@ -465,16 +471,22 @@ function athlete(j,p,h,bend){
  let toe=air?smooth(p/.145)*smooth((1-p)/.17):0
  c.rotate((-thigh-knee-lean-.64*swing*stride)*(1-toe)+toe*((male?1.09:1.18)-.075*tuck));part(5);c.restore()
  }
+ // Follow the landing through compression, then ease into the finish.
+ const approach=air?smooth((p-.79)/.21):0
+ const settle=landing>0?smooth(landing/.26):0
+ const roll=Math.max(approach*.63,settle*.63+.57*bend)
  function arm(s){
  c.save();c.translate(5+s*9,male?-225:-209)
  let a=1.47-s*.12+stride*(phase*s*.79+.12)-1.38*squat-1.07*prep
  let high=support?-pi/2+.075*s:-1.46+3.17*tuck+.085*s
  let blend=Math.max(reach,air&&index===0?.36*(1-run):0)
+ const balance=roll*(air&&p<.4?.48:1)
+ high+=balance*(1.35+.09*s)
  
  c.rotate(a+(high-a)*blend);part(6);c.save();if(male){c.translate(-3,0);c.scale(1.13,1.16)}part(8);c.restore();c.translate(male?125:114,male?-7:-3)
-  const elbow=-.08-1.26*stride-1.57*tuck-.23*squat
+  const elbow=-.08-1.26*stride-1.57*tuck-.23*squat-.17*balance
  c.rotate(elbow)
- if(!support){part(7);c.restore();return}
+
  // Keep the palm horizontal in the athlete’s facing direction while supporting weight.
  const wristX=male?102:103,wristY=male?-6:-4
  const fore=parts[7],img=fore.layers[far],cut=wristX-fore.x
@@ -482,9 +494,31 @@ function athlete(j,p,h,bend){
  c.translate(wristX,wristY)
  const foreAngle=rot+lean+a+(high-a)*blend+elbow
  const turn=-(foreAngle+(rot<0?tau:0))
- const plant=smooth((p-.31)/.12)*smooth((.69-p)/.12)
- c.rotate(plant*turn)
- c.drawImage(img,cut-6,0,img.width-cut+6,img.height,-6,fore.y-wristY,img.width-cut+6,img.height)
+ const plant=support?smooth((p-.31)/.12)*smooth((.69-p)/.12):0
+ const relaxed=air?.11+.69*tuck:closing&&quality?.2:.72
+ const swing=stride*Math.sin(step+s*1.15)
+ const curl=(1-plant)*(.55*relaxed+.47*stride+.11*swing+.15*roll)
+ const wrist=.18*relaxed+.14*swing+.19*roll+.035*s
+ c.rotate(plant*turn+(1-plant)*wrist)
+ // Side projection of forearm pronation exposes the edge of the palm.
+ const twist=roll*(1-plant)
+ c.transform(1,0,.15*s*twist,1-.22*twist+.12*relaxed*(1-plant),0,0)
+ const knuckle=male?39:34,mid=male?65:57,top=fore.y-wristY
+ function segment(left,right,overlap){
+  const width=right-left+overlap
+  c.drawImage(img,cut+left-overlap,0,width,img.height,-overlap,top,width,img.height)
+ }
+ segment(0,knuckle,6)
+ if(twist>.01){
+  c.save();c.globalAlpha=.5*twist
+  c.fillStyle=far?'#754833':'#ad7052'
+  c.beginPath();c.ellipse(22,6-8*twist,15,4,-.1,0,tau);c.fill()
+  c.restore()
+ }
+ c.translate(knuckle,0);c.rotate(curl)
+ segment(knuckle,mid,4)
+ c.translate(mid-knuckle,0);c.rotate(curl*.86)
+ segment(mid,img.width-cut,3)
  c.restore()
 
  }
