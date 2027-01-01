@@ -629,11 +629,12 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
  const ribs=bendBack*.8
  const easeShoulder=(1-reach)*(1-.6*stride)
  const settle=10*easeShoulder
+ const shoulderBack=(male?9:8)*(1-supportPhase)
  function arm(s){
  const swingAngle=Math.cos(step-.92)*s
  const sweep=air?smooth(p/.27)*smooth((1-p)/.29):0
  const follow=air?smooth(delayed):0
- c.save();c.translate(5+s*9+(far?11:0)*easeShoulder-6*stride*swingAngle+ribs-(male?8:10)*easeShoulder,(male?-225:-209)+settle-6*reach+4*stride*Math.sin(step)*s)
+ c.save();c.translate(5+s*9+(far?11:0)*easeShoulder-6*stride*swingAngle+ribs-shoulderBack*(far?.45:1)-(male?8:10)*easeShoulder,(male?-225:-209)+settle-6*reach+4*stride*Math.sin(step)*s)
  const idle=(1-run)*(1-reach)*(1-prep)
  const a=1.47-s*.12+idle*(.211+.065*s)+stride*(swingAngle*.84+.09)-1.52*prep-1.12*squat
  const balance=roll*(1-.2*loading)
