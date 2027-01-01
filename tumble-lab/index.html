@@ -99,9 +99,34 @@ dialog::backdrop{background:#020711ac}dialog *{touch-action:pan-y}h2{margin:0 0 
 #random svg{width:19px;height:19px}
 @media(max-width:640px){#random{flex-direction:column;font-size:11px;gap:2px;padding:5px 8px}}
 @media(max-height:510px){#routine{width:calc(100% - 380px)}#random{padding:3px 6px;font-size:11px;flex-direction:column;gap:1px}#random svg{width:15px;height:15px}}
+#book{padding:6px;color:var(--a);display:grid;place-items:center}
+#book svg{width:19px;height:19px}
+#codes{font-size:12px;padding:5px 9px;color:#bbd9ff}
+#codes svg{display:block;width:18px;margin:0 auto 4px}
+@media(max-width:465px){header b{display:none}header{justify-content:space-between}#routine{gap:4px}#codes{font-size:11px;padding-inline:5px}}
+@media(max-height:510px){#routine{width:calc(100% - 420px)}}
+.codebox{padding:11px 12px;background:#0d121b;border-radius:12px;clear:both;margin:12px 0}
+.codebox label{color:#cbd8ea;font-size:12px}
+.codebox div,#chapters{display:flex;gap:6px;margin:7px 0}
+#shareCode{flex:1;width:0;min-width:0;color:white;background:#1c2635;border:1px solid #56657c;user-select:text;-webkit-user-select:text;touch-action:auto;font:600 16px monospace;border-radius:7px;padding:8px 6px}
+.codebox button,#chapters button{font-size:12px;padding:9px}
+#loadCode{color:#142011;background:var(--a)}
+#codeMsg{display:block;color:#b4c4da;font:12px/1.35 Arial}
+#chapters{clear:both;padding-top:6px}
+#chapters button{flex:1;padding:10px 3px}
+#lesson p{font-size:14px;margin:6px 0}
+#lesson h3{margin:0;color:#eef4ff;font-size:16px}
+.term{display:grid;grid-template-columns:30% 1fr;gap:13px;align-items:center;padding:12px 0;border-bottom:1px solid #344150}
+.term canvas,#rotationArt{background:radial-gradient(ellipse at center,#36475c,#202c3d);border-radius:12px;height:auto}
+#rotationArt{margin:10px 0}
+#angleDial{width:100%;accent-color:var(--a);touch-action:none;height:32px;margin:0}
+#degrees{display:block;color:var(--a);font-size:18px}
+#lesson a{color:#aacdff;display:inline-block;margin-top:16px}
+@media(min-width:385px) and (max-width:465px) and (min-height:511px){header b{display:block;font-size:13px}header{gap:3px}header button,#person,section button{padding-inline:5px;font-size:10px}}
+@media(max-height:510px){header button,#person,section button{padding-inline:6px;font-size:11px}#routine{width:calc(100% - 345px)}}
 </style>
-<main><header><b><i>///</i> TUMBLE<i>LAB</i></b><button id=person aria-label="Choose gymnast">Male ▾</button><section><button id=floor>Hard floor</button><button id=tramp>Trampoline</button></section><button id=speed>1×</button><button id=reset aria-label="Restart">↻</button><button id=help>?</button></header>
-<div id=routine><nav id=strip></nav><button id=random title="Generate a random routine"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h3c5 0 7 12 13 12h4m-4-4 4 4-4 4M2 18h3c2 0 3-1 5-3.8M14 9c1-2 2-3 4-3h4m-4-4 4 4-4 4"/></svg>Random</button></div>
+<main><header><b><i>///</i> TUMBLE<i>LAB</i></b><button id=person aria-label="Choose gymnast">Male ▾</button><section><button id=floor>Hard floor</button><button id=tramp>Trampoline</button></section><button id=speed>1×</button><button id=reset aria-label="Restart">↻</button><button id=help>?</button><button id="book" title="Gymnastics guide" aria-label="Gymnastics guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg></button></header>
+<div id=routine><nav id=strip></nav><button id="codes" title="Routine code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M10 3 6 21M18 3 14 21M4 9H22M2 15H20"/></svg>Code</button><button id=random title="Generate a random routine"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h3c5 0 7 12 13 12h4m-4-4 4 4-4 4M2 18h3c2 0 3-1 5-3.8M14 9c1-2 2-3 4-3h4m-4-4 4 4-4 4"/></svg>Random</button></div>
 <article><canvas id=cv></canvas><div id=badge></div><button id=stats disabled></button></article>
 <aside><div><div id=cue></div><div id=hint></div></div><div id=bar><div id=blue></div><div id=target></div><div id=dot></div></div></aside>
 <footer><button class=dir id=left>←<kbd>A</kbd></button><button class=dir id=right>→<kbd>D</kbd></button><button id=jump>Jump<kbd>SPACE</kbd></button><button id=tuck>Hold tuck<kbd>SHIFT</kbd></button></footer></main>
@@ -161,6 +186,97 @@ $('random').onclick=()=>{
  }
  seq=next;reset()
 }
+function routineCode(){
+ return 'TL-'+(spring?'T':'F')+'-'+seq.map(j=>j.toString(16)).join('').toUpperCase()
+}
+function sharePanel(){
+ return `<div class="codebox"><label for="shareCode">Routine code · ${spring?'Trampoline':'Hard floor'}</label>
+ <div><input id="shareCode" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="characters" value="${routineCode()}" maxlength="80" onfocus="this.select()" onkeydown="if(event.key==='Enter')loadRoutine()">
+ <button onclick="copyRoutine()">Copy</button><button id="loadCode" onclick="loadRoutine()">Load</button></div>
+ <span role="status" id="codeMsg">Copy your pass or paste a friend’s code and tap Load.</span></div>`
+}
+async function copyRoutine(){
+ const field=$('shareCode'),msg=$('codeMsg')
+ field.value=routineCode()
+ try{await navigator.clipboard.writeText(field.value);msg.textContent='Copied! Share this code with another player.'}
+ catch{field.focus();field.select();msg.textContent=document.execCommand('copy')?'Copied!':'Code selected. Use Copy on your device.'}
+}
+function loadRoutine(){
+ const m=/^TL-([FT])-([0-9ABC]{1,8})$/.exec($('shareCode').value.toUpperCase().replace(/\s/g,''))
+ const error=$('codeMsg')
+ if(!m){error.textContent='Check the code. Example — TL-F-0235';return}
+ const pass=Array.from(m[2],s=>parseInt(s,16))
+ const i=conflict(pass)
+ if(i>=0){error.textContent=skills[pass[i-1]]+' cannot connect to '+skills[pass[i]]+'. Check your code.';return}
+ spring=m[1]==='T';seq=pass;$('modal').close();reset()
+}
+$('codes').onclick=()=>edit(-1)
+const lessons=[
+ [[0,'Tuck','Bend at the hips and knees, drawing the thighs towards the chest. The smaller shape rotates faster.'],
+ [6,'Pike','Fold at the hips with straight knees. In Tumble Lab, the blue button controls this fold too.'],
+ [8,'Layout or stretch','Keep the hips and knees open so the body forms a long line. Leave Tuck released.']],
+ [[12,'Take-off and set','Take-off is the moment the feet leave the surface. The set is the upward lift that starts the salto.',0,0],
+ [0,'Flight and rotation','Flight lasts until contact. In a tucked flip the shape closes as the body rotates. The apex is the highest point of the flight.',135,1],
+ [0,'Opening out','The body lengthens again as the legs extend. In the game, release Tuck at the end of the blue band.',305,0],
+ [0,'Landing and stick','Touchdown is the first foot contact. A stick is a controlled landing without an extra step or hop.',360,0],
+ [12,'Rebound','An immediate spring back into the air links two skills. Tap Jump in the green window for the next skill.',0,0]],
+ [],
+ [[0,'Front and back salto','A salto is a flip without hand support. Front and back refer to the direction of rotation, even when the camera follows you left.'],
+ [2,'Cartwheel','A sideways turn through hand support. The legs split and the feet come down one after the other.'],
+ [3,'Round-off','A cartwheel-like entry with a turn. The legs snap together for a two-foot landing facing back along the track.'],
+ [4,'Front handspring','A forward rotation over the hands. The push through the shoulders is called a block.'],
+ [5,'Back handspring','A backward rotation through hand support and back to the feet. In the game it can follow a round-off.'],
+ [10,'Double salto','Two complete flips in one flight, totalling 720°. Double front and double back are tucked here.'],
+ [12,'Straight jump','An upright jump without a flip. It preserves the direction you face.']]
+]
+$('book').onclick=()=>{
+ show('<h2>Gymnastics guide</h2><div id="chapters">'+['Shapes','Phases','Angles','Skills'].map((title,i)=>'<button onclick="chapter('+i+')">'+title+'</button>').join('')+'</div><div id="lesson"></div>')
+ chapter(0)
+}
+function chapter(i){
+ Array.from($('chapters').children).forEach((b,k)=>b.classList.toggle('on',k===i))
+ const box=$('lesson')
+ if(i===2){
+  box.innerHTML=`<p>Drag through a forward salto in quarter turns. The dashed line marks the starting direction, from hips to head.</p>
+  <canvas id="rotationArt" width="700" height="390"></canvas>
+  <output id="degrees" for="angleDial"></output><input type="range" id="angleDial" min="0" max="720" step="90" value="180" aria-label="Forward rotation in degrees" oninput="rotateGuide()">
+  <p id="orientation"></p><h3 style="margin-top:18px">Flip or twist?</h3><p>A flip turns head over heels. A twist spins around the line from head to feet. A half twist is 180°, a full twist is 360°. Twists are separate from flip rotation and aren’t playable here.</p><p>A full-in is a double salto with a full twist in the first flip. A full-out puts the twist in the second.</p>`
+  rotateGuide()
+ }else{
+  box.innerHTML=lessons[i].map(([j,title,body],n)=>`<div class="term"><canvas id="fig${n}" width="260" height="280" role="img" aria-label="${title}"></canvas><div><h3>${title}</h3><p>${body}</p></div></div>`).join('')
+  lessons[i].forEach(([j,title,body,a,f],n)=>illustrate($('fig'+n),j,a,f))
+ }
+ box.insertAdjacentHTML('beforeend','<a href="https://members.usagym.org/pages/gymnastics101/glossary.html" target="_blank" rel="noopener">USA Gymnastics glossary ↗</a>')
+ $('modal').scrollTop=0
+}
+function illustrate(canvas,j,a,f){
+ const tmp=document.createElement('canvas');tmp.width=tmp.height=760
+ const g=tmp.getContext('2d'),ctx=canvas.getContext('2d')
+ const q=a===undefined?(j===4?.37:j===5?.62:hand(j)?.5:.46):a===360?1:a===0?.2:a/360
+ const folded=f??(shape(j)?1:0),face=back(j)?-1:1
+ g.translate(380,380)
+ pose(g,j,q,0,a===360?.58:0,{state:a===360?'link':'air',landing:0,index:1,t:q,T:1,facing:face,angle:(a??(j===12?0:hand(j)?360*q:180))*pi/180,fold:folded,step:0})
+ const pixels=g.getImageData(0,0,760,760).data
+ let l=760,r=0,u=760,b=0
+ for(let y=0;y<760;y++)for(let x=0;x<760;x++)if(pixels[(y*760+x)*4+3]>12){l=Math.min(l,x);r=Math.max(r,x);u=Math.min(u,y);b=Math.max(b,y)}
+ if(r<=l)return
+ const z=Math.min(228/(r-l),244/(b-u))
+ ctx.translate(130,140);ctx.scale(z,z);ctx.drawImage(tmp,-(l+r)/2,-(u+b)/2)
+}
+function rotateGuide(){
+ const n=+$('angleDial').value/90,a=n*pi/2
+ $('degrees').textContent=(n*90)+'° · '+['Start','Quarter flip','Half flip','Three-quarter flip','One flip','One and a quarter','One and a half','One and three quarters','Double flip'][n]
+ $('orientation').textContent=['Upright, head above feet.','Horizontal, facing down.','Inverted, head below feet.','Horizontal, facing up.'][n%4]
+ const ctx=$('rotationArt').getContext('2d')
+ ctx.clearRect(0,0,700,390);ctx.save();ctx.translate(350,195)
+ ctx.strokeStyle='#8194ae';ctx.lineWidth=3;ctx.setLineDash([6,8]);ctx.beginPath();ctx.moveTo(0,-182);ctx.lineTo(0,0);ctx.stroke();ctx.setLineDash([])
+ for(let k=0;k<2;k++){
+  ctx.beginPath();ctx.arc(0,0,175-k*12,-pi/2,-pi/2+cl(a-k*tau,0,tau));ctx.lineWidth=6;ctx.strokeStyle=k?'#67aaff':'#c0fa50';ctx.stroke()
+ }
+ ctx.rotate(a);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,n>4?-163:-175,8,0,tau);ctx.fill()
+ ctx.translate(0,151);pose(ctx,12,0,0,0,{state:'ready',landing:0,index:0,t:0,T:1,facing:1,angle:0,fold:0,step:0});ctx.restore()
+}
+
 function proposal(k,j){
  const a=seq.slice()
  if(j===-3)return [0,2,3,5]
@@ -170,6 +286,7 @@ function proposal(k,j){
 }
 function edit(k){
  let html='<h2>'+(k<0?'Routine':k===seq.length?'Add skill':'Skill 0'+(k+1))+'</h2>'
+ html+=sharePanel()
  if(k<0)html+='<p>'+seq.map(j=>skills[j]).join(' → ')+' → Land</p>'
  else{
   html+='<div id=grid>'+skills.map((n,j)=>{
@@ -195,7 +312,7 @@ function change(k,j,bridge=false){
  }
  seq=a;$('modal').close();reset()
 }
-$('help').onclick=()=>show('<h2>Timing practice</h2><p>Tap a numbered skill to replace or remove it. Use ＋ Skill to extend your pass. Random builds a compatible pass of 3–8 skills. The silhouettes show upcoming moves and fade as you take off. Land is automatic at the end.</p><p>A round-off turns you to face backwards for the rest of the pass. Straight jumps preserve facing. The cartwheel uses a forward step-through exit. Start a new pass to change direction again. Toes point automatically in the air and relax for landing.</p><p>Hold either arrow to set your direction. Tap Jump as the white cursor enters green. Keep advancing and tap again just before each linked landing or on contact.</p><p>Blue means hold Tuck. Release at the end of blue. Grey means land without jumping. Tap Jump when the cursor reaches the final green section to connect skills. Layouts and supported moves need straight legs. The game guides hand placement and body orientation.</p><p>Use 1× to slow down. Keyboard controls are A / D, Space, Shift and R to retry.</p><small>Game by hiuwo · Simulated timing only</small>')
+$('help').onclick=()=>show('<h2>Timing practice</h2><p>Use Code to share a pass or load one. The book explains gymnastics terms.</p><p>Tap a numbered skill to replace or remove it. Use ＋ Skill to extend your pass. Random builds a compatible pass of 3–8 skills. The silhouettes show upcoming moves and fade as you take off. Land is automatic at the end.</p><p>A round-off turns you to face backwards for the rest of the pass. Straight jumps preserve facing. The cartwheel uses a forward step-through exit. Start a new pass to change direction again. Toes point automatically in the air and relax for landing.</p><p>Hold either arrow to set your direction. Tap Jump as the white cursor enters green. Keep advancing and tap again just before each linked landing or on contact.</p><p>Blue means hold Tuck. Release at the end of blue. Grey means land without jumping. Tap Jump when the cursor reaches the final green section to connect skills. Layouts and supported moves need straight legs. The game guides hand placement and body orientation.</p><p>Use 1× to slow down. Keyboard controls are A / D, Space, Shift and R to retry.</p><small>Game by hiuwo · Simulated timing only</small>')
 $('floor').onclick=()=>{spring=false;reset()};$('tramp').onclick=()=>{spring=true;reset()};$('reset').onclick=retry
 $('speed').onclick=()=>{slow=!slow;$('speed').textContent=slow?'0.6×':'1×'}
 function sync(){for(let a of ['left','right','jump','tuck'])$(a).classList.toggle('down',!!keys[a])}
@@ -401,10 +518,10 @@ function draw(){
  let W=c.canvas.clientWidth,H=c.canvas.clientHeight,d=Math.min(devicePixelRatio,2)
  if(c.canvas.width!==Math.round(W*d)||c.canvas.height!==Math.round(H*d)){c.canvas.width=Math.round(W*d);c.canvas.height=Math.round(H*d)}
  // A narrow screen changes the camera, never the ratio of stride to body height.
- const room=H/720,frameWidth=866-146*smooth(x/approach)
- const scale=Math.min(room,W/frameWidth),w=W/scale
+ const room=H/720,scale=room,w=W/scale
  const base=614,unit=metre,air=state==='air',p=air?cl(t/T):0,j=seq[index]??0
- const px=dir*x*unit,lead=Math.min(248,w*(.275-.09*smooth(x/approach)*cl((1080-w)/330)))
+ const px=dir*x*unit,startLead=Math.min(w/2-78,Math.max(w*.275,approach*unit+52-w/2))
+ const lead=mix(Math.min(248,startLead),Math.min(248,w*.275,Math.max(0,w/2-230)),smooth(x/approach))
  const cam=px+dir*lead,sx=w/2-dir*lead
  let lift=air?4.905*t*(T-t)*157:0
  const age=.46-landing,compression=state==='air'?.13:.46
@@ -441,7 +558,7 @@ function draw(){
  if(u<-90||u>w+90)continue
  c.fillStyle=land?'#ced3db':'#172029';c.fillRect(u-3,base-29,6,58)
  if(land)c.fillStyle='#272d36'
- c.save();c.translate(u,base+33);const labelScale=cl(12/(19*scale),1,1.9);c.scale(labelScale,labelScale);c.beginPath();c.roundRect(-48,0,96,36,9);c.fill()
+ c.save();const labelScale=cl(12/(19*scale),1,1.9);const pad=50*labelScale;c.translate(k===0&&(state==="ready"||state==="run")?cl(u,pad,w-pad):u,base+33);c.scale(labelScale,labelScale);c.beginPath();c.roundRect(-48,0,96,36,9);c.fill()
  c.fillStyle=land?'white':'#c0fa50';c.textAlign='center';c.font='bold 19px Arial';c.fillText(k===seq.length?'LAND':'0'+(k+1)+'  ↑',0,25);c.restore()
  }
  c.save();c.translate(sx,base+dip);c.scale(1,.118);let shadow=c.createRadialGradient(0,0,0,0,0,119);shadow.addColorStop(0,'rgba(12,18,27,'+(.43-lift/700)+')');shadow.addColorStop(1,'transparent')
