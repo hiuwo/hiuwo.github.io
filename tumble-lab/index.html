@@ -136,6 +136,7 @@ dialog::backdrop{background:#020711ac}dialog *{touch-action:pan-y}h2{margin:0 0 
 #summaryCode code{color:var(--a);font:700 13px monospace;letter-spacing:.6px;user-select:all;-webkit-user-select:all}
 @media(max-height:480px){.runMeta{clear:none;margin:0 0 2px}#summaryCode{padding:2px 0}}
 #lesson.catGuide canvas{background:radial-gradient(ellipse at top,#a2b3c2,#657a90)}
+.term canvas{aspect-ratio:13/14;object-fit:contain;align-self:center}#rotationArt{aspect-ratio:70/39;object-fit:contain}
 </style>
 <main><header><b><i>///</i> TUMBLE<i>LAB</i></b><button id=person aria-label="Choose gymnast">Male ▾</button><section><button id=floor>Hard floor</button><button id=tramp>Trampoline</button></section><button id=speed>1×</button><button id=reset aria-label="Restart">↻</button><button id=help>?</button><button id="book" title="Gymnastics guide" aria-label="Gymnastics guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg></button></header>
 <div id=routine><nav id=strip></nav><button id="codes" title="Routine code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M10 3 6 21M18 3 14 21M4 9H22M2 15H20"/></svg>Code</button><button id=random title="Generate a random routine"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h3c5 0 7 12 13 12h4m-4-4 4 4-4 4M2 18h3c2 0 3-1 5-3.8M14 9c1-2 2-3 4-3h4m-4-4 4 4-4 4"/></svg>Random</button></div>
@@ -175,12 +176,12 @@ function prepareCat(){
   }
  })
 }
-function catPose(ctx,j,p,h,bend,fac,rot,run,prep,tuck,curve,step,support,air,delayedCoil,sit){
+function catPose(ctx,j,p,h,bend,fac,rot,run,prep,tuck,curve,step,support,air,delayedCoil,sit,study=null){
  if(!kitty.naturalWidth)return
  const parts=catParts??=prepareCat(),stride=run*(1-prep)*(1-sit)
  const gait=step*1.48,coil=tuck*(j===6||j===7?.75:1)
  const reach=curve*(1-coil),brace=cl(prep*.78+bend),bob=Math.cos(2*gait)*stride
- const springy=air?smooth(p/.16)*smooth((1-p)/.16):0
+ const springy=study?0:air?smooth(p/.16)*smooth((1-p)/.16):0
  let plant=0,split=0
  if(support){
   const q=fac<0?1-p:p
@@ -197,8 +198,8 @@ function catPose(ctx,j,p,h,bend,fac,rot,run,prep,tuck,curve,step,support,air,del
  ctx.save()
  const origin=ctx.getTransform()
  ctx.resetTransform()
- ctx.rotate(angle);ctx.scale(1-.23*coil,1)
- const flex=-.14*sit+coil*.65-.11*reach+stride*.135*Math.cos(gait-.45)+.16*brace
+ ctx.rotate(angle);if(!study)ctx.scale(1-.23*coil,1)
+ const flex=study?study[1]:-.14*sit+coil*.65-.11*reach+stride*.135*Math.cos(gait-.45)+.16*brace
  function half(front){
   ctx.save();ctx.translate(0,-90*coil);ctx.rotate(front?flex:-flex);ctx.translate(-710,-490)
  }
@@ -222,7 +223,7 @@ function catPose(ctx,j,p,h,bend,fac,rot,run,prep,tuck,curve,step,support,air,del
    const radius=49-17*smooth(u)
    // Ease into the mat without a hard corner.
    const d=-radius-y
-   y=-radius-.5*(d+Math.hypot(d,34))
+   if(!study)y=-radius-.5*(d+Math.hypot(d,34))
    pts.push([mix(x,restX,sit),mix(y,restY,sit),radius])
   }
   ctx.lineCap='round'
@@ -244,6 +245,16 @@ function catPose(ctx,j,p,h,bend,fac,rot,run,prep,tuck,curve,step,support,air,del
   const span=metre*tau/(stepRate*1.48*size)
   const dx=span*(.1175-u+smooth(swing))
   const hx=front?1050:466,hy=front?482:495
+  if(study){
+   const n=front?2:5,delta=side*(front?.079:study[8])
+   const a=study[n]+delta,b=study[n+1]+delta,d=study[n+2]+delta
+   const kx=hx+(front?163:171)*Math.cos(a),ky=hy+(front?163:171)*Math.sin(a)
+   const ax=kx+(front?204:180)*Math.cos(b),ay=ky+(front?204:180)*Math.sin(b)
+   const tx=ax+(front?78:145)*Math.cos(d),ty=ay+(front?78:145)*Math.sin(d)
+   const footAngle=d-pi/2
+   ctx.restore()
+   return {front,far,hx,hy,kx,ky,ax,ay,tx,ty,footAngle,bottom:0}
+  }
   const standX=front?350:-336
   const strideX=mix(standX+(front?40:-45)*side+stride*dx,(front?182:-12)+side*28,sit)
   const strideY=root-26-stride*lift*(front?189:159)
@@ -336,7 +347,7 @@ function catPose(ctx,j,p,h,bend,fac,rot,run,prep,tuck,curve,step,support,air,del
  const neckFur=ctx.createLinearGradient(955,335,1190,430)
  neckFur.addColorStop(0,'#1a1b20');neckFur.addColorStop(1,'#131419')
  ctx.fillStyle=neckFur;ctx.beginPath();ctx.ellipse(1062,397,114,145,.49,0,tau);ctx.fill()
- joint(1118,343,.80*sit+.105*stride+.025*bob+.22*brace+.79*coil+.31*reach+plant*.55);parts[2](ctx);ctx.restore()
+ joint(1118,343,study?study[1]*.45:.80*sit+.105*stride+.025*bob+.22*brace+.79*coil+.31*reach+plant*.55);parts[2](ctx);ctx.restore()
  ctx.restore()
 }
 
@@ -403,7 +414,7 @@ $('random').onclick=()=>{
  }
  seq=next;reset()
 }
-const version='v1.1.2'
+const version='v1.1.3'
 $('version').textContent=version
 function routineCode(){
  return (spring?'T':'F')+seq.map(j=>j.toString(16)).join('').toUpperCase()
@@ -464,24 +475,59 @@ function chapter(i){
   rotateGuide()
  }else{
   box.innerHTML=lessons[i].map(([j,title,body],n)=>`<div class="term"><canvas id="fig${n}" width="260" height="280" role="img" aria-label="${title}"></canvas><div><h3>${title}</h3><p>${body}</p></div></div>`).join('')
-  lessons[i].forEach(([j,title,body,a,f],n)=>illustrate($('fig'+n),j,a,f))
+  lessons[i].forEach((_,n)=>illustrate($('fig'+n),i,n))
  }
  box.insertAdjacentHTML('beforeend','<a href="https://members.usagym.org/pages/gymnastics101/glossary.html" target="_blank" rel="noopener">USA Gymnastics glossary ↗</a>')
  $('modal').scrollTop=0
 }
-function illustrate(canvas,j,a,f){
- const tmp=document.createElement('canvas');tmp.width=tmp.height=760
- const g=tmp.getContext('2d'),ctx=canvas.getContext('2d')
- const q=cat&&a===undefined&&hand(j)?[.42,.355,.32,.69][j-2]:a===undefined?(j===4?.37:j===5?.62:hand(j)?.5:.46):a===360?1:a===0?.2:a/360
- const folded=f??(shape(j)?1:0),face=back(j)?-1:1
- g.translate(380,380)
- pose(g,j,q,0,a===360?.58:0,{state:a===360?'link':'air',landing:0,index:1,t:q,T:1,facing:face,angle:(a??(j===12?0:hand(j)?360*q:180))*pi/180,fold:folded,step:0,human:false})
- const pixels=g.getImageData(0,0,760,760).data
- let l=760,r=0,u=760,b=0
- for(let y=0;y<760;y++)for(let x=0;x<760;x++)if(pixels[(y*760+x)*4+3]>12){l=Math.min(l,x);r=Math.max(r,x);u=Math.min(u,y);b=Math.max(b,y)}
+// Still illustrations use joint angles in degrees, independent of live motion.
+// Human: body rotation, hip, knee, shoulder, elbow, leg separation, head.
+// Cat: body rotation, spine, upper/lower/wrist for front and hind pairs, split.
+const studies=[
+ [[32,-137,129,64,-30,3,17],[42,-131,3,27,-21,2,14],[-53,-4,5,-84,-3,2,0]],
+ [[-7,-4,5,-75,-8,2,0],[156,-138,127,64,-30,3,17],[-41,-24,12,-5,-18,3,7],
+ [21,-55,69,-48,-8,3,-16],[8,-22,29,-67,-18,4,-6]],
+ [],
+ [[116,-139,127,64,-30,3,17],[177,-3,4,-89,-3,69,0],[150,-14,4,-90,-3,24,0],
+ [137,11,3,-92,-4,5,-12],[137,24,12,-95,-2,4,-13],[234,-136,128,64,-30,4,15],[-14,-4,4,-74,-3,3,2]]
+]
+const catStudies=[
+ [[-20,37,151,55,131,17,139,34,6],[-18,43,86,70,78,103,113,91,3],[-32,-4,18,1,5,161,186,173,4]],
+ [[-46,1,60,18,27,109,151,97,7],[118,34,155,56,137,22,143,24,6],[-65,11,95,30,43,97,154,103,5],
+ [6,8,123,63,82,20,141,40,4],[-26,4,78,18,14,70,151,83,6]],
+ [],
+ [[52,34,146,58,126,22,140,34,8],[87,-3,20,-8,1,170,184,178,54],[61,0,35,8,17,167,189,174,17],
+ [48,-12,55,32,40,146,163,163,7],[52,-18,67,42,52,162,200,193,8],[181,36,150,58,129,19,145,34,7],[-12,-3,88,60,48,90,139,104,7]]
+]
+const guideTiles=new Map()
+function illustrate(canvas,chapter,row){
+ const key=[cat?'cat':male?'male':'female',chapter,row].join('/')
+ if(guideTiles.has(key)){canvas.getContext('2d').drawImage(guideTiles.get(key),0,0);return}
+ const j=chapter===2?12:lessons[chapter][row][0],rad=pi/180
+ const study=chapter===2?null:(cat?catStudies:studies)[chapter][row].map(n=>n*rad)
+ const tmp=document.createElement('canvas');tmp.width=960;tmp.height=1440
+ const g=tmp.getContext('2d',{willReadFrequently:true}),ctx=canvas.getContext('2d')
+ g.translate(480,715)
+ const face=back(j)?-1:1
+ if(chapter===2){
+  const size=cat?3.3:1.8
+  g.scale(size,size)
+  pose(g,12,0,0,0,{state:'ready',landing:0,index:0,t:0,T:1,facing:1,angle:0,fold:0,step:0})
+ }else if(cat){
+  g.scale(2.55,2.55)
+  catPose(g,j,.5,0,0,face,study[0],0,0,0,0,0,false,true,0,0,study)
+ }else{
+  g.scale(1.8,1.8)
+  pose(g,j,.5,0,0,{state:'air',landing:0,index:1,t:.5,T:1,facing:face,angle:study[0],fold:0,step:0,study})
+ }
+ const pixels=g.getImageData(0,0,960,1440).data
+ let l=960,r=0,u=1440,b=0
+ for(let y=0;y<1440;y++)for(let x=0;x<960;x++)if(pixels[(y*960+x)*4+3]>12){l=Math.min(l,x);r=Math.max(r,x);u=Math.min(u,y);b=Math.max(b,y)}
  if(r<=l)return
- const z=Math.min(228/(r-l),244/(b-u))
- ctx.translate(130,140);ctx.scale(z,z);ctx.drawImage(tmp,-(l+r)/2,-(u+b)/2)
+ const z=Math.min(chapter===2?1:cat?.56:.50,228/(r-l),244/(b-u))
+ ctx.save();ctx.translate(130,140);ctx.scale(z,z);ctx.drawImage(tmp,-(l+r)/2,-(u+b)/2);ctx.restore()
+ const tile=document.createElement('canvas');tile.width=260;tile.height=280
+ tile.getContext('2d').drawImage(canvas,0,0);guideTiles.set(key,tile)
 }
 function rotateGuide(){
  const n=+$('angleDial').value/90,a=n*pi/2
@@ -494,9 +540,9 @@ function rotateGuide(){
   ctx.beginPath();ctx.arc(0,0,175-k*12,-pi/2,-pi/2+cl(a-k*tau,0,tau));ctx.lineWidth=6;ctx.strokeStyle=k?'#67aaff':'#c0fa50';ctx.stroke()
  }
  ctx.rotate(a);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,n>4?-163:-175,8,0,tau);ctx.fill()
- if(cat){ctx.translate(0,96);ctx.scale(1.38,1.38)}
- else ctx.translate(0,151)
- pose(ctx,12,0,0,0,{state:'ready' ,landing:0,index:0,t:0,T:1,facing:1,angle:0,fold:0,step:0,human:false});ctx.restore()
+ const tile=document.createElement('canvas');tile.width=260;tile.height=280
+ illustrate(tile,2,0)
+ ctx.drawImage(tile,-130,-140);ctx.restore()
 }
 
 function proposal(k,j){
@@ -915,7 +961,7 @@ function footArc(u,cycle){
 function athlete(j,p,h,bend,unit){
  pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold:visualFold,delayed:followFold,step,unit})
 }
-function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delayed=fold,unit=metre,human=false}){
+function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delayed=fold,unit=metre,study=null,human=false}){
  let parts=rigs[+male]??=prepare(),far=0
  function part(k){let r=parts[k];c.drawImage(r.layers[far],r.x,r.y)}
  const air=state==='air',support=air&&hand(j),ground=male?396:379,size=male?.378:.361
@@ -946,7 +992,7 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
  const supportPhase=support?smooth((p-.21)/.235)*smooth((.79-p)/.235):0
  const loading=air&&index>0?1-smooth(t/.16):0
  // Bring the shoulders above a fixed hand position while the hips swing through.
- if(support){
+ if(support&&!study){
   const length=(male?458:432)*size
   const distance=(p-.5)*T*speed(j)*unit
   const anchored=fac*(pi+Math.asin(cl(distance/length,-.96,.96)))
@@ -955,7 +1001,7 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
  const whip=springStep?Math.sin(2*pi*p)*Math.sin(pi*p)*fac:0
  const arch=curve*(1-tuck)*(support?.055*(1-supportPhase):j===12?.035:.105)
  const takeoff=springStep&&j===5?smooth(p/.19)*smooth((.51-p)/.22):0
- const lean=.165*stride+.032*stride*Math.sin(2*step-.48)+.58*squat+.84*tuck+.19*prep-arch-.24*takeoff+.16*whip*(1-supportPhase)
+ const lean=study?0:.165*stride+.032*stride*Math.sin(2*step-.48)+.58*squat+.84*tuck+.19*prep-arch-.24*takeoff+.16*whip*(1-supportPhase)
  
  const crouch=1.2*squat+.51*prep
  const drop=(1-Math.cos(crouch*.5))*(male?350:337)
@@ -983,17 +1029,17 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
  const runLean=.165+.032*Math.sin(2*step-.48)
  const bias=male?.025:.06
  const drive=springStep?-.56*whip+.25*takeoff-.16*curve:0
- const thigh=mix(split*s-.5*crouch-lean-1.61*tuck-.035*s-.035+arch*.4+drive,hip-runLean-bias,stride)
- const knee=mix(.07+.19*takeoff+crouch+((j===6||j===7)?0:2.24)*tuck,flex,stride)
+ const thigh=study?study[1]+study[5]*s:mix(split*s-.5*crouch-lean-1.61*tuck-.035*s-.035+arch*.4+drive,hip-runLean-bias,stride)
+ const knee=study?study[2]:mix(.07+.19*takeoff+crouch+((j===6||j===7)?0:2.24)*tuck,flex,stride)
  c.rotate(thigh);part(3);c.translate(male?-2:-10,upper)
  c.rotate(knee);part(4);c.translate(male?-12:-10,lower)
- let toe=air?smooth(p/.15)*smooth((1-p)/.21):0
+ let toe=study?(study[2]>1&&j===0&&study[1]>-1?0:1):air?smooth(p/.15)*smooth((1-p)/.21):0
  c.rotate((-thigh-knee-lean+ankle*stride)*(1-toe)+toe*((male?1.09:1.18)-.075*tuck));part(5);c.restore()
  }
  const roll=cl(.63*contactPose+.59*bend)
  // Keep the pelvis stable as the chest lifts, rounds or extends.
  const neutral=(1-reach)*(1-stride)*(1-prep)
- const bendBack=cl((male?4:1)*neutral+5*stride+7*prep+11*squat+26*tuck-82*arch-8*takeoff,-20,28)
+ const bendBack=study?cl(65*study[6],-18,24):cl((male?4:1)*neutral+5*stride+7*prep+11*squat+26*tuck-82*arch-8*takeoff,-20,28)
  const ribs=bendBack*.8
  const easeShoulder=(1-reach)*(1-.6*stride)
  const settle=10*easeShoulder
@@ -1010,9 +1056,9 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
  const open=support?-pi/2+.075*s:-1.46+spread+(j===12?.11:.35)*sweep
  const high=mix(open,1.64+.095*s,follow)+balance*(1.35+.09*s)-.18*takeoff
  const blend=reach
- const shoulder=mix(a,high,blend)
+ const shoulder=study?study[3]+s*.07:mix(a,high,blend)
  c.rotate(shoulder);part(6);c.save();if(male){c.translate(-3,0);c.scale(1.13,1.16)}part(8);c.restore();c.translate(male?125:114,male?-7:-3)
- const elbow=-.08-.15*idle-(1.17+.23*Math.sin(step-.75)*s)*stride-1.48*follow-.23*squat-.17*balance-.16*prep
+ const elbow=study?study[4]:-.08-.15*idle-(1.17+.23*Math.sin(step-.75)*s)*stride-1.48*follow-.23*squat-.17*balance-.16*prep
  c.rotate(elbow)
  // Keep the palm horizontal in the athlete’s facing direction while supporting weight.
  const wristX=male?102:103,wristY=male?-6:-4
@@ -1104,7 +1150,7 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
  far=1;arm(-1);leg(-1);far=0
  c.save();const neck=male?-255:-241
  c.translate(bendBack-(male?7:4)*(1-supportPhase)+(male?5*neutral:0),neck-(male?0:3)*neutral)
- c.rotate(-.15*stride-.46*squat-.18*prep+.19*tuck-.08*curve+(male?.046:.025)*neutral)
+ c.rotate(study?study[6]:-.15*stride-.46*squat-.18*prep+.19*tuck-.08*curve+(male?.046:.025)*neutral)
  c.translate(0,-neck);part(0);c.restore()
  leg(1);part(2)
  const shirt=parts[1]
