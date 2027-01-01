@@ -125,10 +125,16 @@ dialog::backdrop{background:#020711ac}dialog *{touch-action:pan-y}h2{margin:0 0 
 @media(min-width:385px) and (max-width:465px) and (min-height:511px){header b{display:block;font-size:13px}header{gap:3px}header button,#person,section button{padding-inline:5px;font-size:10px}}
 @media(max-height:510px){header button,#person,section button{padding-inline:6px;font-size:11px}#routine{width:calc(100% - 345px)}}
 #grid button[onclick="choose(2)"]{grid-column:1/-1}
+#version{position:absolute;right:17px;top:51px;color:#fff;font:600 10px Arial;letter-spacing:.4px;text-shadow:0 1px 3px #000,0 0 3px #000;pointer-events:none}
+@media(max-width:620px){#version{right:12px;top:40px}}
+.runMeta{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#abb8c9;margin:3px 0 6px;clear:both}
+#summaryCode{padding:4px 0;display:flex;gap:6px;align-items:center;color:#c8d4e3;font-size:11px;background:transparent}
+#summaryCode code{color:var(--a);font:700 13px monospace;letter-spacing:.6px;user-select:all;-webkit-user-select:all}
+@media(max-height:480px){.runMeta{clear:none;margin:0 0 2px}#summaryCode{padding:2px 0}}
 </style>
 <main><header><b><i>///</i> TUMBLE<i>LAB</i></b><button id=person aria-label="Choose gymnast">Male ▾</button><section><button id=floor>Hard floor</button><button id=tramp>Trampoline</button></section><button id=speed>1×</button><button id=reset aria-label="Restart">↻</button><button id=help>?</button><button id="book" title="Gymnastics guide" aria-label="Gymnastics guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg></button></header>
 <div id=routine><nav id=strip></nav><button id="codes" title="Routine code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M10 3 6 21M18 3 14 21M4 9H22M2 15H20"/></svg>Code</button><button id=random title="Generate a random routine"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h3c5 0 7 12 13 12h4m-4-4 4 4-4 4M2 18h3c2 0 3-1 5-3.8M14 9c1-2 2-3 4-3h4m-4-4 4 4-4 4"/></svg>Random</button></div>
-<article><canvas id=cv></canvas><div id=badge></div><button id=stats disabled></button></article>
+<article><canvas id=cv></canvas><div id=badge></div><button id=stats disabled></button><span id=version></span></article>
 <aside><div><div id=cue></div><div id=hint></div></div><div id=bar><div id=blue></div><div id=target></div><div id=dot></div></div></aside>
 <footer><button class=dir id=left>←<kbd>A</kbd></button><button class=dir id=right>→<kbd>D</kbd></button><button id=jump>Jump<kbd>SPACE</kbd></button><button id=tuck>Hold tuck<kbd>SHIFT</kbd></button></footer></main>
 <dialog id=modal><button id=close>✕</button><div id=content></div></dialog>
@@ -302,8 +308,10 @@ $('random').onclick=()=>{
  }
  seq=next;reset()
 }
+const version='v1.0.0'
+$('version').textContent=version
 function routineCode(){
- return 'TL-'+(spring?'T':'F')+'-'+seq.map(j=>j.toString(16)).join('').toUpperCase()
+ return (spring?'T':'F')+seq.map(j=>j.toString(16)).join('').toUpperCase()
 }
 function sharePanel(){
  return `<div class="codebox"><label for="shareCode">Routine code · ${spring?'Trampoline':'Hard floor'}</label>
@@ -318,9 +326,9 @@ async function copyRoutine(){
  catch{field.focus();field.select();msg.textContent=document.execCommand('copy')?'Copied!':'Code selected. Use Copy on your device.'}
 }
 function loadRoutine(){
- const m=/^TL-([FT])-([0-9ABC]{1,8})$/.exec($('shareCode').value.toUpperCase().replace(/\s/g,''))
+ const m=/^(?:TL-?)?([FT])-?([0-9ABC]{1,8})$/.exec($('shareCode').value.toUpperCase().replace(/\s/g,''))
  const error=$('codeMsg')
- if(!m){error.textContent='Check the code. Example — TL-F-0235';return}
+ if(!m){error.textContent='Check the code. Example — F0235';return}
  const pass=Array.from(m[2],s=>parseInt(s,16))
  const i=conflict(pass)
  if(i>=0){error.textContent=skills[pass[i-1]]+' cannot connect to '+skills[pass[i]]+'. Check your code.';return}
@@ -482,6 +490,11 @@ function toggleDetails(){
  $('detailSwitch').textContent=compact?'Show details':'Hide details'
  if(compact)$('modal').scrollTop=0
 }
+async function copySummary(button){
+ const code=button.querySelector('code'),hint=button.querySelector('span')
+ try{await navigator.clipboard.writeText(code.textContent);hint.textContent='Copied'}
+ catch{const sel=getSelection();sel.selectAllChildren(code);hint.textContent=document.execCommand('copy')?'Copied':'Select to copy'}
+}
 function report(){
  if(state!=='end'||$('modal').open)return
  clearTimeout(reportTimer)
@@ -492,7 +505,7 @@ function report(){
   if(j===12&&r)detail='Jump '+timing(r[1]);if(r&&shape(j))detail+='<br>'+(r[4]===null?'No tuck':('Tuck '+Math.round(r[6]*1000*r[7])+' ms · '+(r[5]===null?'Held at landing':'Released at '+Math.round(r[5]*100)+'% of flight')))
   return '<div class="result '+(failed?'miss':!r?'unused':'')+'"><span><em>0'+(i+1)+'</em>'+skills[j]+'</span><strong>'+(failed?'Miss':r?r[3]+' / 100':'—')+'</strong><div>'+detail+'</div></div>'
  }).join('')
- show('<small>Tumble Lab · '+(spring?'Trampoline':'Hard floor')+' · '+runSpeed+'</small><h2>'+point+'</h2><div class=totals>'+index+' / '+seq.length+' landed <span>'+(Math.round(total/seq.length)+' / 100 overall')+'</span></div><button id=detailSwitch aria-controls=breakdown aria-expanded=false onclick="toggleDetails()">Show details</button><div id=breakdown class=compact>'+(tip?'<p class=tip>'+tip+'</p>':'')+rows+'</div><button class=go id=retryRun disabled onclick="retry()">Retry routine</button>')
+ show('<small>Tumble Lab · '+(spring?'Trampoline':'Hard floor')+' · '+runSpeed+'</small><h2>'+point+'</h2><div class=totals>'+index+' / '+seq.length+' landed <span>'+(Math.round(total/seq.length)+' / 100 overall')+'</span></div><div class=runMeta><button id=summaryCode title="Copy routine code" onclick="copySummary(this)">Routine code <code>'+routineCode()+'</code><span>Copy</span></button><span>'+version+'</span></div><button id=detailSwitch aria-controls=breakdown aria-expanded=false onclick="toggleDetails()">Show details</button><div id=breakdown class=compact>'+(tip?'<p class=tip>'+tip+'</p>':'')+rows+'</div><button class=go id=retryRun disabled onclick="retry()">Retry routine</button>')
  $('modal').scrollTop=0;retryAt=performance.now()+1000;syncRetry()
 }
 let retryAt=0,retryTimer
