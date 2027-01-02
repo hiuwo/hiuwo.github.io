@@ -222,16 +222,16 @@ function catPose(ctx,j,p,h,bend,fac,rot,run,prep,tuck,curve,step,support,air,del
   h=curve*87
  }
  const angle=rot-.84*sit+stride*.052*Math.sin(gait)+brace*.07
- const size=.116,root=450-109*sit-102*brace-41*stride+16*bob
+ const size=.116,root=450-122*sit-102*brace-41*stride+16*bob
  let altitude=root+h/size
  if(support)altitude=mix(altitude,905,plant)
  ctx.save()
  const origin=ctx.getTransform()
  ctx.resetTransform()
  ctx.rotate(angle);if(!study)ctx.scale(1-.23*coil,1)
- const flex=study?study[1]:-.14*sit+(.45*coil+.20*delayedCoil*(j===6||j===7?.75:1))-.11*reach+stride*.135*Math.cos(gait-.45)+.16*brace
+ const flex=study?study[1]:.30*sit+(.45*coil+.20*delayedCoil*(j===6||j===7?.75:1))-.11*reach+stride*.135*Math.cos(gait-.45)+.16*brace
  function half(front){
-  ctx.save();ctx.translate(0,-90*coil);ctx.rotate(front?flex:-flex);ctx.translate(-710,-490)
+  ctx.save();ctx.translate(front?-137*sit:-15*sit,(front?-110:-145)*sit-90*coil);ctx.rotate(front?flex:-flex);ctx.translate(-710,-490)
  }
  function joint(x,y,a){ctx.translate(x,y);ctx.rotate(a);ctx.translate(-x,-y)}
  function tail(){
@@ -286,7 +286,7 @@ function catPose(ctx,j,p,h,bend,fac,rot,run,prep,tuck,curve,step,support,air,del
    return {front,far,hx,hy,kx,ky,ax,ay,tx,ty,footAngle,bottom:0}
   }
   const standX=front?350:-336
-  const strideX=mix(standX+(front?40:-45)*side+stride*dx,(front?182:-12)+side*28,sit)
+  const strideX=mix(standX+(front?40:-45)*side+stride*dx,(front?159:-43)+side*28,sit)
   const strideY=root-26-stride*lift*(front?189:159)
   
   
@@ -366,6 +366,19 @@ function catPose(ctx,j,p,h,bend,fac,rot,run,prep,tuck,curve,step,support,air,del
  ctx.scale(fac*size,size);ctx.translate(0,-altitude)
  ctx.transform(world.a,world.b,world.c,world.d,0,0)
  tail();leg(legs[0]);leg(legs[1])
+ // A relaxed seated back runs continuously from the pelvis into the scruff.
+ // Flatten the curve into the walking torso as the pelvis rises.
+ if(sit>0){
+  ctx.save()
+  const ca=Math.cos(.84),sa=Math.sin(.84)
+  const pt=(x,y,u,v)=>[mix(x,ca*u-sa*v,sit),mix(y,sa*u+ca*v,sit)]
+  ctx.beginPath();ctx.moveTo(...pt(-303,20,-405,160))
+  ctx.bezierCurveTo(...pt(-277,-120,-399,-136),...pt(106,-113,-231,-248),...pt(274,-75,16,-348))
+  ctx.lineTo(...pt(152,10,87,-72));ctx.lineTo(...pt(-135,60,-119,135));ctx.closePath()
+  const coat=ctx.createLinearGradient(0,-400,0,0)
+  coat.addColorStop(0,'#191a20');coat.addColorStop(1,'#101116')
+  ctx.globalAlpha=smooth(sit/.22);ctx.fillStyle=coat;ctx.fill();ctx.restore()
+ }
  ctx.save();ctx.translate(0,-90*coil)
  const fur=ctx.createLinearGradient(0,-146,0,134)
  fur.addColorStop(0,'#28292e');fur.addColorStop(.35,'#191a1f');fur.addColorStop(1,'#15161b')
@@ -377,7 +390,7 @@ function catPose(ctx,j,p,h,bend,fac,rot,run,prep,tuck,curve,step,support,air,del
  const neckFur=ctx.createLinearGradient(955,335,1190,430)
  neckFur.addColorStop(0,'#1a1b20');neckFur.addColorStop(1,'#131419')
  ctx.fillStyle=neckFur;ctx.beginPath();ctx.ellipse(1062,397,114,145,.49,0,tau);ctx.fill()
- joint(1118,343,study?study[1]*.45:.80*sit+.105*stride+.025*bob+.22*brace+.28*coil+.26*reach+plant*.36)
+ joint(1118,343,study?study[1]*.45:.39*sit+.105*stride+.025*bob+.22*brace+.28*coil+.26*reach+plant*.36)
  if(!study)joint(1165,317,.51*delayedCoil*(j===6||j===7?.75:1)+.05*reach+.19*plant-.026*stride*Math.sin(gait))
  parts[2](ctx);ctx.restore()
  ctx.restore()
@@ -446,7 +459,7 @@ $('random').onclick=()=>{
  }
  seq=next;reset()
 }
-const version='v1.4.1'
+const version='v1.4.2'
 $('version').textContent=version
 function routineCode(){
  return (slow?'6':'1')+(spring?'T':'F')+seq.map(j=>j.toString(16)).join('').toUpperCase()
