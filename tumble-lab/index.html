@@ -229,7 +229,7 @@ function catPose(ctx,j,p,h,bend,fac,rot,run,prep,tuck,curve,step,support,air,del
  const origin=ctx.getTransform()
  ctx.resetTransform()
  ctx.rotate(angle);if(!study)ctx.scale(1-.23*coil,1)
- const flex=study?study[1]:-.14*sit+coil*.65-.11*reach+stride*.135*Math.cos(gait-.45)+.16*brace
+ const flex=study?study[1]:-.14*sit+(.45*coil+.20*delayedCoil*(j===6||j===7?.75:1))-.11*reach+stride*.135*Math.cos(gait-.45)+.16*brace
  function half(front){
   ctx.save();ctx.translate(0,-90*coil);ctx.rotate(front?flex:-flex);ctx.translate(-710,-490)
  }
@@ -377,7 +377,9 @@ function catPose(ctx,j,p,h,bend,fac,rot,run,prep,tuck,curve,step,support,air,del
  const neckFur=ctx.createLinearGradient(955,335,1190,430)
  neckFur.addColorStop(0,'#1a1b20');neckFur.addColorStop(1,'#131419')
  ctx.fillStyle=neckFur;ctx.beginPath();ctx.ellipse(1062,397,114,145,.49,0,tau);ctx.fill()
- joint(1118,343,study?study[1]*.45:.80*sit+.105*stride+.025*bob+.22*brace+.79*coil+.31*reach+plant*.55);parts[2](ctx);ctx.restore()
+ joint(1118,343,study?study[1]*.45:.80*sit+.105*stride+.025*bob+.22*brace+.28*coil+.26*reach+plant*.36)
+ if(!study)joint(1165,317,.51*delayedCoil*(j===6||j===7?.75:1)+.05*reach+.19*plant-.026*stride*Math.sin(gait))
+ parts[2](ctx);ctx.restore()
  ctx.restore()
 }
 
@@ -444,7 +446,7 @@ $('random').onclick=()=>{
  }
  seq=next;reset()
 }
-const version='v1.3.0'
+const version='v1.4.0'
 $('version').textContent=version
 function routineCode(){
  return (slow?'6':'1')+(spring?'T':'F')+seq.map(j=>j.toString(16)).join('').toUpperCase()
@@ -526,10 +528,12 @@ function demoFrame(canvas,ms){
  const handDown=ms>=start&&ms<touch+160,tapping=ms>=jump&&ms<jump+125
  const holding=air&&progress>=tuckStart&&progress<tuckEnd
  const dt=1/240,time=progress*len
- let fold=0,angle=0
+ let fold=0,angle=0,bodyFold=0,armFold=0
  for(let t=0;t<time;t+=dt){
   const d=Math.min(dt,time-t)
   fold=cl(fold+(t>=len*tuckStart&&t<len*tuckEnd?1:-1)*d*10)
+  bodyFold+=(fold-bodyFold)*(1-Math.exp(-d*24))
+  armFold+=(bodyFold-armFold)*(1-Math.exp(-d*30))
   angle+=tau*d/len/1.94/(1-fold*.606)
  }
  const next=landed?'Landed!':air?holding?'Hold Tuck on blue':progress<tuckStart?'Tap Jump':'Release Tuck':ms>jump-390?'Tap Jump on green':'Hold → / D'
@@ -551,7 +555,7 @@ function demoFrame(canvas,ms){
  g.fillStyle='#172029';g.fillRect(marker-pan-3,base-13,6,31)
  const settle=cl((ms-touch)/900)
  g.save();g.translate(where,base);g.scale(factor,factor)
- pose(g,0,progress,4.905*time*(len-time)*metre,landed?.7*Math.sin(settle*pi):0,{state:landed?'end':air?'air':ms<start?'ready':'run',index:landed?1:0,landing:.46*(1-settle),facing:1,step:pos*stepRate,t:time,T:len,angle,fold,demo:{velocity,pos}})
+ pose(g,0,progress,4.905*time*(len-time)*metre,landed?.7*Math.sin(settle*pi):0,{state:landed?'end':air?'air':ms<start?'ready':'run',index:landed?1:0,landing:.46*(1-settle),facing:1,step:pos*stepRate,t:time,T:len,angle,fold:bodyFold,delayed:armFold,demo:{velocity,pos}})
  g.restore()
  g.fillStyle='#101824';g.fillRect(0,448,900,42)
  const margin=windowSize()*approachSpeed
@@ -998,7 +1002,7 @@ const manPieces=[
 'M144 400Q163 359 249 391Q269 401 253 542Q229 551 163 545Z',
 'M168 533L234 534Q216 600 214 644L206 720L208 748Q188 764 169 744Q166 685 158 655Q155 624 167 575Z',
 'M169 733Q187 713 207 730Q209 753 274 777L278 785Q269 796 166 788Q162 781 169 733Z',
-'M196 142L269 148L326 140Q357 162 334 184L307 185L250 199Q175 214 178 172Z',
+'M196 142L269 148L326 140C352 142 361 181 328 184L307 185L250 199Q175 214 178 172Z',
 'M320 143Q337 133 376 143L433 146L521 153Q514 161 447 168L434 166Q313 204 310 172Q309 148 320 143',
 'M175 166Q182 122 235 143L265 148Q252 167 242 205L196 201Q177 199 175 166']
 let rigs=[]
@@ -1009,6 +1013,9 @@ function prepare(){
  return (male?manPieces:pieces).map((path,k)=>{
  g.clearRect(0,0,546,800);g.save();g.clip(new Path2D(path));g.drawImage(male?boy:bodyImg,0,0,male?546:492,800)
  // Extend only the brow ridge profile, keeping the original brow texture.
+ if(!male&&k===2){
+  g.drawImage(bodyImg,128,375,54,26,115,397,85,35)
+ }
  if(male&&k===0){
   for(let y=43;y<65;y++){
    const push=2.95*smooth((y-43)/12)*smooth((65-y)/8)
@@ -1046,23 +1053,47 @@ function prepare(){
    b.fillStyle=shade;b.fillRect(0,0,w,h)
  }else b.drawImage(atlas,-x,-y)
 
+ if(k===7){
+  // Feather the inner edge of the forearm into the rounded upper arm.
+  const start=anchors[k][0]-x
+  b.globalCompositeOperation='destination-in'
+  const fade=b.createLinearGradient(start-16,0,start+10,0)
+  fade.addColorStop(0,'transparent');fade.addColorStop(1,'black')
+  b.fillStyle=fade;b.fillRect(0,0,w,h);b.globalCompositeOperation='source-over'
+ }
  if(dark){b.globalCompositeOperation='source-atop';b.fillStyle='rgba(14,22,38,.24)';b.fillRect(0,0,w,h)}
  return buffer})
  const piece={layers,x:x-anchors[k][0],y:y-anchors[k][1]}
- // Cache a continuous bend from the waistband through the ribs to the neck.
+ // Draw the shirt along a chain of vertebral sections. Each section
+ // rotates around the preceding one, keeping the length of the back.
  if(k===1){
-  piece.spine=Array.from({length:25},(_,i)=>{
-   const frame=document.createElement('canvas')
-   frame.width=w+64;frame.height=h
-   const ctx=frame.getContext('2d')
-   for(let row=0;row<h;row++){
-    const u=cl((-piece.y-row-45)/(male?204:186))
-    const lumbar=Math.sin(pi*u*2)*u*(1-u)
-    const shift=(i-10)*2*(u*u-.48*lumbar)-(male?1:3)*Math.sin(pi*u)
-    ctx.drawImage(layers[0],0,row,w,1,28+shift,row,w,1)
+  const frame=document.createElement('canvas')
+  frame.width=w+144;frame.height=h+80
+  const ctx=frame.getContext('2d')
+  piece.flex=function(bend){
+   const length=male?211:197,base=-39
+   let X=0,Y=base,theta=0
+   const points=[]
+   const seq=[0,22,44,66,88,110,132,151,165,male?192:176,length,length+32]
+   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,frame.width,frame.height)
+   for(let k=0;k<seq.length;k++){
+    const d=seq[k],last=seq[k-1]||0,u=cl((d+last)*.5/length)
+    // Lumbar flexion leads into a more pronounced thoracic curve.
+    theta=bend*(.46*u+.54*smooth((u-.3)/.7))-(male?.017:.04)*Math.sin(tau*u)
+    const dx=Math.sin(theta),dy=Math.cos(theta)
+    if(k){
+     const midX=X+dx*(d-last)/2,midY=Y-dy*(d-last)/2
+     ctx.setTransform(dy,dx,-dx,dy,52-piece.x+midX,40-piece.y+midY)
+     const sy=base-d-piece.y
+     ctx.drawImage(layers[0],0,sy-4,w,d-last+8,piece.x,(last-d)/2-4,w,d-last+8)
+    }
+    X+=dx*(d-last);Y-=dy*(d-last)
+    points.push([X,Y])
    }
-   return frame
-  })
+   ctx.setTransform(1,0,0,1,52,40)
+   ctx.drawImage(layers[0],0,base-piece.y-1,w,h-base+piece.y+1,0,base-piece.y-1,w,h-base+piece.y+1)
+   return {img:frame,rib:points[9],neck:points[10]}
+  }
  }
  return piece
  })
@@ -1070,8 +1101,8 @@ function prepare(){
 // Smooth the visible joint response independently of scoring and input timing.
 let visualFold=0,followFold=0,launchSpeed=0
 function trackFold(dt){
- visualFold+=(fold-visualFold)*(1-Math.exp(-dt*31))
- followFold+=(visualFold-followFold)*(1-Math.exp(-dt*46))
+ visualFold+=(fold-visualFold)*(1-Math.exp(-dt*24))
+ followFold+=(visualFold-followFold)*(1-Math.exp(-dt*30))
 }
 const mix=(a,b,k)=>a+(b-a)*k
 // Foot path relative to the pelvis. During stance the foot moves back
@@ -1144,7 +1175,10 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
  const snap=springStep?fac*smooth((p-.535)/.18)*smooth((.96-p)/.245):0
  const arch=curve*(1-tuck)*(support?.055*(1-supportPhase):j===12?.035:.105)
  const takeoff=springStep&&j===5?smooth(p/.19)*smooth((.51-p)/.22):0
- const lean=study?0:.165*stride+.032*stride*Math.sin(2*step-.48)+.58*squat+.84*tuck+.19*prep-arch-.24*takeoff+.17*whip*(1-supportPhase)-.09*snap
+ const followCoil=air?smooth(delayed):0
+ const curl=study?0:.52*tuck+.48*followCoil
+ const chin=study?0:.28*tuck+.72*followCoil
+ const lean=study?0:.165*stride+.032*stride*Math.sin(2*step-.48)+.58*squat+.60*tuck+.19*prep-arch-.24*takeoff+.17*whip*(1-supportPhase)-.09*snap
  
  const crouch=1.2*squat+.51*prep
  const drop=(1-Math.cos(crouch*.5))*(male?350:337)
@@ -1158,14 +1192,15 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
   height=(path+clearance+Math.hypot(path-clearance,6))/2
  }
  const neutral=(1-reach)*(1-stride)*(1-prep)
- const bendBack=study?cl(65*study[6],-18,24):cl((male?4:1)*neutral+5*stride+7*prep+11*squat+26*tuck-82*arch-8*takeoff+12*whip-9*snap,-20,28)
- const ribs=bendBack*.8
+ const bendBack=study?cl(65*study[6],-18,24):cl((male?4:1)*neutral+5*stride+7*prep+14*squat+57*curl-82*arch-8*takeoff+12*whip-9*snap,-20,64)
+ const shirt=parts[1],spine=shirt.flex(bendBack*.0111)
+ const ribs=spine.rib[0]
  const easeShoulder=(1-reach)*(1-.6*stride)
  const settle=10*easeShoulder
  const shoulderBack=(male?9:8)*(1-supportPhase)
  const lock=springStep&&!study?smooth((p-.285)/.108)*smooth((.715-p)/.108):0
- const shoulderY=(male?-225:-209)+settle-6*reach+8*loadArm-5*pushArm
- const elbowLoad=-.08-.19*loadArm+.055*pushArm
+ const shoulderY=spine.rib[1]+6+settle-6*reach+8*loadArm-5*pushArm
+ const elbowLoad=-.035-.048*loadArm+.038*pushArm
  const wristX=male?102:103,wristY=male?-6:-4
  let fixedArm=0
  if(lock){
@@ -1197,8 +1232,8 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
  const runLean=.165+.032*Math.sin(2*step-.48)
  const bias=male?.025:.06
  const drive=springStep?-.54*whip+.25*takeoff-.08*curve+.13*snap:0
- const thigh=study?study[1]+study[5]*s:mix(split*s-.5*crouch-lean-1.61*tuck-.035*s-.035+arch*.4+drive,hip-runLean-bias,stride)
- const knee=study?study[2]:mix(.07+.19*takeoff+.085*Math.abs(snap)+crouch+((j===6||j===7)?0:2.24)*tuck,flex,stride)
+ const thigh=study?study[1]+study[5]*s:mix(split*s-.5*crouch-lean-1.79*tuck-.035*s-.035+arch*.4+drive,hip-runLean-bias,stride)
+ const knee=study?study[2]:mix(.07+.19*takeoff+.085*Math.abs(snap)+crouch+((j===6||j===7)?0:2.39)*tuck,flex,stride)
  c.rotate(thigh);part(3);c.translate(male?-2:-10,upper)
  c.rotate(knee);part(4);c.translate(male?-12:-10,lower)
  let toe=study?(study[2]>1&&j===0&&study[1]>-1?0:1):air?smooth(p/.15)*smooth((1-p)/.21):0
@@ -1209,22 +1244,30 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
  function arm(s){
  const swingAngle=Math.cos(step-.92)*s
  const sweep=air?smooth(p/.27)*smooth((1-p)/.29):0
- const follow=air?smooth(delayed):0
+ const follow=air?mix(delayed,smooth(delayed),.25):0
  c.save();c.translate(5+s*9+(far?11:0)*easeShoulder-6*stride*swingAngle+ribs-shoulderBack*(far?.45:1)-(male?8:10)*easeShoulder,shoulderY+4*stride*Math.sin(step)*s)
  const idle=(1-run)*(1-reach)*(1-prep)
  const a=1.47-s*.12+idle*(.211+.065*s)+stride*(swingAngle*.84+.09)-1.52*prep-1.12*squat
  const balance=roll*(1-.2*loading)
  const spread=.085*s+.085*s*sweep
  const open=support?-pi/2+.075*s+.125*loadArm-.07*pushArm-.08*whip:-1.46+spread+(j===12?.11:.35)*sweep
- const high=mix(open,1.64+.095*s,follow)+balance*(1.35+.09*s)-.18*takeoff
+ const high=mix(open,1.59+.035*s,follow)+balance*(1.35+.09*s)-.18*takeoff
  const blend=reach
  const shoulder=study?study[3]+s*.07:mix(mix(a,high,blend),fixedArm,lock)
  c.rotate(shoulder);part(6);c.save();if(male){c.translate(-3,0);c.scale(1.13,1.16)}part(8);c.restore();c.translate(male?125:114,male?-7:-3)
- const elbow=study?study[4]:elbowLoad-.15*idle-(1.17+.23*Math.sin(step-.75)*s)*stride-1.48*follow-.23*squat-.17*balance-.16*prep
+ const elbow=study?study[4]:elbowLoad-.14*idle-(1.12+.23*Math.sin(step-.75)*s)*stride-.50*follow-.27*Math.sin(pi*follow)-.23*squat-.17*balance-.16*prep
  c.rotate(elbow)
  // Keep the palm horizontal in the athlete’s facing direction while supporting weight.
  const fore=parts[7],img=fore.layers[far],cut=wristX-fore.x
- c.save();c.beginPath();c.rect(fore.x,wristY-45,cut-5,90);c.moveTo(wristX+5,wristY);c.arc(wristX-5,wristY,10,0,tau);c.clip();c.drawImage(img,fore.x,fore.y);c.restore()
+ c.save();c.beginPath();c.rect(fore.x,wristY-45,cut-5,90);c.moveTo(wristX+5,wristY);c.arc(wristX-5,wristY,10,0,tau);c.clip()
+ // Trim the corners where the two upper and lower arm textures overlap.
+ const radius=male?20:16
+ c.beginPath();c.moveTo(112,-42);c.lineTo(24,-42)
+ c.quadraticCurveTo(15,-radius,0,-radius)
+ c.arc(0,0,radius,-pi/2,-1.5*pi,true)
+ c.bezierCurveTo(8,radius,13,radius+3,30,radius+2)
+ c.lineTo(112,38);c.closePath();c.clip()
+ c.drawImage(img,fore.x,fore.y);c.restore()
  c.translate(wristX,wristY)
  const foreAngle=rot+lean+shoulder+elbow
  const turn=cl(-(foreAngle+(rot<0?tau:0)),-1.74-.38*lock,1.74)
@@ -1234,7 +1277,7 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
  const swing=stride*Math.sin(step+s*1.15)
  const pronation=cl(roll*1.25)*(1-plant)
  const loose=cl(rest+.72*stride+.58*follow+.08)*(1-plant)*(1-pronation*.9)
- const wrist=(-.08+.025*s)*rest+.065*swing+.04*follow-.065*pronation
+ const wrist=(-.08+.025*s)*rest+.065*swing+.38*follow-.065*pronation
  c.rotate(plant*turn+(1-plant)*wrist)
  const top=fore.y-wristY
  c.scale(male?1.065:.93,(male?1.09:.91)*(1-.15*pronation))
@@ -1310,22 +1353,25 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
  }
  far=1;arm(-1);leg(-1);far=0
  c.save();const neck=male?-255:-241
- c.translate(bendBack-(male?7:4)*(1-supportPhase)+(male?5*neutral:0),neck-(male?0:3)*neutral)
- c.rotate(study?study[6]:-.15*stride-.46*squat-.18*prep+.19*tuck-.08*curve+(male?.046:.025)*neutral)
- // The neck carries the head. The skull can also nod independently under the jaw.
- const nod=study?0:.024*stride*Math.cos(2*step-.9)+.12*tuck-.065*prep-.15*whip+.14*snap-.10*loadArm+.045*bend
- c.translate(0,-neck)
+ // Thoracic flexion carries the base of the neck. The upper neck
+ // retracts as the chin folds, then releases behind the shoulders.
+ const cervical=study?study[6]:-.15*stride-.46*squat-.18*prep+.47*curl-.08*curve+(male?.046:.025)*neutral-.11*whip+.085*snap
+ const nod=study?0:.024*stride*Math.cos(2*step-.9)+.39*chin-.065*prep-.09*whip+.125*snap-.08*loadArm+.045*bend
+ c.translate(spine.neck[0]-(male?7:4)*(1-supportPhase)+(male?5*neutral:0)-7*chin,spine.neck[1]-5-(male?0:3)*neutral+6*chin)
+ c.rotate(cervical);c.translate(0,-neck)
+ function neckSegment(y,theta){
+  const px=male?-10:-13
+  c.save();c.beginPath();c.rect(-120,y-5,240,55);c.clip();part(0);c.restore()
+  c.translate(px,y);c.rotate(theta);c.translate(-px,-y)
+  c.beginPath();c.rect(-120,-420,240,420+y+2);c.clip()
+ }
  if(Math.abs(nod)>.001){
-  const joint=neck-(male?13:15),pivotX=male?-10:-13
-  c.save();c.beginPath();c.rect(-120,joint-6,240,50);c.clip();part(0);c.restore()
-  c.translate(pivotX,joint);c.rotate(nod);c.translate(-pivotX,-joint)
-  c.beginPath();c.rect(-120,-420,240,420+joint+2);c.clip()
+  neckSegment(neck-8,.38*nod)
+  neckSegment(neck-(male?23:25),.62*nod)
  }
  part(0);c.restore()
  leg(1);part(2)
- const shirt=parts[1]
- const spineFrame=Math.round(10+bendBack*.5)
- c.drawImage(shirt.spine[spineFrame],shirt.x-28+.5*(bendBack-2*(spineFrame-10)),shirt.y)
+ c.drawImage(spine.img,shirt.x-52,shirt.y-40)
  arm(1);c.restore()
 }
 reset();requestAnimationFrame(loop)
