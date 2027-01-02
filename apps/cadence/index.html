@@ -104,6 +104,14 @@ function guide(){main.innerHTML=`<h1>Guide & sources</h1><div class=grid><sectio
 @media(max-width:850px){#orbit{position:static}#key{padding:0 10px 8px}#key button{margin:2px}#micro{padding:14px}#lab{gap:10px}}
 main>.spread button,#micro .row button{flex:none}#control label{margin:0;min-width:0}#control select{margin:0;height:48px;font:500 15px system-ui;letter-spacing:0}#control button{height:48px}
 #mode{background:#e0eadf;border-radius:14px;padding:4px;display:flex}#mode button{border:0;background:transparent;color:#214a44;height:40px;padding:5px 13px}#mode button.on{background:white;box-shadow:0 2px 5px #103c3422}
+#signal{margin:0 0 14px;padding:12px 14px;border-radius:13px;background:var(--wash);color:var(--ink)}
+#signal b{font-size:15px}#micro #signal p{font-size:14px;margin:4px 0 0}
+#signGuide{margin:8px 0 15px;font-size:14px}
+#signGuide summary{color:#21594f}
+#signGuide button{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;padding:8px 9px;text-align:left;margin:5px 0}
+#signGuide button span{font-size:12px;text-align:right}
+#signGuide button[aria-pressed=true]{border:2px solid #387569}
+#signGuide small{display:block;margin:8px 0}
 #labnote{font-size:14px;color:#48615d;margin:12px 0}
 @media(max-width:850px){#lab{grid-template-columns:1fr}#control{grid-template-columns:1fr 1fr;gap:9px}#control label:first-child{grid-column:1/-1}#control select{padding:6px;font-size:14px}#control label{margin:0}#mode button{flex:1;padding:4px 7px;font-size:13px}#orbit .row{padding:12px}#orbit button{font-size:12px;padding:6px 8px}}
 </style>
@@ -128,7 +136,7 @@ main.innerHTML=`<div class="row spread"><h1>Brain pathways</h1><button onclick="
 <div id=mode><button onclick="applied=false;syncLab()">Baseline</button><button onclick="applyChoice()">Apply</button></div></div>
 <div id=labnote></div>
 <div id=lab><section id=orbit><div class="row spread"><small>Drag to rotate · Tap a region</small><div><button id=lobes onclick="lobes=!(lobes&&shell);if(lobes)shell=true;syncLab()">Lobes</button> <button id=areas onclick="showAreas=!showAreas;syncLab()">Regions</button> <button id=namesBtn onclick="allNames=!allNames;showAreas=true;syncLab()">All labels</button> <button id=spin onclick="spin=!spin;syncLab()">Orbit</button> <button id=shell onclick="shell=!shell;syncLab()">Cortex</button> <button onclick="spin=false;yaw=-.28;pitch=.15;syncLab()">Reset</button></div></div><canvas id=world width=1360 height=884 aria-label="Rotatable schematic of selected brain projection"></canvas><div id=lobeKey class=lobekey></div><div id=key></div><div id=legend aria-live=polite></div></section>
-<section class=card id=micro><div class="row spread"><span class=cap>Synapse · magnified</span><button id=pause onclick="paused=!paused;spin=false;syncLab()"></button></div><div class="row spread"><h2 id=chemical></h2><button id=compare onclick="comparing=!comparing;syncLab()"></button></div><div id=pair><div class=cap>Baseline</div><canvas id=reference width=880 height=458 aria-label="Baseline synapse without the selected medicine"></canvas></div><div class=cap id=current></div><canvas id=cleft width=880 height=458></canvas><div id=focusTabs></div><p id=inspect></p><div id=explain></div></section></div>
+<section class=card id=micro><div class="row spread"><span class=cap>Synapse · magnified</span><button id=pause onclick="paused=!paused;spin=false;syncLab()"></button></div><div class="row spread"><h2 id=chemical></h2><button id=compare onclick="comparing=!comparing;syncLab()"></button></div><div id=signal aria-live=polite></div><details id=signGuide><summary>Compare all five transmitters</summary><small>Choose an example to see its synapse. Excitation raises the chance of a spike. Inhibition lowers it. Modulation changes how a cell responds to other inputs.</small><div id=signRows></div><small>These labels describe the receiving cell. Inhibiting another inhibitory neuron can increase activity further along the circuit. A medicine’s effect on mood cannot be read from this sign.</small></details><div id=pair><div class=cap>Baseline</div><canvas id=reference width=880 height=458 aria-label="Baseline synapse without the selected medicine"></canvas></div><div class=cap id=current></div><canvas id=cleft width=880 height=458></canvas><div id=focusTabs></div><p id=inspect></p><div id=explain></div></section></div>
 <section class=card><div class=cap>Follow the signal</div><h2 id=path></h2><p id=about></p><div id=refs></div></section>`
 ctx=$('#world').getContext('2d');syn=$('#cleft').getContext('2d');ctx.scale(2,2);syn.scale(2,2);refSyn=$('#reference').getContext('2d');refSyn.scale(2,2)
 for(let cv of [$('#cleft'),$('#reference')]){cv.style.cursor='pointer';cv.onclick=e=>{let x=e.offsetX/cv.clientWidth,y=e.offsetY/cv.clientHeight;inspectStep(x>.68&&y<.64?2:y>.54?1:0)}}
@@ -151,6 +159,29 @@ function inspectStep(i){
 focusStep=i===focusStep?-1:i
 syncLab()
 }
+const kinds=[
+['↕','Modulatory','#504182','#eeeaf9','Depends on context'],
+['−','Usually inhibitory','#124f83','#e1effd','Less likely to fire'],
+['+','Usually excitatory','#91401d','#fce9db','More likely to fire']]
+const signs=[0,0,0,0,1,1,2]
+const effects=[
+'Dopamine changes how the receiving neuron responds to other inputs. D₁ and D₂ receptors can have different effects.',
+'D₁ receptors change how a prefrontal neuron processes other inputs. The response depends on its current activity.',
+'Dopamine can increase the responsiveness of some striatal neurons and decrease it in others, depending on their receptors.',
+'Noradrenaline can tune the response to other signals. Here, α₂A receptors can help sustain activity in prefrontal circuits.',
+'Serotonin acting at 5-HT₁A usually makes this hippocampal neuron less likely to fire. Other serotonin receptors can do the opposite.',
+'GABA opens GABA-A channels. In most mature neurons this makes it harder for other inputs to trigger a spike.',
+'Glutamate opens AMPA channels, bringing the receiving neuron closer to firing a spike. A single input may be insufficient.']
+function showEffect(){
+let [symbol,name,ink,wash]=kinds[signs[route]],rec=routes[route][5]
+let box=$('#signal')
+box.style.setProperty('--wash',wash);box.style.setProperty('--ink',ink)
+box.innerHTML='<b>'+symbol+' '+name+' · '+rec+'</b><p>'+effects[route]+'</p>'
+$('#signRows').innerHTML=[5,6,0,3,4].map(j=>{
+let [sym,kind,colour]=kinds[signs[j]]
+return '<button aria-pressed="'+(routes[j][3]===routes[route][3])+'" onclick="route='+j+';syncLab()">'+routes[j][3]+'<span style="color:'+colour+'">'+sym+' '+(j===4?'Inhibitory at 5-HT₁A':kind)+'</span></button>'
+}).join('')
+}
 function syncLab(){
 let [n,a,b,chem,uptake,rec,col,desc]=routes[route],on=effect()
 $('#route').value=route;$('#agent').value=agent
@@ -160,17 +191,17 @@ $('#lobeKey').innerHTML=lobeKey()+'<small>'+lobeInfo()+'</small>'
 $('#pause').textContent=paused?'Play':'Pause'
 $('#labnote').textContent='Surface colours mark lobes. Smaller areas show approximate regions. Line colours identify transmitters. Bright lines mark your selection'+(applied?' and routes related to the medicine':'')+'. Line width and particles do not measure connection strength or clinical benefit.'
 $('#key').innerHTML='<div style="margin-bottom:7px">'+(applied?'Related examples · '+drugs[agent][0]:'Select a pathway')+'</div>'+routes.map((r,j)=>applied&&!targets[agent].includes(j)?'':'<button onclick="route='+j+';syncLab()" style="'+(j===route?'border-color:white':'')+'"><b style="background:'+r[6]+'"></b>'+r[0]+'</button>').join('')
-$('#chemical').textContent=chem
-$('#cleft').setAttribute('aria-label',chem+' release, '+uptake+' uptake and '+rec+' receptor')
+$('#chemical').textContent=chem;showEffect()
+$('#cleft').setAttribute('aria-label',chem+' release, '+uptake+' uptake and '+rec+' receptor. '+kinds[signs[route]][1])
 let indirect=route===1&&[1,2,4].includes(agent)
-let title=!applied?'Baseline signalling':!on?'No direct action modelled here':indirect?'Possible indirect effect via NET':agent===9?'Possible reduction in release':agent>=7?'Enhanced GABA response':agent===6?'More release and less uptake':'Reduced reuptake'
+let title=!applied?'Baseline signalling':!on?'No direct action modelled here':indirect?'Possible indirect effect via NET':agent===9?'Possible reduction in release':agent>=7?'Enhanced GABA inhibition':agent===6?'More release and less uptake':'Reduced reuptake'
 let compare=applied&&comparing
 $('#compare').hidden=!applied
 $('#compare').textContent=compare?'Hide baseline':'Show baseline'
 $('#compare').setAttribute('aria-pressed',compare)
 $('#pair').hidden=!compare
 $('#current').textContent=applied?drugs[agent][0]+' · '+title:'Baseline'
-$('#legend').innerHTML='<strong>'+nodes[a][0]+' → '+nodes[b][0]+'</strong><br>'+chem+' · '+(applied?drugs[agent][0]+' · ':'')+title
+$('#legend').innerHTML='<strong>'+nodes[a][0]+' → '+nodes[b][0]+'</strong><br>'+chem+' · '+kinds[signs[route]][0]+' '+kinds[signs[route]][1]+' at '+rec+'<br>'+(applied?drugs[agent][0]+' · ':'')+title
 $('#focusTabs').innerHTML=['Release','Receptor','Uptake'].map((v,i)=>'<button class="'+(focusStep===i?'on':'')+'" aria-pressed="'+(focusStep===i)+'" onclick="inspectStep('+i+')">'+v+'</button>').join('')
 let detail=[
 'Vesicles in the sending cell release '+chem.toLowerCase()+' into the gap between cells.'+(on&&agent===6?' Dexamfetamine can also drive transmitter out through transporters.':on&&agent===9?' Fewer dots illustrate a proposed effect from laboratory studies.':''),
@@ -180,7 +211,7 @@ uptake+' clears '+chem.toLowerCase()+' from the space between cells.'+(on&&agent
 $('#inspect').textContent=focusStep<0?'Tap a structure or select a step to inspect it.':detail[focusStep]
 $('#explain').innerHTML='<div class=box><b>'+title+'</b><p>'+(!applied?'Released molecules can bind receptors or be cleared by transporters. Compare with Apply.':!on?'Choose a highlighted route to see the selected mechanism. Other indirect effects are possible.':actions[agent]+(route===1?' Nearby noradrenergic fibres use NET to clear some dopamine. This example illustrates a possible indirect effect on dopamine clearance.':''))+'</p></div><p><b>'+uptake+'</b> · '+['Dopamine','Noradrenaline','Serotonin','GABA','Excitatory amino acid'][['DAT','NET','SERT','GAT','EAAT'].indexOf(uptake)]+' transporter</p><p><b>'+rec+'</b> · '+['Different dopamine receptor families can have opposing effects.','This dopamine receptor modulates intracellular signalling.','Dopamine can affect distinct striatal cells differently.','An adrenergic receptor involved in prefrontal regulation.','A serotonin receptor that often reduces neuronal excitability.','GABA opens a chloride channel, usually inhibiting mature neurons.','An ion channel that usually excites the receiving cell.'][route]+'</p>'
 $('#path').textContent=nodes[a][0]+' → '+nodes[b][0];$('#about').textContent=desc+' Regions are approximate, enlarged and shown on one side. The local neuron is an example cell within the amygdala circuit. Synaptic and diffuse signalling are simplified.'
-$('#refs').innerHTML=link('https://pmc.ncbi.nlm.nih.gov/articles/PMC'+[11267480,6140347,11267480,8609644,7326349,4303399,3418680][route]+'/','Circuit reading')+' · '+link('https://www.ncbi.nlm.nih.gov/books/NBK575742/','Lobe anatomy')+' · <button class=link onclick="drug=agent;page(1)">'+drugs[agent][0]+' label & safety →</button><br><small>Educational model only. It cannot predict mood, prescribe doses or establish that one circuit causes a symptom.</small>'
+$('#refs').innerHTML=link('https://pmc.ncbi.nlm.nih.gov/articles/PMC'+[11267480,6140347,11267480,8609644,7326349,4303399,3418680][route]+'/','Circuit reading')+' · '+link(route===5?'https://www.ncbi.nlm.nih.gov/books/NBK551683/':'https://pmc.ncbi.nlm.nih.gov/articles/PMC'+[3476631,668892522,3476631,668892522,12347231,0,2901239][route]+'/','Receptor effects')+' · '+link('https://www.ncbi.nlm.nih.gov/books/NBK575742/','Lobe anatomy')+' · <button class=link onclick="drug=agent;page(1)">'+drugs[agent][0]+' label & safety →</button><br><small>Educational model only. It cannot predict mood, prescribe doses or establish that one circuit causes a symptom.</small>'
 dirty=true}
 </script>
 <script>
@@ -345,7 +376,11 @@ function drawSynapse(c,on){
 let [,,,chem,up,rec,col]=routes[route],block=on&&agent<7,mod=on&&(agent===7||agent===8),less=on&&agent===9
 c.clearRect(0,0,440,229)
 pill(c,-20,-32,337,105,'#b9d9cd',49);pill(c,332,-25,137,136,'#c7dcdb',28);pill(c,-8,156,456,105,'#c7ded5',32)
-c.font='600 15px system-ui';c.fillStyle='#204844';c.fillText('Sending cell',15,23);c.fillText('Receiving cell',16,212);c.fillText(route===6?'Astrocyte':route===1?'NA fibre':'Uptake',345,23)
+c.font='600 15px system-ui';c.fillStyle='#204844';c.fillText('Sending cell',15,23);c.fillText('Receiving cell',16,212);
+let [symbol,kind,ink,wash,caption]=kinds[signs[route]]
+pill(c,171,190,252,32,wash)
+c.fillStyle=ink;c.fillText(symbol+'  '+caption,184,211)
+c.fillStyle='#204844';c.fillText(route===6?'Astrocyte':route===1?'NA fibre':'Uptake',345,23)
 for(let x of [84,161,241]){ball(c,x,47,19,'#71978e');ball(c,x,47,17,'#f4fcf8');for(let i=0;i<5;i++)ball(c,x+9*cos(1.26*i),47+9*sin(1.26*i),4,col)}
 function molecule(x,y){ball(c,x,y,6,'#345557');ball(c,x,y,4.6,col)}
 for(let i=0;i< (less?3:9);i++){
@@ -363,7 +398,7 @@ if(block&&i!==0)molecule(273+39*sin(PI*t),122-43*sin(PI*t)+8*sin(i))
 else molecule(262+130*t,125-48*Math.min(1,t*1.8))}
 if(block){pill(c,312,60,10,35,'#bd4b2a');if(agent===6)molecule(365-(clock%1)*98,78+23*(clock%1))}
 c.fillStyle='#133a39';c.fillText(up,365,83);c.fillText(rec,303,181);c.fillText('Cleft',12,121)
-if(on){c.fillStyle='#9a361a';c.fillText(block?(route===1?'NET uptake ↓':'Uptake ↓'):mod?'Response ↑':'Release ↓ ?',182,22)}
+if(on){c.fillStyle='#9a361a';c.fillText(block?(route===1?'NET uptake ↓':'Uptake ↓'):mod?'Inhibition ↑':'Release ↓ ?',182,22)}
 if(focusStep>=0){c.save();c.strokeStyle='#a0441a';c.lineWidth=2.7;c.setLineDash([6,4]);c.beginPath();c.roundRect(...[[46,26,230,60,12],[56,131,234,58,12],[300,42,133,70,12]][focusStep]);c.stroke();c.restore()}
 }
 </script>
