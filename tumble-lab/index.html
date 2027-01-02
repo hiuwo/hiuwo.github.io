@@ -180,8 +180,7 @@ kitty.src='data:image/webp;base64,UklGRiiZAABXRUJQVlA4IByZAACwUgKdASpgA0ACPjkci0
 let cat=false,catParts
 function prepareCat(){
  const list=[
- [320,263,590,425,'M344 459 C348 317 481 257 629 295 C723 310 797 329 838 349 C903 401 885 592 822 651 C697 653 648 639 589 616 C479 580 365 625 344 459Z'],
- [656,254,641,421,'M715 381 C792 302 933 362 1087 266 Q1170 280 1252 363 C1310 475 1185 657 1035 653 C943 646 804 683 744 637 Q630 525 715 381Z'],
+ [440,334,538,286,'M440 334H978V620H440Z'],
  [1048,0,386,419,'M1078 273 Q1116 134 1200 90 L1290 21 Q1309 12 1297 77 C1354 88 1387 119 1384 174 L1413 200 L1407 218 Q1417 267 1368 277 Q1304 281 1281 328 L1262 365 Q1299 387 1271 400 Q1257 395 1248 360 Q1135 328 1078 273Z'],
  ]
  return list.map(([x,y,w,h,d],part)=>{
@@ -192,15 +191,15 @@ function prepareCat(){
   for(let i=0;i<rgba.length;i+=4){
    if(!rgba[i+3])continue
    const X=x+((i/4)%tile.width)*1.6,Y=y+Math.floor(i/4/tile.width)*1.6
-   if(part===2&&((X>1340&&Y>146&&Y<191)||Y>265&&(rgba[i]>84||rgba[i+1]>85)))continue
+   if(part===1&&((X>1340&&Y>146&&Y<191)||Y>265&&(rgba[i]>84||rgba[i+1]>85)))continue
    const light=.24*rgba[i]+.62*rgba[i+1]+.14*rgba[i+2]
-   const shade=part!==2&&rgba[i+1]>rgba[i]*1.45?24:part===2?8+59*(1-Math.exp(-light/95)):9+39*(1-Math.exp(-light/85))
+   const shade=part!==1&&rgba[i+1]>rgba[i]*1.45?24:part===1?8+59*(1-Math.exp(-light/95)):9+39*(1-Math.exp(-light/85))
    rgba[i]=shade;rgba[i+1]=shade+1;rgba[i+2]=shade+5
   }
   g.putImageData(tex,0,0)
   return (ctx)=>{
-   if(part===2)ctx.drawImage(tile,993,13,386,419)
-   else ctx.drawImage(tile,710+(x-791)*.94,490+(y-478)*.95,w*.94,h*.95)
+   if(part===1)ctx.drawImage(tile,993,13,386,419)
+   else ctx.drawImage(tile,-495,-444,1000,810)
   }
  })
 }
@@ -229,7 +228,7 @@ function catPose(ctx,j,p,h,bend,fac,rot,run,prep,tuck,curve,step,support,air,del
  const origin=ctx.getTransform()
  ctx.resetTransform()
  ctx.rotate(angle);if(!study)ctx.scale(1-.23*coil,1)
- const flex=study?study[1]:.30*sit+(.45*coil+.20*delayedCoil*(j===6||j===7?.75:1))-.11*reach+stride*.135*Math.cos(gait-.45)+.16*brace
+ const flex=study?study[1]:.30*sit+(.32*coil+.14*delayedCoil*(j===6||j===7?.75:1))-.055*reach+stride*.076*Math.cos(gait-.45)+.09*brace
  function half(front){
   ctx.save();ctx.translate(front?-137*sit:-15*sit,(front?-110:-145)*sit-90*coil);ctx.rotate(front?flex:-flex);ctx.translate(-710,-490)
  }
@@ -366,25 +365,30 @@ function catPose(ctx,j,p,h,bend,fac,rot,run,prep,tuck,curve,step,support,air,del
  ctx.scale(fac*size,size);ctx.translate(0,-altitude)
  ctx.transform(world.a,world.b,world.c,world.d,0,0)
  tail();leg(legs[0]);leg(legs[1])
- // A relaxed seated back runs continuously from the pelvis into the scruff.
- // Flatten the curve into the walking torso as the pelvis rises.
- if(sit>0){
-  ctx.save()
-  const ca=Math.cos(.84),sa=Math.sin(.84)
-  const pt=(x,y,u,v)=>[mix(x,ca*u-sa*v,sit),mix(y,sa*u+ca*v,sit)]
-  ctx.beginPath();ctx.moveTo(...pt(-303,20,-405,160))
-  ctx.bezierCurveTo(...pt(-277,-120,-399,-136),...pt(106,-113,-231,-248),...pt(274,-75,16,-348))
-  ctx.lineTo(...pt(152,10,87,-72));ctx.lineTo(...pt(-135,60,-119,135));ctx.closePath()
-  const coat=ctx.createLinearGradient(0,-400,0,0)
-  coat.addColorStop(0,'#191a20');coat.addColorStop(1,'#101116')
-  ctx.globalAlpha=smooth(sit/.22);ctx.fillStyle=coat;ctx.fill();ctx.restore()
+ // One closed silhouette for every pose. Blend its control points from
+ // the running spine into the seated profile in the same local frame.
+ ctx.save()
+ const ca=Math.cos(.84),sa=Math.sin(.84)
+ function torsoPoint(x,y,u,v){
+  const a=flex*(x<0?-1:1)*(1-sit)
+  const cos=Math.cos(a),sin=Math.sin(a)
+  const X=x*cos-y*sin,Y=x*sin+y*cos-90*coil
+  return [mix(X,ca*u-sa*v,sit),mix(Y,sa*u+ca*v,sit)]
  }
- ctx.save();ctx.translate(0,-90*coil)
- const fur=ctx.createLinearGradient(0,-146,0,134)
- fur.addColorStop(0,'#28292e');fur.addColorStop(.35,'#191a1f');fur.addColorStop(1,'#15161b')
- ctx.fillStyle=fur;ctx.beginPath();ctx.ellipse(0,0,162,146,0,0,tau);ctx.fill();ctx.restore()
- half(false);parts[0](ctx);ctx.restore()
- half(true);parts[1](ctx);ctx.restore()
+ const P=torsoPoint
+ ctx.beginPath()
+ ctx.moveTo(...P(-391,-4,-390,153))
+ ctx.bezierCurveTo(...P(-383,-164,-350,-51),...P(-248,-186,-211,-193),...P(-66,-160,-86,-273))
+ const start=P(-248,-186,-211,-193),mid=P(-66,-160,-86,-273)
+ ctx.bezierCurveTo(mid[0]+.55*(mid[0]-start[0]),mid[1]+.55*(mid[1]-start[1]),...P(212,-149,-3,-326),...P(312,-212,20,-345))
+ ctx.bezierCurveTo(...P(452,-201,185,-304),...P(462,24,255,-169),...P(333,121,179,-37))
+ ctx.bezierCurveTo(...P(249,168,135,56),...P(1,148,48,111),...P(-128,142,-97,168))
+ ctx.bezierCurveTo(...P(-293,147,-213,258),...P(-392,127,-409,250),...P(-391,-4,-390,153))
+ ctx.closePath();ctx.clip()
+ const coat=ctx.createLinearGradient(0,-260,0,134)
+ coat.addColorStop(0,'#26272d');coat.addColorStop(.58,'#191a20');coat.addColorStop(1,'#131419')
+ ctx.fillStyle=coat;ctx.fillRect(-540,-490,1100,930)
+ ctx.globalAlpha*=.58;parts[0](ctx);ctx.restore()
  leg(legs[2]);leg(legs[3])
  half(true)
  const neckFur=ctx.createLinearGradient(955,335,1190,430)
@@ -392,7 +396,7 @@ function catPose(ctx,j,p,h,bend,fac,rot,run,prep,tuck,curve,step,support,air,del
  ctx.fillStyle=neckFur;ctx.beginPath();ctx.ellipse(1062,397,114,145,.49,0,tau);ctx.fill()
  joint(1118,343,study?study[1]*.45:.39*sit+.105*stride+.025*bob+.22*brace+.28*coil+.26*reach+plant*.36)
  if(!study)joint(1165,317,.51*delayedCoil*(j===6||j===7?.75:1)+.05*reach+.19*plant-.026*stride*Math.sin(gait))
- parts[2](ctx);ctx.restore()
+ parts[1](ctx);ctx.restore()
  ctx.restore()
 }
 
@@ -459,7 +463,7 @@ $('random').onclick=()=>{
  }
  seq=next;reset()
 }
-const version='v1.4.2'
+const version='v1.4.3'
 $('version').textContent=version
 function routineCode(){
  return (slow?'6':'1')+(spring?'T':'F')+seq.map(j=>j.toString(16)).join('').toUpperCase()
@@ -996,8 +1000,8 @@ const manPieces=[
 'M164 139L166 103Q127 34 170 11Q193 1 230 14Q244 21 244 37L236 30Q239 45 247 54L247 58L241 65L251 86L246 90Q244 99 243 112Q249 130 219 128L214 142Z',
 'M149 166Q151 141 166 132Q182 129 201 140Q231 143 244 170Q255 191 254 229Q252 267 254 295L256 375Q198 386 147 367Q164 310 162 285Q154 214 149 166',
 'M147 366L256 375Q265 413 257 458Q203 482 150 451Q135 395 147 366',
-'M144 400Q163 359 249 391Q269 401 253 542Q229 551 163 545Z',
-'M168 533L234 534Q216 600 214 644L206 720L208 748Q188 764 169 744Q166 685 158 655Q155 624 167 575Z',
+'M144 400Q163 359 249 391Q265 409 251 524Q250 540 239 543Q205 549 172 542Q163 540 162 528Z',
+'M166 551C166 507 230 507 230 551Q216 600 214 644L206 720L208 748Q188 764 169 744Q166 685 158 655Q155 624 167 575Z',
 'M169 733Q187 713 207 730Q209 753 274 777L278 785Q269 796 166 788Q162 781 169 733Z',
 'M196 142L269 148L326 140C352 142 361 181 328 184L307 185L250 199Q175 214 178 172Z',
 'M320 143Q337 133 376 143L433 146L521 153Q514 161 447 168L434 166Q313 204 310 172Q309 148 320 143',
@@ -1010,6 +1014,14 @@ function prepare(){
  return (male?manPieces:pieces).map((path,k)=>{
  g.clearRect(0,0,546,800);g.save();g.clip(new Path2D(path));g.drawImage(male?boy:bodyImg,0,0,male?546:492,800)
  // Extend only the brow ridge profile, keeping the original brow texture.
+ if(male&&k===4){
+  // Only skin rotates with the tibia. Continue the calf texture over the joint.
+  for(let y=510;y<576;y++){
+   g.globalAlpha=smooth((576-y)/14)
+   g.drawImage(boy,170,576+(576-y)*.34,52,1,162,y,72,1)
+  }
+  g.globalAlpha=1
+ }
  if(!male&&k===2){
   g.drawImage(bodyImg,128,375,54,26,115,397,85,35)
  }
@@ -1231,10 +1243,10 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
  const drive=springStep?-.54*whip+.25*takeoff-.08*curve+.13*snap:0
  const thigh=study?study[1]+study[5]*s:mix(split*s-.5*crouch-lean-1.79*tuck-.035*s-.035+arch*.4+drive,hip-runLean-bias,stride)
  const knee=study?study[2]:mix(.07+.19*takeoff+.085*Math.abs(snap)+crouch+((j===6||j===7)?0:2.39)*tuck,flex,stride)
- c.rotate(thigh);part(3);c.translate(male?-2:-10,upper)
+ c.rotate(thigh);c.save();c.translate(male?-2:-10,upper)
  c.rotate(knee);part(4);c.translate(male?-12:-10,lower)
  let toe=study?(study[2]>1&&j===0&&study[1]>-1?0:1):air?smooth(p/.15)*smooth((1-p)/.21):0
- c.rotate((-thigh-knee-lean+ankle*stride)*(1-toe)+toe*((male?1.09:1.18)-.075*tuck));part(5);c.restore()
+ c.rotate((-thigh-knee-lean+ankle*stride)*(1-toe)+toe*((male?1.09:1.18)-.075*tuck));part(5);c.restore();part(3);c.restore()
  }
  const roll=cl(.63*contactPose+.59*bend)
  // Keep the pelvis stable as the chest lifts, rounds or extends.
