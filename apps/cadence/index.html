@@ -16,12 +16,14 @@ const parts=[
 ['Hippocampus','Context & memory','Helps bind events to their context and supports recall of experiences. It lies deep in the temporal lobe.','Returning to the studio brings back a difficult rehearsal.','A remembered setting may change how threatening a deadline feels. Try separating what happened last time from what is due today.',382,255,463,348,169],
 ['Midbrain','Learning signals','Some neurons here send dopamine to the striatum and prefrontal cortex. Other midbrain circuits support movement and orienting.','An unexpectedly good take changes which phrase you try again.','Dopamine has many roles. Difficulty starting a task does not measure dopamine levels or establish ADHD.',359,297,466,397,130]]
 const scenes=[['Open studio',1,'With no deadline, the reward feels distant. Try making the first step audible. Record just eight bars, then listen back.'],['Due tonight',3,'The cost of missing the deadline now feels immediate. Urgency might help you start, or it might crowd out planning. Which changes first, your attention or the tension in your body?'],['Under pressure',0,'You keep replaying one bar and lose the overall plan. Try writing down one decision for this take. Notice whether a clear next step helps even without extra pressure.'],['After the gig',4,'A drop in energy can follow a demanding session. Record sleep, timing and how long the change lasts. A crash alone cannot tell you why it happened.']]
-function atlas(){main.innerHTML='<h1>Explore the brain</h1><p>Choose a region to see how it contributes to focus, motivation and stress.</p><div class=grid><section class="card map"><div class="row spread"><span class=chip>Left side · cutaway</span><span class=chip>6 regions</span></div><div id=brain></div><div class="row spread muted"><small>← Front</small><small>Schematic · depths combined</small></div></section><section class=card id=info></section></div><section class="card track"><div class=cap>Studio exercise</div><h2>Why can I only start at the deadline?</h2><div id=stages class=tabs></div><p id=story></p></section>';choose(region);stage(scene,false)}
+function atlas(){main.innerHTML='<h1>Explore the brain</h1><p>Choose a region to see how it contributes to focus, motivation and stress.</p><div class=grid><section class="card map"><div class="row spread"><span class=chip>Left side · cutaway</span><button id=flatToggle onclick="flatLobes=!flatLobes;draw()">Lobes</button></div><div id=brain></div><div class=lobekey id=flatKey></div><div class="row spread muted"><small>← Front</small><small>Schematic · depths combined</small></div></section><section class=card id=info></section></div><section class="card track"><div class=cap>Studio exercise</div><h2>Why can I only start at the deadline?</h2><div id=stages class=tabs></div><p id=story></p></section>';choose(region);stage(scene,false)}
 function stage(i,move=true){scene=i;$('#stages').innerHTML=scenes.map(([n],j)=>'<button class="'+(i===j?'on':'')+'" onclick="stage('+j+')">'+n+'</button>').join('');$('#story').innerHTML=scenes[i][2]+' <br><button style="margin-top:14px" onclick="choose('+scenes[i][1]+');document.querySelector(\'.map\').scrollIntoView()">Explore '+parts[scenes[i][1]][0].toLowerCase()+' ↑</button>';if(move)choose(scenes[i][1])}
 function choose(i){region=i;let [name,tag,desc,ex,stress]=parts[i];$('#info').innerHTML='<div class="row spread"><span class=cap>0'+(i+1)+' / 06 &nbsp; · &nbsp; '+tag+'</span></div><h2>'+name+'</h2><p>'+desc+'</p><div class=box><div class=cap>In the studio</div>'+ex+'</div><p>'+stress+'</p><hr><div class=row><button onclick="choose((region+5)%6)">← Previous</button><button class=primary onclick="choose((region+1)%6)">Next region →</button></div>';draw()}
 </script>
 <script>
 function draw(){let i=region;
+$('#flatToggle').setAttribute('aria-pressed',flatLobes);$('#flatToggle').className=flatLobes?'on':''
+$('#flatKey').hidden=!flatLobes;$('#flatKey').innerHTML=lobeKey()+'<small>'+lobeInfo()+'</small>'
 let folds='M85 214Q91 187 121 198T153 178Q151 154 179 151T213 133M108 145Q138 152 145 122T189 102Q208 113 229 94T265 86M183 70Q180 90 197 102M243 52Q220 58 233 79M92 237Q115 250 139 228T185 218Q201 226 220 209M142 276Q141 245 169 240T195 256M289 48Q304 64 278 89T281 129M316 51Q333 76 312 90T311 121M373 55Q340 73 352 108T336 150M396 69Q375 96 400 117T383 159M448 90Q415 93 424 125T451 152Q470 145 493 170T541 171M504 129Q473 142 462 114M557 205Q528 225 507 198T467 200Q451 218 427 205M549 247Q519 228 497 250T448 247M513 285Q501 268 468 278T420 287M233 310Q254 292 236 267T262 245M272 331Q268 304 304 307T337 279M198 296Q220 302 213 270M109 175Q120 163 127 177M167 117Q178 130 185 122'
 let outline='M198 256C174 296 113 290 99 254Q69 240 83 202Q70 164 104 142Q103 110 148 98Q163 62 207 65Q227 38 263 50Q293 31 329 48Q368 37 394 64Q432 54 457 88Q493 87 510 123Q548 128 546 166Q574 183 558 216Q574 255 536 270Q511 311 447 295Q405 315 362 306Q318 349 257 329Q190 332 198 256Z'
 let shapes=['M96 151Q144 83 195 89Q212 124 191 160Q167 204 194 237Q119 290 93 225Q80 197 96 151','M235 213Q248 192 277 209Q298 235 258 243Q227 243 235 213','M247 184C233 132 333 109 378 166Q315 142 286 187Q252 212 247 184','M269 264Q277 237 300 251Q320 276 290 282Q266 282 269 264','M311 266Q360 277 391 231Q420 220 415 244Q388 302 320 283Z','M330 268L374 276L394 311L353 324Z']
@@ -31,6 +33,7 @@ $('#brain').innerHTML=`<svg viewBox="0 0 650 446" class=diagram aria-label="Sche
 ${Array.from({length:9},(_,j)=>'<path fill="none" d="M399 '+(279+j*6)+'q53 39 110 '+(2+j*4)+'"/>').join('')}
 <path d="${outline}"/></g>
 <g fill="none" stroke-linecap="round"><path d="${folds}" transform="translate(0 5)" stroke="#ffedda" opacity=".58" stroke-width="7"/><path d="${folds}" stroke="#ae7164" stroke-width="5" opacity=".75"/><path d="M189 238Q232 213 226 169C224 98 395 78 448 185Q478 251 407 270L267 294Z" fill="#fff2d9" opacity=".8"/><path d="M222 209C199 84 441 82 432 210Q427 236 401 237" stroke="#aa7567" stroke-width="24"/><path d="M222 209C199 84 441 82 432 210Q427 236 401 237" stroke="#ffe8c5" stroke-width="19"/></g>
+${flatLobes?`<defs><clipPath id=outer><path d="${outline}"/></clipPath></defs><g clip-path="url(#outer)" stroke="#fffaf1" stroke-width="3.5" stroke-linejoin="round">${['M0 0H358Q365 71 329 118T295 209Q235 235 191 238L182 340H0Z','M358 0Q365 71 329 118T295 209Q370 178 458 180L427 0Z','M191 238Q235 235 295 209Q370 178 458 180L480 360H182Z','M427 0L458 180L480 360H650V0Z'].map((d,j)=>'<path d="'+d+'" fill="rgb('+lobeTints[j]+')" fill-opacity="'+(chosenLobe===j?.76:chosenLobe<0?.48:.12)+'"/>').join('')}</g>`:''}
 <ellipse cx="337" cy="213" rx="44" ry="28" fill="#cb9983"/>
 ${shapes.map((d,j)=>'<path d="'+d+'" fill="'+(i===j?'#127364':'#ac6757')+'" opacity="'+(i===j?.91:.58)+'"/>').join('')}
 ${parts.map(([name,,,,,x,y,a,b,w],j)=>`<g class=pin tabindex="0" role="button" aria-label="${name}" aria-pressed="${j===i}" onclick="choose(${j})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();choose(${j});document.querySelectorAll('.pin')[${j}].focus()}"><path d="M${x} ${y} L${Math.max(a+15,Math.min(x,a+w-15))} ${b+18}" stroke="#244d46" fill="none" stroke-width="1.7"/><circle cx="${x}" cy="${y}" r="9" fill="${j===i?'#dcfa9e':'#204f49'}" stroke="white" stroke-width="3"/><rect x="${a}" y="${b}" width="${w}" height="37" rx="13" fill="${j===i?'#164e46':'#fffef9'}" stroke="#b5c4ba"/><text x="${a+w/2}" y="${b+24}" text-anchor="middle" fill="${j===i?'white':'#204f49'}">${name}</text></g>`).join('')}</svg>`}
@@ -45,12 +48,12 @@ const drugs=[
 ['Methylphenidate','Concerta','Stimulant · ADHD','18 27 36 54','UK · Concerta, Medikinet, Ritalin, Equasym','Reduces dopamine and noradrenaline reuptake. Release patterns vary across products.','Can affect appetite, sleep and pulse. Promptly report new manic or psychotic symptoms.',0,'nhs'],
 ['Lisdexamfetamine','Vyvanse capsules','Stimulant · ADHD','10 20 30 40 50 60 70','UK · Elvanse','The body converts this into dexamfetamine, which affects dopamine and noradrenaline release and reuptake.','Can affect sleep and blood pressure. Discuss mood elevation and misuse risk.',0,'14089'],
 ['Alprazolam','Xanax tablets','Benzodiazepine · Anxiety and panic','0.25 0.5 1 2','','Enhances the action of GABA at GABA-A receptors. Can cause sedation and impaired coordination.','Dependence and severe withdrawal are possible. Avoid alcohol. Opioids can dangerously slow breathing. Never stop suddenly without medical advice.',11.2],
-['Triazolam','Halcion','Benzodiazepine · Short-term insomnia','0.25','','Enhances GABA-A signalling. This is a different medicine from alprazolam despite the shared ending.','May impair memory or alertness. Avoid alcohol. Opioids increase breathing risks. Abrupt withdrawal can be dangerous.',0],
+['Triazolam','Halcion','Benzodiazepine · Short-term insomnia','0.25','','Enhances GABA-A signalling.','May impair memory or alertness. Avoid alcohol. Opioids increase breathing risks. Abrupt withdrawal can be dangerous.',0],
 ['Lamotrigine','Lamictal tablets','Mood stabiliser · Bipolar I maintenance','25 100 150 200','','Used to delay future mood episodes in bipolar I. Its mood mechanism is uncertain. It is not an acute treatment for mania.','Seek immediate medical assessment for any new rash. After an interruption, consult the prescriber before restarting.',0]]
 const link=(url,name)=>'<a target="_blank" rel="noopener noreferrer" href="'+url+'">'+name+' ↗</a>'
 function meds(){main.innerHTML=`<h1>Medicine explorer</h1><p>Look up a name, read the label and explore how elimination works.</p>
-<div class=warn>Check the full ingredient and release form with a pharmacist. “NSRI” and “-zolam” are ambiguous. Never use this tool to choose a dose, switch products, combine medicines or decide when to take another dose.</div>
-<div class="grid med"><section class=card><label for=q>Find a medicine</label><input id=q type=search placeholder="Try Wellbutrin, SNRI or zolam" oninput="listing(true)" autocomplete=off><div class=list></div></section><section class=card id=detail></section></div>`;listing()}
+<div class=warn>Check the full ingredient and release form with a pharmacist. Never use this tool to choose a dose, switch products, combine medicines or decide when to take another dose.</div>
+<div class="grid med"><section class=card><label for=q>Find a medicine</label><input id=q type=search placeholder="Generic name, brand or class" oninput="listing(true)" autocomplete=off><div class=list></div></section><section class=card id=detail></section></div>`;listing()}
 function listing(search=false){let term=$('#q').value.toLowerCase().trim(),ids=drugs.map((d,i)=>i).filter(i=>drugs[i].slice(0,5).join(' ').toLowerCase().includes(term));if(search&&ids.length)drug=ids[0];$('.list').innerHTML=ids.map(i=>'<button class="'+(i===drug?'on':'')+'" onclick="drug='+i+';listing()">'+drugs[i][0]+'<span>'+drugs[i][1]+'</span></button>').join('')||'No match. Check the spelling or ask a pharmacist.'
 let [n,b,c,s,uk,m,w,h,id]=drugs[drug]
 $('#detail').innerHTML=ids.length?`<div class=cap>${c}</div><h2>${n}</h2><button style="margin-bottom:14px" onclick="agent=drug;route=targets[agent][0];applied=true;comparing=true;page(0)">See synapse comparison →</button><p>${m}</p><div class=box>US · <b>${b}</b><br>${uk||'Check local brands in the national register.'}<br><small>Brands may differ in release profile, strengths and approved uses. Examples only.</small></div><label for=strength>Read a US pack · ${b}</label><select id=strength onchange="pack()"><option value="">Select a labelled strength</option>${s.split(' ').map(v=>'<option value="'+v+'">'+v+' mg</option>').join('')}</select><p id=pack class=muted></p><div class=warn>${w}</div>
@@ -73,6 +76,12 @@ function guide(){main.innerHTML=`<h1>Guide & sources</h1><div class=grid><sectio
 #lab{display:grid;grid-template-columns:1.52fr 1fr;gap:16px;margin:15px 0 22px;align-items:stretch}
 #lab section{min-width:0;border-radius:22px;overflow:hidden}
 #orbit{background:radial-gradient(ellipse at 52% 42%,#24494e,#0a222b 73%);color:#f2fff9;display:flex;flex-direction:column;justify-content:space-between}
+.lobekey{display:flex;gap:5px;flex-wrap:wrap;padding:0 14px 8px}
+.lobekey i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px}
+.lobekey small{width:100%;margin:4px 0;font-size:13px}
+.lobekey button,#orbit .lobekey button{font-size:13px;flex:auto;padding:7px 5px}
+.lobekey button[aria-pressed=true],#orbit .lobekey button[aria-pressed=true]{box-shadow:inset 0 0 0 1px currentColor;font-weight:750}
+.lobekey[hidden]{display:none}
 #orbit .row>div{display:flex;gap:5px;flex-wrap:wrap}#orbit button{background:#ffffff0e;border-color:#ffffff38;color:#effff7;padding:7px 11px;font-size:13px}
 #orbit button:hover,#orbit button.on{background:#cfeea8;color:#143839}
 #orbit small{color:#bdd3cd}#orbit .row button{flex:none}
@@ -118,7 +127,7 @@ main.innerHTML=`<div class="row spread"><h1>Brain pathways</h1><button onclick="
 <label>02 &nbsp; Medicine<select id=agent onchange="agent=+this.value;applyChoice()">${drugs.map((d,j)=>'<option value="'+j+'">'+d[0]+' · '+d[1]+'</option>').join('')}</select></label>
 <div id=mode><button onclick="applied=false;syncLab()">Baseline</button><button onclick="applyChoice()">Apply</button></div></div>
 <div id=labnote></div>
-<div id=lab><section id=orbit><div class="row spread"><small>Drag to rotate · Tap a region</small><div><button id=areas onclick="showAreas=!showAreas;syncLab()">Regions</button> <button id=namesBtn onclick="allNames=!allNames;showAreas=true;syncLab()">All labels</button> <button id=spin onclick="spin=!spin;syncLab()">Orbit</button> <button id=shell onclick="shell=!shell;syncLab()">Cortex</button> <button onclick="spin=false;yaw=-.28;pitch=.15;syncLab()">Reset</button></div></div><canvas id=world width=1360 height=884 aria-label="Rotatable schematic of selected brain projection"></canvas><div id=key></div><div id=legend aria-live=polite></div></section>
+<div id=lab><section id=orbit><div class="row spread"><small>Drag to rotate · Tap a region</small><div><button id=lobes onclick="lobes=!(lobes&&shell);if(lobes)shell=true;syncLab()">Lobes</button> <button id=areas onclick="showAreas=!showAreas;syncLab()">Regions</button> <button id=namesBtn onclick="allNames=!allNames;showAreas=true;syncLab()">All labels</button> <button id=spin onclick="spin=!spin;syncLab()">Orbit</button> <button id=shell onclick="shell=!shell;syncLab()">Cortex</button> <button onclick="spin=false;yaw=-.28;pitch=.15;syncLab()">Reset</button></div></div><canvas id=world width=1360 height=884 aria-label="Rotatable schematic of selected brain projection"></canvas><div id=lobeKey class=lobekey></div><div id=key></div><div id=legend aria-live=polite></div></section>
 <section class=card id=micro><div class="row spread"><span class=cap>Synapse · magnified</span><button id=pause onclick="paused=!paused;spin=false;syncLab()"></button></div><div class="row spread"><h2 id=chemical></h2><button id=compare onclick="comparing=!comparing;syncLab()"></button></div><div id=pair><div class=cap>Baseline</div><canvas id=reference width=880 height=458 aria-label="Baseline synapse without the selected medicine"></canvas></div><div class=cap id=current></div><canvas id=cleft width=880 height=458></canvas><div id=focusTabs></div><p id=inspect></p><div id=explain></div></section></div>
 <section class=card><div class=cap>Follow the signal</div><h2 id=path></h2><p id=about></p><div id=refs></div></section>`
 ctx=$('#world').getContext('2d');syn=$('#cleft').getContext('2d');ctx.scale(2,2);syn.scale(2,2);refSyn=$('#reference').getContext('2d');refSyn.scale(2,2)
@@ -145,9 +154,11 @@ syncLab()
 function syncLab(){
 let [n,a,b,chem,uptake,rec,col,desc]=routes[route],on=effect()
 $('#route').value=route;$('#agent').value=agent
-;['#areas','#namesBtn','#spin','#shell','#mode button:first-child','#mode button:last-child'].forEach((q,j)=>{let v=[showAreas,showAreas&&allNames,spin,shell,!applied,applied][j];$(q).className=v?'on':'';$(q).setAttribute('aria-pressed',v)})
+$('#lobeKey').hidden=!(lobes&&shell)
+$('#lobeKey').innerHTML=lobeKey()+'<small>'+lobeInfo()+'</small>'
+;['#lobes','#areas','#namesBtn','#spin','#shell','#mode button:first-child','#mode button:last-child'].forEach((q,j)=>{let v=[lobes&&shell,showAreas,showAreas&&allNames,spin,shell,!applied,applied][j];$(q).className=v?'on':'';$(q).setAttribute('aria-pressed',v)})
 $('#pause').textContent=paused?'Play':'Pause'
-$('#labnote').textContent='Coloured areas show approximate anatomy. Line colours identify transmitters. Bright lines mark your selection'+(applied?' and routes related to the medicine':'')+'. Line width and particles do not measure connection strength or clinical benefit.'
+$('#labnote').textContent='Surface colours mark lobes. Smaller areas show approximate regions. Line colours identify transmitters. Bright lines mark your selection'+(applied?' and routes related to the medicine':'')+'. Line width and particles do not measure connection strength or clinical benefit.'
 $('#key').innerHTML='<div style="margin-bottom:7px">'+(applied?'Related examples · '+drugs[agent][0]:'Select a pathway')+'</div>'+routes.map((r,j)=>applied&&!targets[agent].includes(j)?'':'<button onclick="route='+j+';syncLab()" style="'+(j===route?'border-color:white':'')+'"><b style="background:'+r[6]+'"></b>'+r[0]+'</button>').join('')
 $('#chemical').textContent=chem
 $('#cleft').setAttribute('aria-label',chem+' release, '+uptake+' uptake and '+rec+' receptor')
@@ -169,7 +180,7 @@ uptake+' clears '+chem.toLowerCase()+' from the space between cells.'+(on&&agent
 $('#inspect').textContent=focusStep<0?'Tap a structure or select a step to inspect it.':detail[focusStep]
 $('#explain').innerHTML='<div class=box><b>'+title+'</b><p>'+(!applied?'Released molecules can bind receptors or be cleared by transporters. Compare with Apply.':!on?'Choose a highlighted route to see the selected mechanism. Other indirect effects are possible.':actions[agent]+(route===1?' Nearby noradrenergic fibres use NET to clear some dopamine. This example illustrates a possible indirect effect on dopamine clearance.':''))+'</p></div><p><b>'+uptake+'</b> · '+['Dopamine','Noradrenaline','Serotonin','GABA','Excitatory amino acid'][['DAT','NET','SERT','GAT','EAAT'].indexOf(uptake)]+' transporter</p><p><b>'+rec+'</b> · '+['Different dopamine receptor families can have opposing effects.','This dopamine receptor modulates intracellular signalling.','Dopamine can affect distinct striatal cells differently.','An adrenergic receptor involved in prefrontal regulation.','A serotonin receptor that often reduces neuronal excitability.','GABA opens a chloride channel, usually inhibiting mature neurons.','An ion channel that usually excites the receiving cell.'][route]+'</p>'
 $('#path').textContent=nodes[a][0]+' → '+nodes[b][0];$('#about').textContent=desc+' Regions are approximate, enlarged and shown on one side. The local neuron is an example cell within the amygdala circuit. Synaptic and diffuse signalling are simplified.'
-$('#refs').innerHTML=link('https://pmc.ncbi.nlm.nih.gov/articles/PMC'+[11267480,6140347,11267480,8609644,7326349,4303399,3418680][route]+'/','Circuit reading')+' · <button class=link onclick="drug=agent;page(1)">'+drugs[agent][0]+' label & safety →</button><br><small>Educational model only. It cannot predict mood, prescribe doses or establish that one circuit causes a symptom.</small>'
+$('#refs').innerHTML=link('https://pmc.ncbi.nlm.nih.gov/articles/PMC'+[11267480,6140347,11267480,8609644,7326349,4303399,3418680][route]+'/','Circuit reading')+' · '+link('https://www.ncbi.nlm.nih.gov/books/NBK575742/','Lobe anatomy')+' · <button class=link onclick="drug=agent;page(1)">'+drugs[agent][0]+' label & safety →</button><br><small>Educational model only. It cannot predict mood, prescribe doses or establish that one circuit causes a symptom.</small>'
 dirty=true}
 </script>
 <script>
@@ -187,7 +198,7 @@ let u=j*2*PI/N,v=(i/M-.5)*PI,x=cos(u)*cos(v),y=sin(v),z=sin(u)*cos(v)
 let a=x+.09*sin(y*9+z*5)+.047*cos(14*z-4*x),b=y+.07*cos(11*x-4*z)+.055*sin(10*z+y*6)
 let groove=part===1?Math.pow(.5+.5*sin(54*y+2*x),2):part===2?0:Math.pow(.5+.5*sin(a*21+b*13+sin(7*b)*3+9*z+2*cos(b*13-3*a+4*z)),4)
 let r=1-.09*groove
-pts.push(part===0?[192*x*r+7*y, -24+124*y*r+14*x+14*Math.max(0,y)*cos(x*5),side*(64+63*z*r)*(1-.17*x*x),groove]:part===1?[101+77*x*r,81+47*y*r,side*(37+38*z*r),groove]:[44+22*x+17*y,100+69*y,24*z,0])
+pts.push(part===0?[192*x*r+7*y, -24+124*y*r+14*x+14*Math.max(0,y)*cos(x*5),side*(64+63*z*r)*(1-.17*x*x),groove,x,y]:part===1?[101+77*x*r,81+47*y*r,side*(37+38*z*r),groove]:[44+22*x+17*y,100+69*y,24*z,0])
 if(i&&j){let k=start+i*(N+1)+j;faces.push([k-N-2,k-N-1,k,k-1])}
 }}
 return [pts,faces]}
@@ -195,7 +206,8 @@ function renderShell(){
 let c=base.getContext('2d');c.clearRect(0,0,680,442)
 if(!shell)return
 model??=surface()
-let [pts,faces]=model,p=pts.map(project),image=c.createImageData(680,442),data=image.data,depth=new Float32Array(680*442).fill(-500)
+let [pts,faces]=model,p=pts.map(q=>{let v=project(q);if(q.length>4)v.push(q[4],q[5]);return v}),image=c.createImageData(680,442),data=image.data,depth=new Float32Array(680*442).fill(-500)
+let mask=new Uint8Array(680*442)
 function tri(A,B,C,shade){
 let x=A[0],y=A[1],bx=B[0]-x,by=B[1]-y,cx=C[0]-x,cy=C[1]-y,d=bx*cy-by*cx
 if(Math.abs(d)<.01)return
@@ -205,7 +217,14 @@ let u=((i-x)*cy-(j-y)*cx)/d,v=((j-y)*bx-(i-x)*by)/d
 if(u<-.001||v<-.001||u+v>1.001)continue
 let k=j*680+i,z=A[2]+(B[2]-A[2])*u+(C[2]-A[2])*v
 if(z<=depth[k])continue
-depth[k]=z;k*=4;data[k]=shade;data[k+1]=shade+39;data[k+2]=shade+42;data[k+3]=255
+depth[k]=z
+let id=0
+if(lobes&&A.length>3){
+let X=A[3]+u*(B[3]-A[3])+v*(C[3]-A[3]),Y=A[4]+u*(B[4]-A[4])+v*(C[4]-A[4])
+let central=-.085-.24*Y+.028*Math.sin(13*Y),lateral=.27-.39*X+.032*Math.sin(8*X)
+id=X>.638+.115*Y?4:X>-.56&&Y>lateral?3:X<central?1:2
+}
+mask[k]=id;k*=4;data[k]=shade;data[k+1]=shade+39;data[k+2]=shade+42;data[k+3]=255
 }}
 for(let f of faces){
 let A=p[f[0]],B=p[f[1]],C=p[f[2]],D=p[f[3]],x=C[0]-A[0],y=C[1]-A[1],z=C[2]-A[2],u=D[0]-B[0],v=D[1]-B[1],w=D[2]-B[2]
@@ -213,12 +232,34 @@ let nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u,len=Math.sqrt(nx*nx+ny*ny+nz*nz)||1
 let light=Math.max(0,(-.34*nx-.69*ny+.61*nz)*Math.sign(nz)/len)
 let val=39+113*light+24*nz*nz/(len*len)-52*pts[f[0]][3]
 tri(A,B,C,val);tri(A,C,D,val)
-}c.putImageData(image,0,0)}
+}
+if(lobes)for(let j=0;j<mask.length;j++){
+let id=mask[j];if(!id)continue
+let k=j*4,tint=lobeTints[id-1],amount=chosenLobe<0?.58:chosenLobe===id-1?.94:.1
+let edge=false
+for(let d of [-680,680,-1,1])if(mask[j+d]&&mask[j+d]!==id){edge=true;break}
+let lum=.44+data[k]/210
+for(let channel=0;channel<3;channel++)data[k+channel]=edge?248:(1-amount)*data[k+channel]+amount*tint[channel]*lum
+}
+c.putImageData(image,0,0)}
 function ball(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,PI*2);c.fill()}
 function line(c,a,b,col,w){c.beginPath();c.moveTo(...a);c.lineTo(...b);c.strokeStyle=col;c.lineWidth=w;c.stroke()}
 function pill(c,x,y,w,h,col,r=9){c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
 const areaColours=['#7be1bd','#ffd477','#a7baff','#ff927e','#dc9aff','#76e2fa','#ff94cd','#b4eb68','#ffa857','#ff927e']
 const extents=[[32,68,41],[21,14,15],[33,18,19],[17,13,14],[32,11,14],[11,10,9],[17,6,9],[7,13,6],[6,13,6]]
+const lobeNames=['Frontal','Parietal','Temporal','Occipital']
+const lobeTints=[[79,198,169],[123,164,250],[242,169,107],[198,137,238]]
+let lobes=true,chosenLobe=-1,flatLobes=false
+function lobeKey(){
+return lobeNames.map((n,j)=>'<button aria-pressed="'+(chosenLobe===j)+'" onclick="chooseLobe('+j+')"><i style="background:rgb('+lobeTints[j]+')"></i>'+n+'</button>').join('')
+}
+function chooseLobe(j){
+chosenLobe=chosenLobe===j?-1:j
+if($('#world'))syncLab();else draw()
+}
+function lobeInfo(){
+return ['The central sulcus separates the frontal and parietal lobes.','The parietal lobe lies behind the central sulcus and above the temporal lobe.','The lateral sulcus marks much of the upper boundary of the temporal lobe.','The outer border of the occipital lobe is a conventional line from the parieto-occipital sulcus to the preoccipital notch.'][chosenLobe]||'Approximate surface boundaries · Select a lobe to highlight it.'
+}
 let regionPaths=[],showAreas=true,allNames=true,areaHits=[]
 const outlines=extents.map(([rx,ry,rz],i)=>Array.from({length:164},(_,j)=>{
 let y=1-2*(j+.5)/164,r=Math.sqrt(1-y*y),x=r*cos(j*2.39996),z=r*sin(j*2.39996)
@@ -282,7 +323,7 @@ route=options[(options.indexOf(route)+1)%options.length];syncLab();return true}
 
 function paint(){
 if(dirty){regionPaths=[];renderShell();dirty=false}
-let c=ctx;c.clearRect(0,0,680,442);c.globalAlpha=.48;c.drawImage(base,0,0,680,442);c.globalAlpha=1
+let c=ctx;c.clearRect(0,0,680,442);c.globalAlpha=lobes?.66:.48;c.drawImage(base,0,0,680,442);c.globalAlpha=1
 let P=nodes.map(n=>project(n.slice(1))),R=routes[route];hit=[];areas(c,P,R)
 for(let j of [...routes.keys()].filter(j=>j!==route).concat(route)){
 let [,a,b,,,,col]=routes[j],sel=j===route,active=sel||applied&&targets[agent].includes(j)
