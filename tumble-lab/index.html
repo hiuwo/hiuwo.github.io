@@ -155,6 +155,7 @@ dialog::backdrop{background:#020711ac}dialog *{touch-action:pan-y}h2{margin:0 0 
 #pads div.pressed{box-shadow:inset 0 0 0 3px white;filter:brightness(1.12);transform:translateY(2px)}
 .finger{position:absolute;bottom:-29px;left:37.5%;width:54px;transform:translateX(-40%) rotate(-12deg);transform-origin:40% 14%;pointer-events:none;transition:opacity .14s;filter:drop-shadow(1px 2px 3px #0007)}
 .finger svg{display:block}
+#advanceHand svg{scale:-1 1;transform-origin:40% 50%}
 #advanceHand{transform:translateX(-40%) rotate(16deg)}
 .finger.press svg{transform:translateY(8px)}
 .quick{margin:10px 0;font-size:14px}.quick strong:first-child{color:var(--a)}.quick strong+strong{color:#86baff}
@@ -212,7 +213,9 @@ function catPose(ctx,j,p,h,bend,fac,rot,run,prep,tuck,curve,step,support,air,del
  let plant=0,split=0
  if(support){
   const q=fac<0?1-p:p
-  const turn=q<.4?mix(0,pi/2,smooth(q/.4)):mix(pi/2,tau,smooth((q-.4)/.6))
+  // Keep angular momentum through paw contact.
+  const u=q<.4?q/.4:(q-.4)/.6
+  const turn=q<.4?pi/2*smooth(u)-2*u*u*(1-u):mix(pi/2,tau,smooth(u))+3*u*(1-u)**2
   rot=turn
   plant=smooth((q-.24)/.14)*smooth((.56-q)/.14)
   split=(j===2||j===3?1:.22)*curve
@@ -414,7 +417,7 @@ function menu(){
  $('strip').innerHTML=seq.map((j,k)=>'<button class="'+(k===index?'now':'')+'" onclick="edit('+k+')"><em>0'+(k+1)+'</em>'+skills[j]+inputs(j)+'</button>').join('')+(seq.length<8?'<button id=add onclick="edit(seq.length)">＋ Skill</button>':'')
  $('strip').scrollLeft=Math.max(0,($('strip').children[index]?.offsetLeft||0)-$('strip').offsetLeft-50)
 }
-function reset(){if(passKey!==routineCode()){passKey=routineCode();misses=0}offerHelp=false;visualFold=followFold=launchSpeed=0;retryAt=0;syncRetry();clearTimeout(reportTimer);missTime=null;$("stats").disabled=true;$("stats").classList.remove("review");dirty=true;facing=back(seq[0])?-1:1;
+function reset(){priorFrame=null;if(passKey!==routineCode()){passKey=routineCode();misses=0}offerHelp=false;visualFold=followFold=launchSpeed=0;retryAt=0;syncRetry();clearTimeout(reportTimer);missTime=null;$("stats").disabled=true;$("stats").classList.remove("review");dirty=true;facing=back(seq[0])?-1:1;
  $('jump').firstChild.nodeValue='Jump';keys={};state='ready';v=x=index=t=fold=angle=travel=elapsed=offset=landing=step=contact=0;dir=1;marks=[approach];results=[];for(let j of seq)marks.push(marks.at(-1)+duration(j)*speed(j));menu();sync()
 }
 function show(s){$('modal').scrollTop=0;$('content').innerHTML=s;$('modal').showModal();keys={};sync()}
@@ -441,13 +444,13 @@ $('random').onclick=()=>{
  }
  seq=next;reset()
 }
-const version='v1.2.0'
+const version='v1.3.0'
 $('version').textContent=version
 function routineCode(){
- return (spring?'T':'F')+seq.map(j=>j.toString(16)).join('').toUpperCase()
+ return (slow?'6':'1')+(spring?'T':'F')+seq.map(j=>j.toString(16)).join('').toUpperCase()
 }
 function sharePanel(){
- return `<div class="codebox"><label for="shareCode">Routine code · ${spring?'Trampoline':'Hard floor'}</label>
+ return `<div class="codebox"><label for="shareCode">Routine code · ${spring?'Trampoline':'Hard floor'} · ${slow?'0.6×':'1×'}</label>
  <div><input id="shareCode" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="characters" value="${routineCode()}" maxlength="80" onfocus="this.select()" onkeydown="if(event.key==='Enter')loadRoutine()">
  <button onclick="copyRoutine()">Copy</button><button id="loadCode" onclick="loadRoutine()">Load</button></div>
  <span role="status" id="codeMsg">Copy your pass or paste a friend’s code and tap Load.</span></div>`
@@ -459,13 +462,13 @@ async function copyRoutine(){
  catch{field.focus();field.select();msg.textContent=document.execCommand('copy')?'Copied!':'Code selected. Use Copy on your device.'}
 }
 function loadRoutine(){
- const m=/^(?:TL-?)?([FT])-?([0-9ABC]{1,8})$/.exec($('shareCode').value.toUpperCase().replace(/\s/g,''))
+ const m=/^(?:TL-?)?([16])?([FT])-?([0-9ABC]{1,8})$/.exec($('shareCode').value.toUpperCase().replace(/\s/g,''))
  const error=$('codeMsg')
- if(!m){error.textContent='Check the code. Example — F0235';return}
- const pass=Array.from(m[2],s=>parseInt(s,16))
+ if(!m){error.textContent='Check the code. Example — 1F0235';return}
+ const pass=Array.from(m[3],s=>parseInt(s,16))
  const i=conflict(pass)
  if(i>=0){error.textContent=skills[pass[i-1]]+' cannot connect to '+skills[pass[i]]+'. Check your code.';return}
- spring=m[1]==='T';seq=pass;$('modal').close();reset()
+ spring=m[2]==='T';seq=pass;if(m[1])setSpeed(m[1]==='6');$('modal').close();reset()
 }
 const passes=[
  ['Front flip',[0],'Practise the tuck'],
@@ -699,7 +702,8 @@ function change(k,j,bridge=false){
  seq=a;$('modal').close();reset()
 }
 $('floor').onclick=()=>{spring=false;reset()};$('tramp').onclick=()=>{spring=true;reset()};$('reset').onclick=retry
-$('speed').onclick=()=>{slow=!slow;$('speed').textContent=slow?'0.6×':'1×'}
+$('speed').onclick=()=>setSpeed(!slow)
+function setSpeed(value){slow=value;if(passKey!==routineCode()){passKey=routineCode();misses=0}$('speed').textContent=slow?'0.6×':'1×'}
 function sync(){for(let a of ['left','right','jump','tuck'])$(a).classList.toggle('down',!!keys[a])}
 function press(a,on){
  if($('modal').open)return
@@ -720,7 +724,7 @@ function attempt(){
  if(state==='link')launch(t)
  else if(state==='run'){if(v<2.2*travelScale)finish('Build up speed first');else launch((x-marks[0])/approachSpeed)}
 }
-let reportTimer,firstHold,lastOpen,heldTime,missTime,runSpeed,previousHold
+let reportTimer,firstHold,lastOpen,heldTime,missTime,finishedCode,runSpeed,previousHold
 function timing(ms){return ms===null?'No jump':ms===0?'on time':Math.abs(ms)+' ms '+(ms<0?'early':'late')}
 function advice(){
  let i=quality?results.reduce((k,r,n)=>r[3]<results[k][3]?n:k,0):index
@@ -766,7 +770,7 @@ function report(){
   if(j===12&&r)detail='Jump '+timing(r[1]);if(r&&shape(j))detail+='<br>'+(r[4]===null?'No tuck':('Tuck '+Math.round(r[6]*1000*r[7])+' ms · '+(r[5]===null?'Held at landing':'Released at '+Math.round(r[5]*100)+'% of flight')))
   return '<div class="result '+(failed?'miss':!r?'unused':'')+'"><span><em>0'+(i+1)+'</em>'+skills[j]+'</span><strong>'+(failed?'Miss':r?r[3]+' / 100':'—')+'</strong><div>'+detail+'</div></div>'
  }).join('')
- show('<small>Tumble Lab · '+(spring?'Trampoline':'Hard floor')+' · '+runSpeed+'</small><h2>'+point+'</h2><div class=totals>'+index+' / '+seq.length+' landed <span>'+(Math.round(total/seq.length)+' / 100 overall')+'</span></div><div class=runMeta><button id=summaryCode title="Copy routine code" onclick="copySummary(this)">Routine code <code>'+routineCode()+'</code><span>Copy</span></button><span>'+version+'</span></div>'+coach()+'<button id=detailSwitch aria-controls=breakdown aria-expanded=false onclick="toggleDetails()">Show details</button><div id=breakdown class=compact>'+(tip?'<p class=tip>'+tip+'</p>':'')+rows+'</div><button class=go id=retryRun disabled onclick="retry()">Retry routine</button>')
+ show('<small>Tumble Lab · '+(spring?'Trampoline':'Hard floor')+' · '+runSpeed+'</small><h2>'+point+'</h2><div class=totals>'+index+' / '+seq.length+' landed <span>'+(Math.round(total/seq.length)+' / 100 overall')+'</span></div><div class=runMeta><button id=summaryCode title="Copy routine code" onclick="copySummary(this)">Routine code <code>'+finishedCode+'</code><span>Copy</span></button><span>'+version+'</span></div>'+coach()+'<button id=detailSwitch aria-controls=breakdown aria-expanded=false onclick="toggleDetails()">Show details</button><div id=breakdown class=compact>'+(tip?'<p class=tip>'+tip+'</p>':'')+rows+'</div><button class=go id=retryRun disabled onclick="retry()">Retry routine</button>')
  $('modal').scrollTop=0;retryAt=performance.now()+1000;syncRetry()
 }
 let retryAt=0,retryTimer
@@ -784,7 +788,7 @@ $('stats').onclick=report
 function finish(msg,ok=false){
  misses=ok?0:misses+1;offerHelp=misses===3
  retryAt=performance.now()+1000;syncRetry()
- runSpeed=slow?"0.6×":"1×";$("stats").disabled=false;$("stats").classList.add("review");reportTimer=setTimeout(report,520)
+ finishedCode=routineCode();runSpeed=slow?"0.6×":"1×";$("stats").disabled=false;$("stats").classList.add("review");reportTimer=setTimeout(report,520)
  state='end';v=0;point=msg;quality=ok;sound(ok?850:110,.22);$('jump').firstChild.nodeValue='Retry'
 }
 function launch(e){
@@ -888,7 +892,7 @@ function previewPose(j,face){
  for(let a=0;a<tau;a+=pi/4)ctx.drawImage(frame,1*Math.cos(a),1*Math.sin(a))
  const item={tile,q};previews.set(id,item);return item
 }
-function drawGuides(w,sx,base,unit,air,p){
+function drawGuides(w,sx,base,unit,air,p,x){
  if(state==='end')return
  let face=facing
  for(let k=index;k<seq.length;k++){
@@ -905,7 +909,17 @@ function drawGuides(w,sx,base,unit,air,p){
   c.drawImage(tile,-230,-655);c.restore()
  }
 }
-function draw(){
+// Sample the two adjacent simulation poses without changing input or physics.
+let priorFrame
+function motionSample(){return {state,index,dir,x,t,landing,angle,step,visualFold,followFold}}
+function interpolateFrame(alpha){
+ const frame=motionSample(),a=priorFrame
+ if(a&&a.state===state&&a.index===index&&a.dir===dir)
+  for(const key of ['x','t','landing','angle','step','visualFold','followFold'])frame[key]=mix(a[key],frame[key],alpha)
+ return frame
+}
+function draw(frame=motionSample()){
+ const {x,t,landing}=frame
  let W=c.canvas.clientWidth,H=c.canvas.clientHeight,d=Math.min(devicePixelRatio,2)
  if(c.canvas.width!==Math.round(W*d)||c.canvas.height!==Math.round(H*d)){c.canvas.width=Math.round(W*d);c.canvas.height=Math.round(H*d)}
  // A narrow screen changes the camera, never the ratio of stride to body height.
@@ -930,7 +944,7 @@ function draw(){
  for(let y=0;y<113;y+=2){c.beginPath();for(let i=0;i<w+10;i+=8)c.lineTo(i,548+y+dip*Math.exp(-(((i-sx)/120)**2)));c.strokeStyle=y<12||y>99?'#166ac2':y%6?'#334860':'#53647a';c.lineWidth=2.3;c.stroke()}
  for(let i=(550-px)%145-145;i<w;i+=145){c.fillStyle='#697d93';c.fillRect(i,661,7,59*room/scale)}
  }
- drawGuides(w,sx,base,unit,air,p)
+ drawGuides(w,sx,base,unit,air,p,x)
  // Project the same hold interval as the timing bar onto the track.
  function matBand(from,to,colour){
    if(Math.max(from,to)<-6||Math.min(from,to)>w+6)return
@@ -954,16 +968,16 @@ function draw(){
  }
  c.save();c.translate(sx,base+dip);c.scale(1,.118);let shadow=c.createRadialGradient(0,0,0,0,0,119);shadow.addColorStop(0,'rgba(12,18,27,'+(.43-lift/700)+')');shadow.addColorStop(1,'transparent')
  c.fillStyle=shadow;c.fillRect(-120,-120,240,240);c.restore()
- c.save();c.translate(sx,base+dip);c.scale(dir,1);athlete(j,p,lift,bend,unit);c.restore()
+ c.save();c.translate(sx,base+dip);c.scale(dir,1);athlete(j,p,lift,bend,unit,frame);c.restore()
 }
 let lastFlick=0,prev=0,acc=0,lastState,dirty=true
 for(let img of [bg,boy,bodyImg,kitty])img.onload=()=>{dirty=true}
 new ResizeObserver(()=>{dirty=true}).observe(c.canvas)
 function loop(ms){
  acc+=Math.min(.06,(ms-prev)/1000)*(slow?.6:1);prev=ms
- while(acc>=1/240){if(!$('modal').open)tick(1/240);acc-=1/240}
+ while(acc>=1/240){if(!$('modal').open){if(acc<2/240)priorFrame=motionSample();tick(1/240)}else priorFrame=null;acc-=1/240}
  if(cat&&state==='ready'&& !$("modal").open&&ms-lastFlick>32||state!=='ready'&&state!=='end'||dirty||landing>0||state!==lastState){
- lastFlick=ms;draw();info();lastState=state;dirty=landing>0
+ lastFlick=ms;draw(interpolateFrame(acc*240));info();lastState=state;dirty=landing>0
  }
  requestAnimationFrame(loop)
 }
@@ -1043,7 +1057,8 @@ function prepare(){
    const ctx=frame.getContext('2d')
    for(let row=0;row<h;row++){
     const u=cl((-piece.y-row-45)/(male?204:186))
-    const shift=(i-10)*2*u*u-(male?1:3)*Math.sin(pi*u)
+    const lumbar=Math.sin(pi*u*2)*u*(1-u)
+    const shift=(i-10)*2*(u*u-.48*lumbar)-(male?1:3)*Math.sin(pi*u)
     ctx.drawImage(layers[0],0,row,w,1,28+shift,row,w,1)
    }
    return frame
@@ -1076,7 +1091,7 @@ function footArc(u,cycle){
  const sample=k=>mix(a[k],b[k],smooth(q))+d*q*(1-q)*((1-q)*a[k+2]-q*b[k+2])
  return [sample(1),sample(2),mix(a[5],b[5],smooth(q))]
 }
-function athlete(j,p,h,bend,unit){
+function athlete(j,p,h,bend,unit,{t,landing,angle,step,visualFold,followFold}){
  pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold:visualFold,delayed:followFold,step,unit})
 }
 function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delayed=fold,unit=metre,study=null,human=false,demo=null}){
@@ -1114,12 +1129,22 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
   const length=(male?458:432)*size
   const distance=(p-.5)*T*speed(j)*unit
   const anchored=fac*(pi+Math.asin(cl(distance/length,-.96,.96)))
-  rot=mix(rot,anchored,supportPhase)
+  if(springStep){
+   // Hermite arcs meet the planted wrist arc at the same angle and angular speed.
+   const edge=.403,r=T*speed(j)*unit/length,z=(.5-edge)*r
+   const end=pi-Math.asin(z),omega=r/Math.sqrt(1-z*z)
+   const u=Math.min(p,1-p)/edge
+   const arc=end*smooth(u)+edge*u*(1-u)*((p<.5?3.35:2.35)*(1-u)-omega*u)
+   rot=u>=1?anchored:fac*(p<.5?arc:tau-arc)
+  }else rot=mix(rot,anchored,supportPhase)
  }
  const whip=springStep?Math.sin(2*pi*p)*Math.sin(pi*p)*fac:0
+ const loadArm=springStep?smooth((p-.36)/.09)*smooth((.566-p)/.116):0
+ const pushArm=springStep?smooth((p-.46)/.1)*smooth((.73-p)/.17):0
+ const snap=springStep?fac*smooth((p-.535)/.18)*smooth((.96-p)/.245):0
  const arch=curve*(1-tuck)*(support?.055*(1-supportPhase):j===12?.035:.105)
  const takeoff=springStep&&j===5?smooth(p/.19)*smooth((.51-p)/.22):0
- const lean=study?0:.165*stride+.032*stride*Math.sin(2*step-.48)+.58*squat+.84*tuck+.19*prep-arch-.24*takeoff+.16*whip*(1-supportPhase)
+ const lean=study?0:.165*stride+.032*stride*Math.sin(2*step-.48)+.58*squat+.84*tuck+.19*prep-arch-.24*takeoff+.17*whip*(1-supportPhase)-.09*snap
  
  const crouch=1.2*squat+.51*prep
  const drop=(1-Math.cos(crouch*.5))*(male?350:337)
@@ -1127,9 +1152,34 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
  if(support){
   const upright=-Math.cos(rot),weight=smooth((p-.325)/.113)*smooth((.675-p)/.113)
   const arc=ground+curve*52+Math.sin(tau*p)**2*7-drop-runningDrop*stride
-  const wristHeight=(male?458:432)*upright+10
+  const wristHeight=(male?458:432)*upright+10-9*loadArm+5*pushArm
   const clearance=wristHeight+Math.max(0,Math.abs(rot-fac*pi)-.18)*64*supportPhase
-  height=Math.max(mix(arc,wristHeight,weight),clearance)
+  const path=mix(arc,wristHeight,weight)
+  height=(path+clearance+Math.hypot(path-clearance,6))/2
+ }
+ const neutral=(1-reach)*(1-stride)*(1-prep)
+ const bendBack=study?cl(65*study[6],-18,24):cl((male?4:1)*neutral+5*stride+7*prep+11*squat+26*tuck-82*arch-8*takeoff+12*whip-9*snap,-20,28)
+ const ribs=bendBack*.8
+ const easeShoulder=(1-reach)*(1-.6*stride)
+ const settle=10*easeShoulder
+ const shoulderBack=(male?9:8)*(1-supportPhase)
+ const lock=springStep&&!study?smooth((p-.285)/.108)*smooth((.715-p)/.108):0
+ const shoulderY=(male?-225:-209)+settle-6*reach+8*loadArm-5*pushArm
+ const elbowLoad=-.08-.19*loadArm+.055*pushArm
+ const wristX=male?102:103,wristY=male?-6:-4
+ let fixedArm=0
+ if(lock){
+  const a=rot+lean,ca=Math.cos(a),sa=Math.sin(a)
+  const shoulderX=5+ribs-shoulderBack*.75
+  const sx=ca*shoulderX-sa*shoulderY,sy=sa*shoulderX+ca*shoulderY
+  const ax=(male?125:114)+wristX*Math.cos(elbowLoad)-wristY*Math.sin(elbowLoad)
+  const ay=(male?-7:-3)+wristX*Math.sin(elbowLoad)+wristY*Math.cos(elbowLoad)
+  const armLength=Math.hypot(ax,ay)
+  const reachX=cl(fac*(.5-p)*speed(j)*T*unit/size-sx,-.94*armLength,.94*armLength)
+  const reachY=Math.sqrt(armLength**2-reachX**2)
+  fixedArm=Math.atan2(reachY,reachX)-Math.atan2(ay,ax)-a-(fac<0?tau:0)
+  const clearance=fac*(p-.5)>0?27:7
+  height=mix(height,sy+reachY+(male?9:8),lock)+clearance*4*lock*(1-lock)
  }
  c.scale(size*fac,size);c.translate(0,-height)
  // A tucked gymnast turns around a compact centre of mass, above the hips.
@@ -1146,9 +1196,9 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
  const hip=-Math.atan2(dx,dy)-Math.atan2(lower*Math.sin(flex),upper+lower*Math.cos(flex))
  const runLean=.165+.032*Math.sin(2*step-.48)
  const bias=male?.025:.06
- const drive=springStep?-.56*whip+.25*takeoff-.16*curve:0
+ const drive=springStep?-.54*whip+.25*takeoff-.08*curve+.13*snap:0
  const thigh=study?study[1]+study[5]*s:mix(split*s-.5*crouch-lean-1.61*tuck-.035*s-.035+arch*.4+drive,hip-runLean-bias,stride)
- const knee=study?study[2]:mix(.07+.19*takeoff+crouch+((j===6||j===7)?0:2.24)*tuck,flex,stride)
+ const knee=study?study[2]:mix(.07+.19*takeoff+.085*Math.abs(snap)+crouch+((j===6||j===7)?0:2.24)*tuck,flex,stride)
  c.rotate(thigh);part(3);c.translate(male?-2:-10,upper)
  c.rotate(knee);part(4);c.translate(male?-12:-10,lower)
  let toe=study?(study[2]>1&&j===0&&study[1]>-1?0:1):air?smooth(p/.15)*smooth((1-p)/.21):0
@@ -1156,35 +1206,28 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
  }
  const roll=cl(.63*contactPose+.59*bend)
  // Keep the pelvis stable as the chest lifts, rounds or extends.
- const neutral=(1-reach)*(1-stride)*(1-prep)
- const bendBack=study?cl(65*study[6],-18,24):cl((male?4:1)*neutral+5*stride+7*prep+11*squat+26*tuck-82*arch-8*takeoff,-20,28)
- const ribs=bendBack*.8
- const easeShoulder=(1-reach)*(1-.6*stride)
- const settle=10*easeShoulder
- const shoulderBack=(male?9:8)*(1-supportPhase)
  function arm(s){
  const swingAngle=Math.cos(step-.92)*s
  const sweep=air?smooth(p/.27)*smooth((1-p)/.29):0
  const follow=air?smooth(delayed):0
- c.save();c.translate(5+s*9+(far?11:0)*easeShoulder-6*stride*swingAngle+ribs-shoulderBack*(far?.45:1)-(male?8:10)*easeShoulder,(male?-225:-209)+settle-6*reach+4*stride*Math.sin(step)*s)
+ c.save();c.translate(5+s*9+(far?11:0)*easeShoulder-6*stride*swingAngle+ribs-shoulderBack*(far?.45:1)-(male?8:10)*easeShoulder,shoulderY+4*stride*Math.sin(step)*s)
  const idle=(1-run)*(1-reach)*(1-prep)
  const a=1.47-s*.12+idle*(.211+.065*s)+stride*(swingAngle*.84+.09)-1.52*prep-1.12*squat
  const balance=roll*(1-.2*loading)
  const spread=.085*s+.085*s*sweep
- const open=support?-pi/2+.075*s:-1.46+spread+(j===12?.11:.35)*sweep
+ const open=support?-pi/2+.075*s+.125*loadArm-.07*pushArm-.08*whip:-1.46+spread+(j===12?.11:.35)*sweep
  const high=mix(open,1.64+.095*s,follow)+balance*(1.35+.09*s)-.18*takeoff
  const blend=reach
- const shoulder=study?study[3]+s*.07:mix(a,high,blend)
+ const shoulder=study?study[3]+s*.07:mix(mix(a,high,blend),fixedArm,lock)
  c.rotate(shoulder);part(6);c.save();if(male){c.translate(-3,0);c.scale(1.13,1.16)}part(8);c.restore();c.translate(male?125:114,male?-7:-3)
- const elbow=study?study[4]:-.08-.15*idle-(1.17+.23*Math.sin(step-.75)*s)*stride-1.48*follow-.23*squat-.17*balance-.16*prep
+ const elbow=study?study[4]:elbowLoad-.15*idle-(1.17+.23*Math.sin(step-.75)*s)*stride-1.48*follow-.23*squat-.17*balance-.16*prep
  c.rotate(elbow)
  // Keep the palm horizontal in the athlete’s facing direction while supporting weight.
- const wristX=male?102:103,wristY=male?-6:-4
  const fore=parts[7],img=fore.layers[far],cut=wristX-fore.x
  c.save();c.beginPath();c.rect(fore.x,wristY-45,cut-5,90);c.moveTo(wristX+5,wristY);c.arc(wristX-5,wristY,10,0,tau);c.clip();c.drawImage(img,fore.x,fore.y);c.restore()
  c.translate(wristX,wristY)
  const foreAngle=rot+lean+shoulder+elbow
- const turn=cl(-(foreAngle+(rot<0?tau:0)),-1.74,1.74)
+ const turn=cl(-(foreAngle+(rot<0?tau:0)),-1.74-.38*lock,1.74)
  const plant=support?smooth((p-.225)/.125)*smooth((.775-p)/.125):0
  // In profile the thumbs both lead, but only the far palm faces the viewer.
  const rest=(state==='ready'||state==='run'||(closing&&!demo&&!quality))?1-stride:air&&!index?start*(1-stride):0
@@ -1269,10 +1312,20 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
  c.save();const neck=male?-255:-241
  c.translate(bendBack-(male?7:4)*(1-supportPhase)+(male?5*neutral:0),neck-(male?0:3)*neutral)
  c.rotate(study?study[6]:-.15*stride-.46*squat-.18*prep+.19*tuck-.08*curve+(male?.046:.025)*neutral)
- c.translate(0,-neck);part(0);c.restore()
+ // The neck carries the head. The skull can also nod independently under the jaw.
+ const nod=study?0:.024*stride*Math.cos(2*step-.9)+.12*tuck-.065*prep-.15*whip+.14*snap-.10*loadArm+.045*bend
+ c.translate(0,-neck)
+ if(Math.abs(nod)>.001){
+  const joint=neck-(male?13:15),pivotX=male?-10:-13
+  c.save();c.beginPath();c.rect(-120,joint-6,240,50);c.clip();part(0);c.restore()
+  c.translate(pivotX,joint);c.rotate(nod);c.translate(-pivotX,-joint)
+  c.beginPath();c.rect(-120,-420,240,420+joint+2);c.clip()
+ }
+ part(0);c.restore()
  leg(1);part(2)
  const shirt=parts[1]
- c.drawImage(shirt.spine[Math.round(10+bendBack*.5)],shirt.x-28,shirt.y)
+ const spineFrame=Math.round(10+bendBack*.5)
+ c.drawImage(shirt.spine[spineFrame],shirt.x-28+.5*(bendBack-2*(spineFrame-10)),shirt.y)
  arm(1);c.restore()
 }
 reset();requestAnimationFrame(loop)
