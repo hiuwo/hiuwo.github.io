@@ -463,7 +463,7 @@ $('random').onclick=()=>{
  }
  seq=next;reset()
 }
-const version='v1.4.3'
+const version='v1.4.4'
 $('version').textContent=version
 function routineCode(){
  return (slow?'6':'1')+(spring?'T':'F')+seq.map(j=>j.toString(16)).join('').toUpperCase()
@@ -989,8 +989,8 @@ function loop(ms){
 const pieces=[
 'M125 149L126 107Q96 100 104 57Q86 63 94 43Q76 36 91 18Q111 1 120 28Q158 11 185 42L193 59L192 77L199 94L194 97L194 108L189 113Q192 131 166 122L163 147Z',
 'M120 147Q135 132 164 147Q185 156 199 177C210 193 224 210 210 235Q204 267 207 347L126 333Q147 300 135 266Q109 192 120 147',
-'M126 333L209 348L206 416Q180 438 121 418Q96 385 126 333',
-'M122 405Q160 352 204 404Q201 461 177 534Q174 572 148 573Q123 569 126 533Q116 475 122 405',
+'M126 333L209 348C212 371 210 400 197 413C182 428 141 427 125 411C106 393 107 364 126 333Z',
+'M123 405Q160 352 202 404Q199 461 177 534Q174 572 148 573Q123 569 126 533Q119 475 123 405',
 'M126 542Q153 497 174 546L165 586Q166 627 158 669L157 718Q145 740 126 721Q124 682 114 626Q110 600 126 553Z',
 'M126 708Q140 692 157 708Q156 732 227 749L225 756Q196 761 125 757Q120 752 126 723',
 'M157 149Q181 144 204 155L277 153Q312 172 282 185L190 197Q141 207 136 177Q135 157 157 149',
@@ -999,8 +999,8 @@ const pieces=[
 const manPieces=[
 'M164 139L166 103Q127 34 170 11Q193 1 230 14Q244 21 244 37L236 30Q239 45 247 54L247 58L241 65L251 86L246 90Q244 99 243 112Q249 130 219 128L214 142Z',
 'M149 166Q151 141 166 132Q182 129 201 140Q231 143 244 170Q255 191 254 229Q252 267 254 295L256 375Q198 386 147 367Q164 310 162 285Q154 214 149 166',
-'M147 366L256 375Q265 413 257 458Q203 482 150 451Q135 395 147 366',
-'M144 400Q163 359 249 391Q265 409 251 524Q250 540 239 543Q205 549 172 542Q163 540 162 528Z',
+'M147 366L256 375C262 396 262 422 248 438C233 455 194 461 167 444C143 429 137 394 147 366Z',
+'M145 412C144 379 214 365 249 391Q265 409 251 524Q250 540 239 543Q205 549 172 542Q163 540 162 528Z',
 'M166 551C166 507 230 507 230 551Q216 600 214 644L206 720L208 748Q188 764 169 744Q166 685 158 655Q155 624 167 575Z',
 'M169 733Q187 713 207 730Q209 753 274 777L278 785Q269 796 166 788Q162 781 169 733Z',
 'M196 142L269 148L326 140C352 142 361 181 328 184L307 185L250 199Q175 214 178 172Z',
@@ -1022,8 +1022,21 @@ function prepare(){
   }
   g.globalAlpha=1
  }
+ if(!male&&k===3){
+  // Keep the hem on the pelvis while the upper leg pivots beneath it.
+  for(let row=378;row<435;row++){
+   g.globalAlpha=smooth((435-row)/10)
+   g.drawImage(bodyImg,124,434+(435-row)*.2,72,1,119,row,87,1)
+  }
+ }
  if(!male&&k===2){
-  g.drawImage(bodyImg,128,375,54,26,115,397,85,35)
+  // Carry the fabric and its side seam continuously around the hip.
+  for(let row=365;row<428;row++){
+   const d=row-365
+   const v=365+29*(1-Math.exp(-d/29))
+   g.globalAlpha=smooth(d/8)
+   g.drawImage(bodyImg,114,v,94,1,110,row,98,1)
+  }
  }
  if(male&&k===0){
   for(let y=43;y<65;y++){
@@ -1231,7 +1244,7 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
  c.translate(0,-pivot);c.rotate(rot);c.translate(0,pivot)
  c.translate(-65*tuck-21*squat,48*tuck);c.rotate(lean)
  function leg(s){
- c.save();c.translate(7*s,0)
+ c.save();c.translate((2+5*cl(stride+Math.abs(split)+tuck))*s,0)
  const q=((cycle+(s<0?.5:0))%1+1)%1
  const [dx,lift,ankle]=footArc(q,unit/size*tau/stepRate)
  const upper=male?156:164,lower=male?194:172
@@ -1379,7 +1392,16 @@ function pose(c,j,p,h,bend,{state,landing,index,t,T,facing,angle,fold,step,delay
   neckSegment(neck-(male?23:25),.62*nod)
  }
  part(0);c.restore()
- leg(1);part(2)
+ leg(1)
+ if(male)part(2)
+ else{
+  const raised=smooth((tuck+stride+Math.abs(split)+squat)*2.15)
+  c.save()
+  c.beginPath();c.moveTo(-60,-65);c.lineTo(60,-65);c.lineTo(60,44)
+  c.bezierCurveTo(38,39,18,32+14*raised,10,21+28*raised)
+  c.bezierCurveTo(-3,34+10*raised,-29,40+5*raised,-60,41)
+  c.closePath();c.clip();part(2);c.restore()
+ }
  c.drawImage(spine.img,shirt.x-52,shirt.y-40)
  arm(1);c.restore()
 }
