@@ -73,7 +73,7 @@ function guide(){main.innerHTML=`<h1>Guide & sources</h1><div class=grid><sectio
 #lab{display:grid;grid-template-columns:1.52fr 1fr;gap:16px;margin:15px 0 22px;align-items:stretch}
 #lab section{min-width:0;border-radius:22px;overflow:hidden}
 #orbit{background:radial-gradient(ellipse at 52% 42%,#24494e,#0a222b 73%);color:#f2fff9;display:flex;flex-direction:column;justify-content:space-between}
-#orbit button{background:#ffffff0e;border-color:#ffffff38;color:#effff7;padding:7px 11px;font-size:13px}
+#orbit .row>div{display:flex;gap:5px;flex-wrap:wrap}#orbit button{background:#ffffff0e;border-color:#ffffff38;color:#effff7;padding:7px 11px;font-size:13px}
 #orbit button:hover,#orbit button.on{background:#cfeea8;color:#143839}
 #orbit small{color:#bdd3cd}#orbit .row button{flex:none}
 #orbit .row{gap:6px;padding:15px 17px}canvas{width:100%;display:block}#world{cursor:grab;touch-action:none}#world:active{cursor:grabbing}
@@ -100,7 +100,7 @@ main>.spread button,#micro .row button{flex:none}#control label{margin:0;min-wid
 </style>
 <script>
 const nodes=[
-['Prefrontal cortex',-147,-36,53],['Ventral striatum',-56,19,28],['Dorsal striatum',-39,-38,31],['Amygdala',-40,58,62],['Hippocampus',34,48,66],['VTA',12,52,12],['Substantia nigra',14,64,31],['Locus coeruleus',49,91,16],['Raphe nuclei',33,79,1],['Local neuron',-21,42,75]]
+['Prefrontal cortex',-147,-36,53],['Ventral striatum',-56,19,28],['Dorsal striatum',-39,-38,31],['Amygdala',-40,58,62],['Hippocampus',48,40,66],['VTA',12,52,12],['Substantia nigra',14,64,31],['Locus coeruleus',49,91,16],['Raphe nuclei',33,79,1],['Local neuron',-21,42,75]]
 const routes=[
 ['Mesolimbic',5,1,'Dopamine','DAT','D₁ / D₂','#ffbd60','The ventral tegmental area (VTA) sends dopamine to the ventral striatum. This pathway contributes to reward learning and effort.'],
 ['Mesocortical',5,0,'Dopamine','NET','D₁ family','#ffbd60','In prefrontal cortex, the noradrenaline transporter (NET) also clears dopamine. The balance varies by location.'],
@@ -118,7 +118,7 @@ main.innerHTML=`<div class="row spread"><h1>Brain pathways</h1><button onclick="
 <label>02 &nbsp; Medicine<select id=agent onchange="agent=+this.value;applyChoice()">${drugs.map((d,j)=>'<option value="'+j+'">'+d[0]+' · '+d[1]+'</option>').join('')}</select></label>
 <div id=mode><button onclick="applied=false;syncLab()">Baseline</button><button onclick="applyChoice()">Apply</button></div></div>
 <div id=labnote></div>
-<div id=lab><section id=orbit><div class="row spread"><small>Drag to rotate · 3D schematic</small><div><button id=spin onclick="spin=!spin;syncLab()">Orbit</button> <button id=shell onclick="shell=!shell;syncLab()">Cortex</button> <button onclick="spin=false;yaw=-.28;pitch=.15;syncLab()">Reset</button></div></div><canvas id=world width=1360 height=884 aria-label="Rotatable schematic of selected brain projection"></canvas><div id=key></div><div id=legend aria-live=polite></div></section>
+<div id=lab><section id=orbit><div class="row spread"><small>Drag to rotate · Tap a region</small><div><button id=areas onclick="showAreas=!showAreas;syncLab()">Regions</button> <button id=namesBtn onclick="allNames=!allNames;showAreas=true;syncLab()">All labels</button> <button id=spin onclick="spin=!spin;syncLab()">Orbit</button> <button id=shell onclick="shell=!shell;syncLab()">Cortex</button> <button onclick="spin=false;yaw=-.28;pitch=.15;syncLab()">Reset</button></div></div><canvas id=world width=1360 height=884 aria-label="Rotatable schematic of selected brain projection"></canvas><div id=key></div><div id=legend aria-live=polite></div></section>
 <section class=card id=micro><div class="row spread"><span class=cap>Synapse · magnified</span><button id=pause onclick="paused=!paused;spin=false;syncLab()"></button></div><div class="row spread"><h2 id=chemical></h2><button id=compare onclick="comparing=!comparing;syncLab()"></button></div><div id=pair><div class=cap>Baseline</div><canvas id=reference width=880 height=458 aria-label="Baseline synapse without the selected medicine"></canvas></div><div class=cap id=current></div><canvas id=cleft width=880 height=458></canvas><div id=focusTabs></div><p id=inspect></p><div id=explain></div></section></div>
 <section class=card><div class=cap>Follow the signal</div><h2 id=path></h2><p id=about></p><div id=refs></div></section>`
 ctx=$('#world').getContext('2d');syn=$('#cleft').getContext('2d');ctx.scale(2,2);syn.scale(2,2);refSyn=$('#reference').getContext('2d');refSyn.scale(2,2)
@@ -126,8 +126,8 @@ for(let cv of [$('#cleft'),$('#reference')]){cv.style.cursor='pointer';cv.onclic
 base=document.createElement('canvas');base.width=680;base.height=442
 let world=$('#world'),drag
 world.onpointerdown=e=>{world.setPointerCapture(e.pointerId);spin=false;$('#spin').className='';drag=[e.clientX,e.clientY,yaw,pitch]}
-world.onpointermove=e=>{if(!drag)return;yaw=drag[2]+(e.clientX-drag[0])*.009;pitch=Math.max(-1.5,Math.min(1.5,drag[3]+(e.clientY-drag[1])*.009));dirty=true}
-world.onpointerup=e=>{if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<7){let k=680/world.clientWidth,h=hit.find(p=>Math.hypot(p[0]-e.offsetX*k,p[1]-e.offsetY*k)<19);if(h){route=h[2];syncLab()}}drag=null}
+world.onpointermove=e=>{if(!drag)return;yaw=drag[2]+(e.clientX-drag[0])*.009;pitch=Math.max(-1.5,Math.min(1.5,drag[3]-(e.clientY-drag[1])*.009));dirty=true}
+world.onpointerup=e=>{if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<7){let k=680/world.clientWidth;if(pickArea(e.offsetX*k,e.offsetY*k)){drag=null;return}let h=hit.find(p=>Math.hypot(p[0]-e.offsetX*k,p[1]-e.offsetY*k)<19);if(h){route=h[2];syncLab()}}drag=null}
 world.onpointercancel=()=>drag=null
 syncLab();let last=performance.now()
 function frame(t){let dt=Math.min(.07,(t-last)/1000);if(dt>.03||dirty){last=t;if(!paused)clock+=dt;if(spin){yaw+=dt*.27;dirty=true}if(dirty||!paused){paint();micro()}}raf=requestAnimationFrame(frame)}raf=requestAnimationFrame(frame)}
@@ -145,9 +145,9 @@ syncLab()
 function syncLab(){
 let [n,a,b,chem,uptake,rec,col,desc]=routes[route],on=effect()
 $('#route').value=route;$('#agent').value=agent
-;['#spin','#shell','#mode button:first-child','#mode button:last-child'].forEach((q,j)=>{let v=[spin,shell,!applied,applied][j];$(q).className=v?'on':'';$(q).setAttribute('aria-pressed',v)})
+;['#areas','#namesBtn','#spin','#shell','#mode button:first-child','#mode button:last-child'].forEach((q,j)=>{let v=[showAreas,showAreas&&allNames,spin,shell,!applied,applied][j];$(q).className=v?'on':'';$(q).setAttribute('aria-pressed',v)})
 $('#pause').textContent=paused?'Play':'Pause'
-$('#labnote').textContent='Educational model only. Colour shows the transmitter. Bright lines mark your selection'+(applied?' and routes related to the medicine':'')+'. Line width and particles do not measure connection strength or clinical benefit.'
+$('#labnote').textContent='Coloured areas show approximate anatomy. Line colours identify transmitters. Bright lines mark your selection'+(applied?' and routes related to the medicine':'')+'. Line width and particles do not measure connection strength or clinical benefit.'
 $('#key').innerHTML='<div style="margin-bottom:7px">'+(applied?'Related examples · '+drugs[agent][0]:'Select a pathway')+'</div>'+routes.map((r,j)=>applied&&!targets[agent].includes(j)?'':'<button onclick="route='+j+';syncLab()" style="'+(j===route?'border-color:white':'')+'"><b style="background:'+r[6]+'"></b>'+r[0]+'</button>').join('')
 $('#chemical').textContent=chem
 $('#cleft').setAttribute('aria-label',chem+' release, '+uptake+' uptake and '+rec+' receptor')
@@ -168,7 +168,7 @@ uptake+' clears '+chem.toLowerCase()+' from the space between cells.'+(on&&agent
 ]
 $('#inspect').textContent=focusStep<0?'Tap a structure or select a step to inspect it.':detail[focusStep]
 $('#explain').innerHTML='<div class=box><b>'+title+'</b><p>'+(!applied?'Released molecules can bind receptors or be cleared by transporters. Compare with Apply.':!on?'Choose a highlighted route to see the selected mechanism. Other indirect effects are possible.':actions[agent]+(route===1?' Nearby noradrenergic fibres use NET to clear some dopamine. This example illustrates a possible indirect effect on dopamine clearance.':''))+'</p></div><p><b>'+uptake+'</b> · '+['Dopamine','Noradrenaline','Serotonin','GABA','Excitatory amino acid'][['DAT','NET','SERT','GAT','EAAT'].indexOf(uptake)]+' transporter</p><p><b>'+rec+'</b> · '+['Different dopamine receptor families can have opposing effects.','This dopamine receptor modulates intracellular signalling.','Dopamine can affect distinct striatal cells differently.','An adrenergic receptor involved in prefrontal regulation.','A serotonin receptor that often reduces neuronal excitability.','GABA opens a chloride channel, usually inhibiting mature neurons.','An ion channel that usually excites the receiving cell.'][route]+'</p>'
-$('#path').textContent=nodes[a][0]+' → '+nodes[b][0];$('#about').textContent=desc+' Routes are representative, enlarged and shown on one side. Synaptic and diffuse signalling are simplified.'
+$('#path').textContent=nodes[a][0]+' → '+nodes[b][0];$('#about').textContent=desc+' Regions are approximate, enlarged and shown on one side. The local neuron is an example cell within the amygdala circuit. Synaptic and diffuse signalling are simplified.'
 $('#refs').innerHTML=link('https://pmc.ncbi.nlm.nih.gov/articles/PMC'+[11267480,6140347,11267480,8609644,7326349,4303399,3418680][route]+'/','Circuit reading')+' · <button class=link onclick="drug=agent;page(1)">'+drugs[agent][0]+' label & safety →</button><br><small>Educational model only. It cannot predict mood, prescribe doses or establish that one circuit causes a symptom.</small>'
 dirty=true}
 </script>
@@ -217,10 +217,73 @@ tri(A,B,C,val);tri(A,C,D,val)
 function ball(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,PI*2);c.fill()}
 function line(c,a,b,col,w){c.beginPath();c.moveTo(...a);c.lineTo(...b);c.strokeStyle=col;c.lineWidth=w;c.stroke()}
 function pill(c,x,y,w,h,col,r=9){c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
+const areaColours=['#7be1bd','#ffd477','#a7baff','#ff927e','#dc9aff','#76e2fa','#ff94cd','#b4eb68','#ffa857','#ff927e']
+const extents=[[32,68,41],[21,14,15],[33,18,19],[17,13,14],[32,11,14],[11,10,9],[17,6,9],[7,13,6],[6,13,6]]
+let regionPaths=[],showAreas=true,allNames=true,areaHits=[]
+const outlines=extents.map(([rx,ry,rz],i)=>Array.from({length:164},(_,j)=>{
+let y=1-2*(j+.5)/164,r=Math.sqrt(1-y*y),x=r*cos(j*2.39996),z=r*sin(j*2.39996)
+let [,a,b,d]=nodes[i]
+return [a+rx*x+(i===0?21*y*y:0),b+ry*y+(i===4?-13*x-6*x*x:i===2?-7*x:i===6?3*x:0),d+rz*z+(i===4?-15*x:0)]
+}))
+function hull(points){
+let p=points.map(project).sort((a,b)=>a[0]-b[0])
+function edge(list){
+let q=[]
+for(let t of list){while(q.length>=2){let a=q.at(-2),b=q.at(-1);if((b[0]-a[0])*(t[1]-a[1])>(b[1]-a[1])*(t[0]-a[0]))break;q.pop()}q.push(t)}
+q.pop();return q}
+let path=new Path2D()
+for(let v of edge(p).concat(edge(p.reverse())))path.lineTo(v[0],v[1])
+path.closePath();return path}
+function areas(c,P,R){
+areaHits=[]
+if(!showAreas)return
+let selected=i=>i===R[1]||i===R[2]
+let order=outlines.map((_,i)=>i).sort((a,b)=>Number(selected(a))-Number(selected(b))||P[a][2]-P[b][2])
+for(let i of order){
+let path=regionPaths[i]??=hull(outlines[i]),[x,y]=P[i],col=areaColours[i],r=Math.max(...extents[i])*1.4
+let g=c.createRadialGradient(x-r*.12,y-r*.2,0,x,y,r)
+g.addColorStop(0,col+'f0');g.addColorStop(.65,col+'a3');g.addColorStop(1,col+'46')
+c.globalAlpha=selected(i)?1:.65;c.fillStyle=g;c.fill(path)
+c.strokeStyle=col;c.lineWidth=selected(i)?2.4:1.3;c.stroke(path)
+areaHits.unshift({path,i})
+}c.globalAlpha=1}
+function regionNames(c,P,R){
+let tags=[]
+function add(i,l,top){
+let active=i===R[1]||i===R[2],colour=showAreas?areaColours[i]:R[6],label=nodes[i][0]
+c.font='600 19px system-ui'
+let w=c.measureText(label).width+26,x=Math.min(672-w,Math.max(8,l===null?P[i][0]-w/2:l<0?8:672-w))
+tags.push({i,x,top,w,colour,label,active})}
+if(showAreas&&allNames){
+let ids=outlines.map((_,i)=>i)
+if(R[1]===9)ids.push(9)
+ids.sort((a,b)=>P[a][0]-P[b][0])
+for(let side of [-1,1]){
+let list=(side<0?ids.slice(0,5):ids.slice(5)).sort((a,b)=>P[a][1]-P[b][1])
+list.forEach((i,k)=>add(i,side,9+k*386/(list.length-1)))
+}
+}else{add(R[1],null,390);add(R[2],null,9)}
+for(let {i,x,top,w,colour,active} of tags){
+let [a,b]=P[i];c.globalAlpha=active?.93:.6
+line(c,[a,b],[Math.max(x+12,Math.min(a,x+w-12)),top+20],colour,active?1.8:1.2)
+}
+c.globalAlpha=1
+for(let {i,x,top,w,colour,label,active} of tags){
+if(active)pill(c,x-1.5,top-1.5,w+3,43,colour)
+pill(c,x,top,w,40,'#081f28ed')
+c.fillStyle=colour;c.fillText(label,x+13,top+27)
+areaHits.unshift({i,x,top,w})
+}}
+function pickArea(x,y){
+let match=areaHits.find(t=>t.path?ctx.isPointInPath(t.path,x*2,y*2):x>=t.x&&x<=t.x+t.w&&y>=t.top&&y<=t.top+40)
+if(!match)return false
+let options=routes.map((r,j)=>r[1]===match.i||r[2]===match.i?j:-1).filter(j=>j>=0)
+route=options[(options.indexOf(route)+1)%options.length];syncLab();return true}
+
 function paint(){
-if(dirty){renderShell();dirty=false}
+if(dirty){regionPaths=[];renderShell();dirty=false}
 let c=ctx;c.clearRect(0,0,680,442);c.globalAlpha=.48;c.drawImage(base,0,0,680,442);c.globalAlpha=1
-let P=nodes.map(n=>project(n.slice(1))),R=routes[route];hit=[]
+let P=nodes.map(n=>project(n.slice(1))),R=routes[route];hit=[];areas(c,P,R)
 for(let j of [...routes.keys()].filter(j=>j!==route).concat(route)){
 let [,a,b,,,,col]=routes[j],sel=j===route,active=sel||applied&&targets[agent].includes(j)
 let at=t=>project(nodes[a].slice(1).map((v,k)=>v*(1-t)+t*nodes[b][k+1]+sin(PI*t)*[[0,-38,9],[0,-74,14],[32,-27,8],[0,-18,46],[44,-18,22],[-21,-17,15],[-9,33,5]][j][k]))
@@ -230,10 +293,8 @@ c.strokeStyle=col;c.lineWidth=sel?4:2.4;c.shadowColor=col;c.shadowBlur=sel?12:0;
 if(active){for(let k=0;k<3;k++){let [x,y]=at((clock*.33+k/3+.13)%1);ball(c,x,y,3.2,'white')}}
 }
 c.globalAlpha=1
-P.forEach(([x,y],i)=>{let sel=i===R[1]||i===R[2];ball(c,x,y,sel?13:6,sel?R[6]+'77':'#d3efed55');ball(c,x,y,sel?7:3.5,sel?R[6]:'#c4dbd9')})
-for(let k of [1,2]){
-let i=R[k],[x,y]=P[i],label=nodes[i][0];c.font='600 19px system-ui';let w=c.measureText(label).width+30,l=Math.min(670-w,Math.max(8,x-w/2)),top=k===1?384:9
-line(c,[x,y],[l+w/2,top+20],R[6],1.4);pill(c,l,top,w,42,'#0b232c');c.fillStyle=R[6];c.fillText(label,l+15,top+28)}
+P.forEach(([x,y],i)=>{let sel=i===R[1]||i===R[2];ball(c,x,y,sel?13:6,sel?R[6]+'77':'#d3efed55');ball(c,x,y,sel?7:3.5,sel?R[6]:showAreas?areaColours[i]:'#c4dbd9')})
+regionNames(c,P,R)
 }
 function micro(){
 if(applied&&comparing)drawSynapse(refSyn,false)
