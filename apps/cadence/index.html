@@ -21,11 +21,11 @@
 *{box-sizing:border-box}body{margin:0;background:#f6f6f0;color:#183d39;font:16px/1.55 system-ui,sans-serif}header,nav,.row,.brand,.tabs,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{background:#fffef9;border-bottom:1px solid #dddeda;padding:17px max(4%,(100% - 1180px)/2);justify-content:space-between}.brand{font:bold 27px Georgia;letter-spacing:-1px}button,select,input,textarea{color:inherit;font:inherit;background:white;border:1px solid #d2dcd6;border-radius:12px;padding:11px 15px;max-width:100%}button,select{cursor:pointer}button{font-size:14px;font-weight:600}button:hover{background:#e0ede4}nav button, .link{border:none;background:none}button.on,.primary{background:#174e47;color:white}main,footer{width:92%;max-width:1180px;margin:auto}main{padding:35px 0}footer{border-top:1px solid #dadfd8;padding:21px 0 35px;justify-content:space-between}small,footer,.muted{font-size:14px;color:#526962}h1,h2,h3,p{margin:0 0 14px}h1,h2{font:normal clamp(36px,4vw,54px)/1.1 Georgia;letter-spacing:-1.6px}h2{font-size:33px;letter-spacing:-.8px}h3{font-size:18px}label,.cap{font:bold 11px/1.5 system-ui;letter-spacing:1.5px;text-transform:uppercase;display:block;margin-bottom:9px;color:#427267}.grid{display:grid;grid-template-columns:1.6fr 1fr;gap:20px;margin:23px 0}.card{border-radius:23px;border:1px solid #d9e0d8;background:#fffefa;padding:28px;min-width:0}.map{background:radial-gradient(#78968a26 .85px,transparent 1px) 0 0/17px 17px,#e8efe8;display:flex;flex-direction:column;justify-content:space-between;padding:21px}.spread{justify-content:space-between}.map svg{width:100%;display:block}.pin{cursor:pointer;outline:none}.pin:hover circle,.pin:focus circle{stroke:#092c28;stroke-width:4}.box,.warn{background:#ecf3ec;padding:17px;border-radius:15px;margin:17px 0;font-size:15px}.warn{background:#f9eadc;color:#733c24}a{color:#16685c}hr{border:0;border-top:1px solid #d9e0d8;margin:21px 0}input,textarea,select{width:100%;margin-bottom:14px}input[type=range]{padding:0;accent-color:#16675b}.row button{flex:1}.list{display:grid;gap:6px}.list button{text-align:left}.list span{display:block;font-weight:400;font-size:13px;opacity:.85}.med{grid-template-columns:1fr 2fr;align-items:start}.tabs{gap:7px;margin:17px 0}.tabs button{padding:9px 13px}.big{font:36px Georgia}details{margin:16px 0}summary{cursor:pointer;font-weight:600}.chip{border-radius:30px;background:#fffefaab;padding:6px 11px;font-size:12px}.diagram{font:600 15px system-ui}.track{background:#184e47;color:white}.track .cap{color:#bce5d4}.track button{background:transparent;color:white;border-color:#ffffff55}.track .on{background:#d5eeac;color:#193d37}.track p{margin:0;max-width:870px}
 @media(max-width:820px){.grid{grid-template-columns:1fr}.card{padding:20px}.map{padding:12px 5px}.map .row{padding:0 9px}.list{max-height:192px;overflow:auto}nav{gap:3px;width:100%;justify-content:space-between}nav button{font-size:13px;padding:9px 7px}main{padding:24px 0}header{gap:10px}.diagram{font-size:17px}.brand{font-size:24px}.tabs{gap:5px}.tabs button{font-size:13px;padding:9px}.grid{gap:12px}}
 </style>
-<header><div class=brand><svg width="38" height="38" viewBox="0 0 40 40"><rect width="40" height="40" rx="13" fill="#174e47"/><path d="M7 20h4m4-6v12m5-18v24m5-20v16m5-11v6" stroke="#d6efb1" stroke-linecap="round" stroke-width="3"/></svg>Cadence</div><nav></nav></header><main></main><footer>For learning only · No saved entries <button onclick="downloadApp()">Download blank offline copy ↓</button> <button onclick="page(3)">Sources & safety ↗</button></footer>
+<header><div class=brand><svg width="38" height="38" viewBox="0 0 40 40"><rect width="40" height="40" rx="13" fill="#174e47"/><path d="M7 20h4m4-6v12m5-18v24m5-20v16m5-11v6" stroke="#d6efb1" stroke-linecap="round" stroke-width="3"/></svg>Cadence</div><nav></nav></header><main></main><footer><b>Cadence v2.0.0 · Made by hiuwo</b> For learning only · No saved entries <button onclick="downloadApp()">Download blank offline copy ↓</button> <button onclick="page(3)">Sources & safety ↗</button></footer>
 <script>
-const $=x=>document.querySelector(x),main=$('main'),names=['Brain atlas','Medicines','Session notes','Guide']
+const $=x=>document.querySelector(x),main=$('main'),names=['Explore','Medicines','Notes','Sources','Neuro 101']
 let region=0,scene=0,drug=0
-function page(i){stopLab();$('nav').innerHTML=names.map((n,j)=>'<button class="'+(i===j?'on':'')+'" onclick="page('+j+')">'+n+'</button>').join('');[lab,meds,notes,guide][i]();scrollTo(0,0)}
+function page(i){stopLab();touring=i===4;document.body.classList.toggle('learn',touring);$('nav').innerHTML=[4,0,1,2,3].map(j=>'<button class="'+(i===j?'on':'')+'" onclick="page('+j+')">'+names[j]+'</button>').join('');[lab,meds,notes,guide,learn][i]();scrollTo(0,0)}
 const parts=[
 ['Prefrontal cortex','Planning & attention','Keeps a goal in mind, weighs alternatives and helps you switch strategies. Different parts contribute to different decisions.','Holding the next chord change in mind while ignoring a phone alert.','Under intense stress, working memory can become less reliable. A written cue can take some of the load off.',138,173,18,55,183],
 ['Ventral striatum','Reward & effort','Part of the basal ganglia. It helps link cues and expected outcomes to the effort we are willing to spend.','Hearing a promising loop makes another take feel worth trying.','Some dopamine signals reflect a gap between expected and actual rewards. Enjoyment, learning and willingness to work can diverge.',259,227,14,339,190],
@@ -71,12 +71,12 @@ const drugs=[
 ['Triazolam','Halcion','Benzodiazepine · Short-term insomnia','0.25','','Enhances GABA-A signalling.','May impair memory or alertness. Avoid alcohol. Opioids increase breathing risks. Abrupt withdrawal can be dangerous.',0],
 ['Lamotrigine','Lamictal tablets','Mood stabiliser · Bipolar I maintenance','25 100 150 200','','Used to delay future mood episodes in bipolar I. Its mood mechanism is uncertain. It is not an acute treatment for mania.','Seek immediate medical assessment for any new rash. After an interruption, consult the prescriber before restarting.',0]]
 const link=(url,name)=>'<a target="_blank" rel="noopener noreferrer" href="'+url+'">'+name+' ↗</a>'
-function meds(){main.innerHTML=`<h1>Medicine explorer</h1><p>Look up a name, read the label and explore how elimination works.</p>
+function meds(){main.innerHTML=`<h1>Medicine explorer</h1><button onclick="page(4);chooseTopic(2)">Nicotine & quitting aids →</button><p>Look up a name, read the label and explore how elimination works.</p>
 <div class=warn>Check the full ingredient and release form with a pharmacist. Never use this tool to choose a dose, switch products, combine medicines or decide when to take another dose.</div>
 <div class="grid med"><section class=card><label for=q>Find a medicine</label><input id=q type=search placeholder="Generic name, brand or class" oninput="listing(true)" autocomplete=off><div class=list></div></section><section class=card id=detail></section></div>`;listing()}
-function listing(search=false){let term=$('#q').value.toLowerCase().trim(),ids=drugs.map((d,i)=>i).filter(i=>drugs[i].slice(0,5).join(' ').toLowerCase().includes(term));if(search&&ids.length)drug=ids[0];$('.list').innerHTML=ids.map(i=>'<button class="'+(i===drug?'on':'')+'" onclick="drug='+i+';listing()">'+drugs[i][0]+'<span>'+drugs[i][1]+'</span></button>').join('')||'No match. Check the spelling or ask a pharmacist.'
+function listing(search=false){let term=$('#q').value.toLowerCase().trim(),ids=drugs.map((d,i)=>i).filter(i=>drugs[i].slice(0,5).concat(HKnames[i]).join(' ').toLowerCase().includes(term));if(search&&ids.length)drug=ids[0];$('.list').innerHTML=ids.map(i=>'<button class="'+(i===drug?'on':'')+'" onclick="drug='+i+';listing()">'+drugs[i][0]+'<span>'+drugs[i][1]+'</span></button>').join('')||'No match. Check the spelling or ask a pharmacist.'
 let [n,b,c,s,uk,m,w,h,id]=drugs[drug]
-$('#detail').innerHTML=ids.length?`<div class=cap>${c}</div><h2>${n}</h2><button style="margin-bottom:14px" onclick="agent=drug;route=targets[agent][0];applied=true;comparing=true;page(0)">See synapse comparison →</button><p>${m}</p><div class=box>US · <b>${b}</b><br>${uk||'Check local brands in the national register.'}<br><small>Brands may differ in release profile, strengths and approved uses. Examples only.</small></div><label for=strength>Read a US pack · ${b}</label><select id=strength onchange="pack()"><option value="">Select a labelled strength</option>${s.split(' ').map(v=>'<option value="'+v+'">'+v+' mg</option>').join('')}</select><p id=pack class=muted></p><div class=warn>${w}</div>
+$('#detail').innerHTML=ids.length?`<div class=cap>${c}</div><h2>${n}</h2><button style="margin-bottom:14px" onclick="agent=drug;route=targets[agent][0];applied=true;comparing=true;page(0)">See synapse comparison →</button><p>${m}</p><div class=box>${localBrand(drug)}<hr>US · <b>${b}</b><br>${uk||'Check local brands in the national register.'}<br><small>Brands may differ in release profile, strengths and approved uses. Examples only.</small></div><label for=strength>Read a US pack · ${b}</label><select id=strength onchange="pack()"><option value="">Select a labelled strength</option>${s.split(' ').map(v=>'<option value="'+v+'">'+v+' mg</option>').join('')}</select><p id=pack class=muted></p><div class=warn>${w}</div>
 ${h?`<hr><h3>Elimination simulator</h3><p>Imagine the parent drug level starts at 100% after absorption. What fraction remains as time passes?</p>
 ${drug===4?'<select aria-label="Metabolism example" onchange="simulate(+this.value)"><option value="5.2">Typical extensive metabolisers · 5.2 h</option><option value="21.6">Poor metabolisers · 21.6 h</option></select>':''}
 <div id=sim></div><small>Illustrative exponential decay using a mean half-life. Excludes absorption, ongoing release, repeated doses, active metabolites and interactions. Individual levels vary. This cannot predict effectiveness, impairment or safe timing.</small>`:'<p class=muted>Label view only. No elimination model included for this product.</p>'}
@@ -91,7 +91,8 @@ const prompts=['When did things change? How long did it last?','Sleep hours and 
 function notes(){main.innerHTML=`<h1>Session notes</h1><p>Prepare for an appointment. Entries stay in this tab’s memory and clear on reload. Avoid identifying details.</p><div class=grid><div class=card>${prompts.map((p,i)=>'<label for=t'+i+'>'+p+'</label><textarea autocomplete=off id=t'+i+' oninput="memory['+i+']=this.value"></textarea>').join('')}<div class=row><button class=primary onclick="copyNotes()">Copy for appointment</button><button onclick="memory.fill('');notes()">Clear notes</button></div><p id=status role=status></p></div><div class=card><h2>What changed?</h2><p>If a medicine seems to help, describe one observable change. For example, “I started rehearsing earlier on three days, but I also slept less.”</p><p>Distinguish feeling tired after poor sleep from needing much less sleep and still feeling unusually energetic. Include any racing thoughts, impulsive spending or irritability.</p><div class=box>Could sleep, deadlines, caffeine or a medicine change explain the pattern? What should I monitor, and when should I call?</div>${urgent}</div></div>`;memory.forEach((v,i)=>$('#t'+i).value=v)}
 async function copyNotes(){let t=memory.map((v,i)=>prompts[i]+'\n'+v).join('\n\n');try{await navigator.clipboard.writeText(t);$('#status').textContent='Copied to your device clipboard.'}catch{$('#status').innerHTML='<textarea aria-label="Select and copy notes" readonly></textarea>';$('#status textarea').value=t;$('#status textarea').select()}}
 const urgent='<div class=warn>Contact the psychiatrist promptly for new highs, a reduced need for sleep, risky behaviour or worsening lows, especially after a medication change. Seek emergency help now for immediate danger, suicidal intent, severe confusion, slowed breathing or difficulty waking.</div>'
-function guide(){main.innerHTML=`<h1>Guide & sources</h1><div class=grid><section class=card><h2>Patterns over time</h2><h3>ADHD</h3><p>Persistent difficulties with attention or impulsivity across settings, beginning in childhood, are different from a sudden change in energy. Deadline-driven work alone cannot establish ADHD.</p><h3>Depression</h3><p>Low mood or loss of interest can come with sleep, energy and concentration changes. Tell the clinician about periods of unusually high energy too.</p><h3>Bipolar disorder</h3><p>Assessment considers distinct changes in mood, activity, sleep, duration and functioning. A productive evening followed by exhaustion is insufficient for a diagnosis. Antidepressants can trigger mania or hypomania in some people.</p>${urgent}<p>Continue to follow the prescriber’s instructions. A pharmacist can check the complete list for interactions. The app covers selected warnings only.</p></section><section class=card><h2>Further reading</h2>${['bipolar-disorder','depression','attention-deficit-hyperactivity-disorder-adhd'].map((slug,i)=>'<p>'+link('https://www.nimh.nih.gov/health/topics/'+slug,'NIMH · '+['Bipolar disorder','Depression','ADHD'][i])+'</p>').join('')}<p>${link('https://pmc.ncbi.nlm.nih.gov/articles/PMC4816215/','Stress and prefrontal networks')}</p><p>${link('https://pmc.ncbi.nlm.nih.gov/articles/PMC4491543/','Reward and decision signals')}</p><p>${link('https://www.fda.gov/drugs/drug-safety-and-availability/fda-requiring-boxed-warning-updated-improve-safe-use-benzodiazepine-drug-class','FDA · Benzodiazepine safety')}</p><p>${hk}</p><hr><p>See individual medicine entries for label links. The simulator uses US prescribing information, section 12.3, and the formula 100 × ½<sup>time / half-life</sup>.</p><p>The atlas combines several depths in one drawing. Studio examples illustrate possible experiences. They cannot show what is happening in an individual brain.</p></section></div>`}
+function guide(){main.innerHTML=`<h1>Guide & sources</h1><details><summary>Sources for the guided tour</summary><p>These sources cover the anatomy, example circuits and medicine actions. The 3D surfaces are hand-modelled approximations. They are not segmented scan data.</p>${[
+['Brain divisions','https://www.ncbi.nlm.nih.gov/books/NBK10926/'],['Deep structures on MRI','https://pmc.ncbi.nlm.nih.gov/articles/PMC4202840/'],['Attention and its messengers','https://pmc.ncbi.nlm.nih.gov/articles/PMC6140347/'],['Depression and reward','https://pmc.ncbi.nlm.nih.gov/articles/PMC8617037/'],['Antidepressants and ADHD medicines','https://www.nimh.nih.gov/health/topics/mental-health-medications'],['Nicotine gum','https://www.cdc.gov/tobacco/campaign/tips/quit-smoking/quit-smoking-medications/how-to-use-quit-smoking-medicines/how-to-use-nicotine-gum.html'],['Varenicline and nicotine competition','https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=38be1217-cd55-416a-bf4b-6ede6bfd3727'],['Acetylcholine signalling','https://pmc.ncbi.nlm.nih.gov/articles/PMC5682336/']].map(([n,url])=>'<p>'+link(url,n)+'</p>').join('')}</details><div class=grid><section class=card><h2>Patterns over time</h2><h3>ADHD</h3><p>Persistent difficulties with attention or impulsivity across settings, beginning in childhood, are different from a sudden change in energy. Deadline-driven work alone cannot establish ADHD.</p><h3>Depression</h3><p>Low mood or loss of interest can come with sleep, energy and concentration changes. Tell the clinician about periods of unusually high energy too.</p><h3>Bipolar disorder</h3><p>Assessment considers distinct changes in mood, activity, sleep, duration and functioning. A productive evening followed by exhaustion is insufficient for a diagnosis. Antidepressants can trigger mania or hypomania in some people.</p>${urgent}<p>Continue to follow the prescriber’s instructions. A pharmacist can check the complete list for interactions. The app covers selected warnings only.</p></section><section class=card><h2>Further reading</h2>${['bipolar-disorder','depression','attention-deficit-hyperactivity-disorder-adhd'].map((slug,i)=>'<p>'+link('https://www.nimh.nih.gov/health/topics/'+slug,'NIMH · '+['Bipolar disorder','Depression','ADHD'][i])+'</p>').join('')}<p>${link('https://pmc.ncbi.nlm.nih.gov/articles/PMC4816215/','Stress and prefrontal networks')}</p><p>${link('https://pmc.ncbi.nlm.nih.gov/articles/PMC4491543/','Reward and decision signals')}</p><p>${link('https://www.fda.gov/drugs/drug-safety-and-availability/fda-requiring-boxed-warning-updated-improve-safe-use-benzodiazepine-drug-class','FDA · Benzodiazepine safety')}</p><p>${hk}</p><hr><p>See individual medicine entries for label links. The simulator uses US prescribing information, section 12.3, and the formula 100 × ½<sup>time / half-life</sup>.</p><p>The atlas combines several depths in one drawing. Studio examples illustrate possible experiences. They cannot show what is happening in an individual brain.</p></section></div>`}
 </script><style>
 #lab{display:grid;grid-template-columns:1.52fr 1fr;gap:16px;margin:15px 0 22px;align-items:stretch}
 #lab section{min-width:0;border-radius:22px;overflow:hidden}
@@ -137,6 +138,26 @@ main>.spread button,#micro .row button{flex:none}#control label{margin:0;min-wid
 #signGuide small{display:block;margin:8px 0}
 #labnote{font-size:14px;color:#48615d;margin:12px 0}
 @media(max-width:850px){#lab{grid-template-columns:1fr}#control{grid-template-columns:1fr 1fr;gap:9px}#control label:first-child{grid-column:1/-1}#control select{padding:6px;font-size:14px}#control label{margin:0}#mode button{flex:1;padding:4px 7px;font-size:13px}#orbit .row{padding:12px}#orbit button{font-size:12px;padding:6px 8px}}
+#lab{display:block}#orbit{position:relative;top:auto;overflow:visible}
+#below{display:grid;grid-template-columns:1fr 1.12fr;gap:18px;align-items:start;margin-top:18px}
+#details #key{padding:0;color:inherit}#details #key button{padding:7px 11px}
+#details #legend{background:#e5f1ea;color:#164f49;border-radius:12px;margin-bottom:14px}
+#details #legend strong{color:#164f49}#details #refs{font-size:14px}
+#control{margin:10px 0 17px}#world{max-height:none}
+#orbit #topMap{padding:15px 20px 0}#orbit #split{background:#d3efab;color:#153d36;border:1px solid #d3efab;font-weight:700}
+#orbit #split.on{background:#efffe0}#layers{margin:0;position:relative}
+#layers summary{border:1px solid #ffffff38;border-radius:12px;padding:7px 11px;font-size:13px}
+#layers div{position:absolute;right:0;top:44px;display:grid;min-width:155px;padding:10px;background:#102e36;box-shadow:0 5px 20px #0004;border-radius:13px;gap:6px;z-index:5}
+#mapHint{text-align:center;color:#c0d2cf;font-size:13px;padding:0 15px 13px}
+#hierarchy{border-top:1px solid #ffffff25;padding:14px 18px 18px;background:#00101633;border-radius:0 0 22px 22px}
+#divisions,#branches{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#branches:not(:empty){margin-top:10px}
+#orbit #divisions button{font-size:14px}#orbit #branches button{background:transparent;border-color:transparent;padding:5px 8px}
+#orbit #branches button[aria-pressed=true]{border-color:var(--tone);color:var(--tone)}
+#branches i,#location i{display:inline-block;background:var(--tone);width:10px;height:10px;margin-right:7px;border-radius:50%}
+#location{margin:10px 3px 0;font-size:14px;color:#c5d9d7}#location strong{color:white}
+#location>div{margin:3px 0}#location span{color:var(--tone);font-weight:650}
+@media(max-width:790px){#below{grid-template-columns:1fr}#micro{grid-row:1}#orbit #topMap{padding:10px 8px 0;gap:5px}#orbit #topMap button,#layers summary{font-size:12px;padding:7px}#hierarchy{padding:10px}#orbit #divisions button{font-size:12px;padding:6px 8px}#mapHint{font-size:12px}#location{font-size:13px}#topMap>div{gap:3px}#orbit #branches button{font-size:12px}}
 </style>
 <script>
 const nodes=[
@@ -152,27 +173,35 @@ const routes=[
 const targets=[[0,3,1,2],[4,3,1],[4,3,1],[4],[3,1],[0,2,3,1],[0,2,3,1],[5],[5],[6]]
 const actions=['Bupropion and its metabolites affect dopamine and noradrenaline uptake. The model simplifies a weak uptake effect.','Venlafaxine and its active metabolite inhibit serotonin and noradrenaline uptake. Their relative effects vary.','Duloxetine inhibits serotonin and noradrenaline uptake.','Sertraline primarily inhibits the serotonin transporter.','Atomoxetine selectively inhibits NET. It can indirectly affect cortical dopamine clearance.','Methylphenidate inhibits dopamine and noradrenaline transporters.','Lisdexamfetamine becomes dexamfetamine, which promotes monoamine release and inhibits uptake. Release here includes simplified transporter-mediated efflux.','Alprazolam enhances the response of susceptible GABA-A receptors when GABA binds.','Triazolam enhances the response of susceptible GABA-A receptors when GABA binds.','A proposed mechanism from laboratory studies involves voltage-sensitive sodium channels and reduced glutamate release. Its role in bipolar maintenance is unknown.']
 let comparing=true,focusStep=-1,refSyn,route=0,agent=0,applied=false,spin=false,shell=true,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,yaw=-.28,pitch=.15,clock=0,raf,dirty=true,model,hit=[],base,ctx,syn
-function lab(){
-main.innerHTML=`<div class="row spread"><h1>Brain pathways</h1><button onclick="stopLab();atlas()">2D atlas & studio exercise →</button></div>
-<div id=control><label>01 &nbsp; Pathway<select id=route onchange="route=+this.value;syncLab()">${routes.map((r,j)=>'<option value="'+j+'">'+r[0]+' · '+r[3]+'</option>').join('')}</select></label>
+function lab(){clearFocus();expanded=false;spread=0;spin=false;allNames=false;shell=showAreas=lobes=true;if(touring){applied=false;route=0;yaw=-.28;pitch=.15}
+main.innerHTML=`<div id=tour hidden></div><div id=freeHead class="row spread"><h1>Brain pathways</h1><button onclick="stopLab();atlas()">2D atlas & studio exercise →</button></div>
+<div id=control><label>01 &nbsp; Pathway<select id=route onchange="route=+this.value;clearFocus();syncLab()">${routes.map((r,j)=>'<option value="'+j+'">'+r[0]+' · '+r[3]+'</option>').join('')}</select></label>
 <label>02 &nbsp; Medicine<select id=agent onchange="agent=+this.value;applyChoice()">${drugs.map((d,j)=>'<option value="'+j+'">'+d[0]+' · '+d[1]+'</option>').join('')}</select></label>
 <div id=mode><button onclick="applied=false;syncLab()">Baseline</button><button onclick="applyChoice()">Apply</button></div></div>
-<div id=labnote></div>
-<div id=lab><section id=orbit><div class="row spread"><small>Drag to rotate · Tap a structure</small><div><button id=lobes onclick="lobes=!(lobes&&shell);chosenLobe=-1;if(lobes)shell=true;syncLab()">Lobes</button> <button id=areas onclick="showAreas=!showAreas;deepFocus=-1;syncLab()">Structures</button> <button id=namesBtn onclick="allNames=!allNames;showAreas=true;syncLab()">All labels</button> <button id=spin onclick="spin=!spin;syncLab()">Orbit</button> <button id=shell onclick="shell=!shell;chosenLobe=-1;syncLab()">Cortex</button> <button onclick="spin=false;yaw=-.28;pitch=.15;deepFocus=chosenLobe=-1;syncLab()">Reset</button></div></div><canvas id=world width=1360 height=884 aria-label="Rotatable schematic of selected brain projection"></canvas><div id=lobeKey class=lobekey></div><div id=deepKey class=lobekey></div><div id=key></div><div id=legend aria-live=polite></div></section>
+<div id=lab><section id=orbit>
+<div class="row spread" id=topMap><div><button id=split onclick="separate()">Pull apart</button><button id=spin onclick="spin=!spin;syncLab()">Orbit</button><button onclick="resetView()">Reset</button></div>
+<div><button id=namesBtn onclick="allNames=!allNames;showAreas=true;syncLab()">All labels</button><details id=layers><summary>Layers</summary><div><button id=lobes onclick="lobes=!lobes;shell=true;syncLab()">Region colours</button><button id=areas onclick="showAreas=!showAreas;syncLab()">Structures</button><button id=shell onclick="shell=!shell;syncLab()">Surface</button></div></details></div></div>
+<canvas id=world aria-label="Rotatable schematic. Use the anatomy controls below to explore each division."></canvas>
+<div id=mapHint></div>
+<div id=hierarchy><div id=divisions></div><div id=branches></div><div id=location aria-live=polite></div></div>
+</section>
+<div id=lesson hidden></div><div id=nextRow hidden></div><div id=exploreExtra hidden></div><div id=below><section class=card id=details><div class=cap>Selected pathway</div><h2 id=path></h2><div id=legend aria-live=polite></div><p id=about></p><div id=key></div><p id=labnote></p><div id=refs></div></section>
 <section class=card id=micro><div class="row spread"><span class=cap>Synapse · magnified</span><button id=pause onclick="paused=!paused;spin=false;syncLab()"></button></div><div class="row spread"><h2 id=chemical></h2><button id=compare onclick="comparing=!comparing;syncLab()"></button></div><div id=signal aria-live=polite></div><details id=signGuide><summary>Compare all five transmitters</summary><small>Choose an example to see its synapse. Excitation raises the chance of a spike. Inhibition lowers it. Modulation changes how a cell responds to other inputs.</small><div id=signRows></div><small>These labels describe the receiving cell. Inhibiting another inhibitory neuron can increase activity further along the circuit. A medicine’s effect on mood cannot be read from this sign.</small></details><div id=pair><div class=cap>Baseline</div><canvas id=reference width=880 height=458 aria-label="Baseline synapse without the selected medicine"></canvas></div><div class=cap id=current></div><canvas id=cleft width=880 height=458></canvas><div id=focusTabs></div><p id=inspect></p><div id=explain></div></section></div>
-<section class=card><div class=cap>Follow the signal</div><h2 id=path></h2><p id=about></p><div id=refs></div></section>`
+</div>`
+for(let q of ['#tour','#nextRow','#exploreExtra'])$(q).hidden=!touring
+for(let q of ['#freeHead','#control'])$(q).hidden=touring
 ctx=$('#world').getContext('2d');syn=$('#cleft').getContext('2d');ctx.scale(2,2);syn.scale(2,2);refSyn=$('#reference').getContext('2d');refSyn.scale(2,2)
 for(let cv of [$('#cleft'),$('#reference')]){cv.style.cursor='pointer';cv.onclick=e=>{let x=e.offsetX/cv.clientWidth,y=e.offsetY/cv.clientHeight;inspectStep(x>.68&&y<.64?2:y>.54?1:0)}}
-base=document.createElement('canvas');base.width=680;base.height=442
+base=document.createElement('canvas');resizeAtlas();window.onresize=resizeAtlas
 let world=$('#world'),drag
 world.onpointerdown=e=>{world.setPointerCapture(e.pointerId);spin=false;$('#spin').className='';drag=[e.clientX,e.clientY,yaw,pitch]}
 world.onpointermove=e=>{if(!drag)return;yaw=drag[2]+(e.clientX-drag[0])*.009;pitch=Math.max(-1.5,Math.min(1.5,drag[3]-(e.clientY-drag[1])*.009));dirty=true}
-world.onpointerup=e=>{if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<7){let k=680/world.clientWidth;if(pickArea(e.offsetX*k,e.offsetY*k)){drag=null;return}let h=hit.find(p=>Math.hypot(p[0]-e.offsetX*k,p[1]-e.offsetY*k)<19);if(h){route=h[2];syncLab()}}drag=null}
+world.onpointerup=e=>{if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<7){let k=W/world.clientWidth;if(touring&&lesson>=2){drag=null;return}if(pickArea(e.offsetX*k,e.offsetY*k)){drag=null;return}let h=hit.find(p=>Math.hypot(p[0]-e.offsetX*k,p[1]-e.offsetY*k)<19);if(h){clearFocus();route=h[2];syncLab()}else if(mask&&shell){let g=mask[Math.floor(e.offsetY*k)*W+Math.floor(e.offsetX*k)]-1;if(g>=0){if(touring&&lesson===0)chooseDivision(parents[g]);else selectGroup(g)}}}drag=null}
 world.onpointercancel=()=>drag=null
 syncLab();let last=performance.now()
-function frame(t){let dt=Math.min(.07,(t-last)/1000);if(dt>.03||dirty){last=t;if(!paused)clock+=dt;if(spin){yaw+=dt*.27;dirty=true}if(dirty||!paused){paint();micro()}}raf=requestAnimationFrame(frame)}raf=requestAnimationFrame(frame)}
-function stopLab(){cancelAnimationFrame(raf)}
-function applyChoice(){
+function frame(t){let dt=Math.min(.07,(t-last)/1000);if(dt>.03||dirty){last=t;let goal=expanded?1:0;if(spread!==goal){spread=matchMedia('(prefers-reduced-motion: reduce)').matches?goal:spread+Math.sign(goal-spread)*Math.min(Math.abs(goal-spread),dt*1.8);dirty=true}if(!paused)clock+=dt;if(touring&&lesson===4){if(phaseLock<0){labTime+=dt/8;drawDemo()}dirty=false;return raf=requestAnimationFrame(frame)}if(spin){yaw+=dt*.27;dirty=true}if(dirty||!paused&&(!touring||lesson>=2)){paint();if(!touring)micro()}}raf=requestAnimationFrame(frame)}raf=requestAnimationFrame(frame)}
+function stopLab(){window.onresize=null;cancelAnimationFrame(raf)}
+function applyChoice(){clearFocus();
 applied=true
 if(!targets[agent].includes(route))route=targets[agent][0]
 syncLab()
@@ -205,16 +234,15 @@ let [sym,kind,colour]=kinds[signs[j]]
 return '<button aria-pressed="'+(routes[j][3]===routes[route][3])+'" onclick="route='+j+';syncLab()">'+routes[j][3]+'<span style="color:'+colour+'">'+sym+' '+(j===4?'Inhibitory at 5-HT₁A':kind)+'</span></button>'
 }).join('')
 }
-function syncLab(){
+let tracked=new Set()
+function syncLab(){if(touring)tracked=focusNodes()
 let [n,a,b,chem,uptake,rec,col,desc]=routes[route],on=effect()
 $('#route').value=route;$('#agent').value=agent
-$('#lobeKey').hidden=!(lobes&&shell)
 refreshGroups()
-$('#lobeKey').innerHTML='<b class="keyTitle">Cerebral lobes</b>'+lobeKey()+'<small>'+lobeInfo()+'</small>'
 ;['#lobes','#areas','#namesBtn','#spin','#shell','#mode button:first-child','#mode button:last-child'].forEach((q,j)=>{let v=[lobes&&shell,showAreas,showAreas&&allNames,spin,shell,!applied,applied][j];$(q).className=v?'on':'';$(q).setAttribute('aria-pressed',v)})
 $('#pause').textContent=paused?'Play':'Pause'
 $('#labnote').textContent='Label colours show anatomical location. Pathway colours identify transmitters. Bright lines mark your selection'+(applied?' and routes related to the medicine':'')+'. Line width and particles do not measure connection strength or clinical benefit.'
-$('#key').innerHTML='<div style="margin-bottom:7px">'+(applied?'Related examples · '+drugs[agent][0]:'Select a pathway')+'</div>'+routes.map((r,j)=>applied&&!targets[agent].includes(j)?'':'<button onclick="route='+j+';syncLab()" style="'+(j===route?'border-color:white':'')+'"><b style="background:'+r[6]+'"></b>'+r[0]+'</button>').join('')
+$('#key').innerHTML='<div style="margin-bottom:7px">'+(applied?'Related examples · '+drugs[agent][0]:'Select a pathway')+'</div>'+routes.map((r,j)=>applied&&!targets[agent].includes(j)?'':'<button onclick="route='+j+';clearFocus();syncLab()" style="'+(j===route?'border-color:white':'')+'"><b style="background:'+r[6]+'"></b>'+r[0]+'</button>').join('')
 $('#chemical').textContent=chem;showEffect()
 $('#cleft').setAttribute('aria-label',chem+' release, '+uptake+' uptake and '+rec+' receptor. '+kinds[signs[route]][1])
 let indirect=route===1&&[1,2,4].includes(agent)
@@ -236,12 +264,13 @@ $('#inspect').textContent=focusStep<0?'Tap a structure or select a step to inspe
 $('#explain').innerHTML='<div class=box><b>'+title+'</b><p>'+(!applied?'Released molecules can bind receptors or be cleared by transporters. Compare with Apply.':!on?'Choose a highlighted route to see the selected mechanism. Other indirect effects are possible.':actions[agent]+(route===1?' Nearby noradrenergic fibres use NET to clear some dopamine. This example illustrates a possible indirect effect on dopamine clearance.':''))+'</p></div><p><b>'+uptake+'</b> · '+['Dopamine','Noradrenaline','Serotonin','GABA','Excitatory amino acid'][['DAT','NET','SERT','GAT','EAAT'].indexOf(uptake)]+' transporter</p><p><b>'+rec+'</b> · '+['Different dopamine receptor families can have opposing effects.','This dopamine receptor modulates intracellular signalling.','Dopamine can affect distinct striatal cells differently.','An adrenergic receptor involved in prefrontal regulation.','A serotonin receptor that often reduces neuronal excitability.','GABA opens a chloride channel, usually inhibiting mature neurons.','An ion channel that usually excites the receiving cell.'][route]+'</p>'
 $('#path').textContent=nodes[a][0]+' → '+nodes[b][0];$('#about').textContent=desc+' Structures are approximate, enlarged and shown on one side. The local neuron is an example cell within the amygdala circuit. Synaptic and diffuse signalling are simplified.'
 $('#refs').innerHTML=link('https://pmc.ncbi.nlm.nih.gov/articles/PMC'+[11267480,6140347,11267480,8609644,7326349,4303399,3418680][route]+'/','Circuit reading')+' · '+link(route===5?'https://www.ncbi.nlm.nih.gov/books/NBK551683/':'https://pmc.ncbi.nlm.nih.gov/articles/PMC'+[3476631,668892522,3476631,668892522,12347231,0,2901239][route]+'/','Receptor effects')+' · '+link('https://www.ncbi.nlm.nih.gov/books/NBK575742/','Lobe anatomy')+' · '+link('https://www.ncbi.nlm.nih.gov/books/NBK10926/','Brain divisions')+' · '+link('https://www.ncbi.nlm.nih.gov/books/NBK10906/','Auditory thalamus')+' · <button class=link onclick="drug=agent;page(1)">'+drugs[agent][0]+' label & safety →</button><br><small>Educational model only. It cannot predict mood, prescribe doses or establish that one circuit causes a symptom.</small>'
+if(touring)tourPage()
 dirty=true}
 </script>
 <script>
 const {sin,cos,PI}=Math
 function rotate([x,y,z]){let u=x*cos(yaw)+z*sin(yaw),v=z*cos(yaw)-x*sin(yaw);return [u,y*cos(pitch)-v*sin(pitch),v*cos(pitch)+y*sin(pitch)]}
-function project(p){let [x,y,z]=rotate(p),f=1.23*920/(920-z);return [340+x*f,210+y*f,z]}
+function project(p){let [x,y,z]=rotate(p),f=scaleView*1550/(1550-z);return [W/2+x*f,H/2+y*f,z]}
 function surface(){
 let pts=[],faces=[]
 for(let side of [-1,1])for(let part of [0,1,2]){
@@ -253,46 +282,73 @@ let u=j*2*PI/N,v=(i/M-.5)*PI,x=cos(u)*cos(v),y=sin(v),z=sin(u)*cos(v)
 let a=x+.09*sin(y*9+z*5)+.047*cos(14*z-4*x),b=y+.07*cos(11*x-4*z)+.055*sin(10*z+y*6)
 let groove=part===1?Math.pow(.5+.5*sin(54*y+2*x),2):part===2?0:Math.pow(.5+.5*sin(a*21+b*13+sin(7*b)*3+9*z+2*cos(b*13-3*a+4*z)),4)
 let r=1-.09*groove
-pts.push(part===0?[192*x*r+7*y, -24+124*y*r+14*x+14*Math.max(0,y)*cos(x*5),side*(64+63*z*r)*(1-.17*x*x),groove,x,y]:part===1?[101+77*x*r,81+47*y*r,side*(37+38*z*r),groove]:[44+22*x+17*y,100+69*y,24*z,0])
+pts.push(part===0?[192*x*r+7*y, -24+124*y*r+14*x+14*Math.max(0,y)*cos(x*5),side*(64+63*z*r)*(1-.17*x*x),groove,x,y]:part===1?[101+77*x*r,81+47*y*r,side*(37+38*z*r),groove,9]:[44+22*x+17*y,100+69*y,24*z,0])
 if(i&&j){let k=start+i*(N+1)+j;faces.push([k-N-2,k-N-1,k,k-1])}
 }}
-return [pts,faces]}
+return subdivide(pts,faces)}
+function subdivide(pts,faces){
+let vertices=[],quads=[],index=new Map(),edges=new Map()
+function vertex(k,g){
+let key=k*12+g
+if(!index.has(key)){index.set(key,vertices.length);vertices.push([...pts[k].slice(0,4),g])}
+return index.get(key)}
+for(let f of faces){
+let q=pts[f[0]],X=0,Y=0,g
+if(q.length===6){
+for(let k of f){X+=pts[k][4]/4;Y+=pts[k][5]/4}
+let central=-.085-.24*Y+.028*Math.sin(13*Y),lateral=.27-.39*X+.032*Math.sin(8*X)
+g=X>.638+.115*Y?3:X>-.56&&Y>lateral?2:X<central?0:1
+}else g=q.length===5?9:q[1]<116?7:10
+quads.push(f.map(k=>vertex(k,g)))
+for(let i=0;i<4;i++){
+let a=f[i],b=f[(i+1)%4],key=Math.min(a,b)*pts.length+Math.max(a,b),other=edges.get(key)
+if(other===undefined)edges.set(key,g)
+else if(other!==g){
+for(let j of [other,g]){
+let [x,y,z]=centres[j],centre=vertices.length
+vertices.push([x,y,Math.sign(pts[a][2])*z*.65,.45,j])
+quads.push([vertex(a,j),vertex(b,j),centre,centre,true])
+}}}}
+return [vertices,quads]}
+
 function renderShell(){
-let c=base.getContext('2d');c.clearRect(0,0,680,442)
+let c=base.getContext('2d');c.clearRect(0,0,W,H)
 if(!shell)return
 model??=surface()
-let [pts,faces]=model,p=pts.map(q=>{let v=project(q);if(q.length>4)v.push(q[4],q[5]);return v}),image=c.createImageData(680,442),data=image.data,depth=new Float32Array(680*442).fill(-500)
-let mask=new Uint8Array(680*442)
-function tri(A,B,C,shade){
+let [pts,faces]=model,p=pts.map(q=>project(moved(q,q[4]))),image=c.createImageData(W,H),data=image.data,depth=new Float32Array(W*H).fill(-1000)
+mask=new Uint8Array(W*H)
+function tri(A,B,C,shade,id){
 let x=A[0],y=A[1],bx=B[0]-x,by=B[1]-y,cx=C[0]-x,cy=C[1]-y,d=bx*cy-by*cx
 if(Math.abs(d)<.01)return
-let x0=Math.max(0,Math.ceil(Math.min(x,B[0],C[0]))),x1=Math.min(679,Math.max(x,B[0],C[0])),y0=Math.max(0,Math.ceil(Math.min(y,B[1],C[1]))),y1=Math.min(441,Math.max(y,B[1],C[1]))
+let x0=Math.max(0,Math.ceil(Math.min(x,B[0],C[0]))),x1=Math.min(W-1,Math.max(x,B[0],C[0])),y0=Math.max(0,Math.ceil(Math.min(y,B[1],C[1]))),y1=Math.min(H-1,Math.max(y,B[1],C[1]))
 for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){
 let u=((i-x)*cy-(j-y)*cx)/d,v=((j-y)*bx-(i-x)*by)/d
 if(u<-.001||v<-.001||u+v>1.001)continue
-let k=j*680+i,z=A[2]+(B[2]-A[2])*u+(C[2]-A[2])*v
+let k=j*W+i,z=A[2]+(B[2]-A[2])*u+(C[2]-A[2])*v
 if(z<=depth[k])continue
 depth[k]=z
-let id=0
-if(lobes&&A.length>3){
-let X=A[3]+u*(B[3]-A[3])+v*(C[3]-A[3]),Y=A[4]+u*(B[4]-A[4])+v*(C[4]-A[4])
-let central=-.085-.24*Y+.028*Math.sin(13*Y),lateral=.27-.39*X+.032*Math.sin(8*X)
-id=X>.638+.115*Y?4:X>-.56&&Y>lateral?3:X<central?1:2
-}
-mask[k]=id;k*=4;data[k]=shade;data[k+1]=shade+39;data[k+2]=shade+42;data[k+3]=255
+shade=A[3]+u*(B[3]-A[3])+v*(C[3]-A[3]);mask[k]=id;k*=4;data[k]=shade;data[k+1]=shade+39;data[k+2]=shade+42;data[k+3]=255
 }}
+for(let a of p){a.push(0,0)}
 for(let f of faces){
+if(f[4]&&spread===0)continue
 let A=p[f[0]],B=p[f[1]],C=p[f[2]],D=p[f[3]],x=C[0]-A[0],y=C[1]-A[1],z=C[2]-A[2],u=D[0]-B[0],v=D[1]-B[1],w=D[2]-B[2]
 let nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u,len=Math.sqrt(nx*nx+ny*ny+nz*nz)||1
 let light=Math.max(0,(-.34*nx-.69*ny+.61*nz)*Math.sign(nz)/len)
 let val=39+113*light+24*nz*nz/(len*len)-52*pts[f[0]][3]
-tri(A,B,C,val);tri(A,C,D,val)
+for(let a of [A,B,C,D]){a[3]+=val;a[4]++}
+}
+for(let a of p)a[3]/=a[4]||1
+for(let f of faces){
+if(f[4]&&spread===0)continue
+let A=p[f[0]],B=p[f[1]],C=p[f[2]],D=p[f[3]],id=pts[f[0]][4]+1
+tri(A,B,C,0,id);if(!f[4])tri(A,C,D,0,id)
 }
 if(lobes)for(let j=0;j<mask.length;j++){
 let id=mask[j];if(!id)continue
-let k=j*4,tint=lobeTints[id-1],amount=chosenLobe<0?.58:chosenLobe===id-1?.94:.1
+let k=j*4,tint=touring&&lesson===0?tones[[1,6,9][parents[id-1]]]:tones[id-1],amount=touring&&lesson>=2?.02:division<0?.62:lit(id-1)?.95:.06
 let edge=false
-for(let d of [-680,680,-1,1])if(mask[j+d]&&mask[j+d]!==id){edge=true;break}
+for(let d of [-W,W,-1,1])if(mask[j+d]&&mask[j+d]!==id){edge=true;break}
 let lum=.44+data[k]/210
 for(let channel=0;channel<3;channel++)data[k+channel]=edge?248:(1-amount)*data[k+channel]+amount*tint[channel]*lum
 }
@@ -302,28 +358,58 @@ function line(c,a,b,col,w){c.beginPath();c.moveTo(...a);c.lineTo(...b);c.strokeS
 function pill(c,x,y,w,h,col,r=9){c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
 const locationNames=['Frontal lobe','Basal ganglia','Basal ganglia','Medial temporal lobe','Medial temporal lobe','Midbrain','Midbrain','Pons','Brainstem','Amygdala','Diencephalon','Brainstem']
 const locationGroup=[0,4,4,2,2,6,6,7,8,2,5,6]
-const palette=['#76e4bf','#9cbdff','#ffbc80','#d9a8ff','#ffe46f','#ff95be','#76e3fa','#a8ed8d','#c4cbff']
+const palette=['#76e4bf','#9cbdff','#ffbc80','#d9a8ff','#ffe46f','#ff95be','#76e3fa','#a8ed8d','#c4cbff','#65d690','#b6db76']
 const areaColours=locationGroup.map(g=>palette[g])
 let deepFocus=-1
-const deepItems=[
-['Basal ganglia','The dorsal and ventral striatum lie deep within the cerebral hemispheres. Both belong to the basal ganglia. The substantia nigra also participates in this system and is shown by its location in the midbrain.'],
-['Thalamus','Diencephalon · The thalamus sits above the midbrain and relays signals to the cerebral cortex. It is shown as an anatomical landmark. Selecting it leaves the synapse unchanged.'],
-['Midbrain','Brainstem · The midbrain contains the ventral tegmental area (VTA) and substantia nigra. The dashed outline surrounds their approximate location.'],
-['Pons','Brainstem · The locus coeruleus sits in the upper pons, just below the midbrain.'],
-['Raphe nuclei','Brainstem · These nuclei extend through the midbrain, pons and medulla. A single marker represents the group.']]
-function focusDeep(j){
-deepFocus=deepFocus===j?-1:j;chosenLobe=-1;showAreas=true;syncLab()
+const tones=palette.map(hex=>hex.slice(1).match(/../g).map(v=>parseInt(v,16)))
+let division=-1,group=-1,spread=0,expanded=false,W=960,H=490,scaleView=1,mask=null
+const divisions=['Forebrain','Midbrain','Hindbrain']
+const parents=[0,0,0,0,0,0,1,2,3,2,2]
+const groups=['Frontal lobe','Parietal lobe','Temporal lobe','Occipital lobe','Basal ganglia','Diencephalon','Midbrain','Pons','Raphe nuclei','Cerebellum','Medulla']
+const crumbs=['Forebrain › Cerebrum › Frontal lobe','Forebrain › Cerebrum › Parietal lobe','Forebrain › Cerebrum › Temporal lobe','Forebrain › Cerebrum › Occipital lobe','Forebrain › Cerebrum › Basal ganglia › Striatum','Forebrain › Diencephalon','Midbrain','Hindbrain › Pons','Brainstem › Midbrain, pons and medulla','Hindbrain › Cerebellum','Hindbrain › Medulla']
+const childNames=['Prefrontal cortex','','Amygdala and hippocampus','','Dorsal and ventral striatum','Thalamus','VTA and substantia nigra','Locus coeruleus','Raphe nuclei','','']
+const groupNotes=['The prefrontal cortex helps you hold a goal in mind, like remembering the next chord while playing.','The parietal lobe helps combine sensory information, such as where your fingers are on a keyboard.','The amygdala helps identify what matters, including threats. The hippocampus helps you remember events in context. Both sit deep in the temporal lobe.','The occipital lobe helps process what you see, including shapes on a page of music.','The striatum helps select actions and learn from rewards. Its curved upper part includes the caudate nucleus and putamen. The substantia nigra also contributes to basal ganglia circuits, but is located in the midbrain.','The thalamus relays signals to the cortex, including information about sounds.','The midbrain is also the upper part of the brainstem. The ventral tegmental area (VTA) and substantia nigra send dopamine signals involved in learning and movement.','The locus coeruleus in the upper pons sends noradrenaline to help regulate alertness.','This group runs along the brainstem. One marker represents several nuclei.','The cerebellum helps coordinate movement and timing, like keeping both hands together on the beat.','The medulla is the lowest part of the brainstem and helps control breathing.']
+const groupOffsets=[[-112,-50,0],[12,-110,0],[-124,124,0],[149,-36,0],[-45,-10,0],[54,-13,0],[0,36,0],[55,72,0],[37,60,0],[173,78,0],[60,104,0]]
+const centres=[[-119,-43,74],[44,-85,69],[0,53,82],[153,-20,65],[-44,0,26],[9,-8,17],[18,55,11],[42,88,12],[33,79,1],[105,85,44],[59,147,12]]
+function moved(p,g){
+let d=touring&&lesson===0?([[-64,-53,0],[0,32,0],[84,82,0],[0,32,0]][parents[g]]):groupOffsets[g]
+return [p[0]+spread*d[0],p[1]+spread*d[1],p[2]+spread*d[2]]
 }
-function groupMatch(i){
-return (deepFocus>=0?deepFocus:chosenLobe)===locationGroup[i]
+function resizeAtlas(){if(!$('#world')||!$('#world').clientWidth)return;
+let narrow=$('#world').clientWidth<720
+W=narrow?680:960;H=narrow?556:490
+let world=$('#world');world.width=W*2;world.height=H*2;ctx.setTransform(2,0,0,2,0,0)
+base.width=W;base.height=H;dirty=true
 }
+function clearFocus(){division=group=deepFocus=chosenLobe=-1}
+function separate(){
+expanded=!expanded;spin=false;showAreas=shell=lobes=true
+if(expanded){yaw=-.16;pitch=.06}
+syncLab()
+}
+function resetView(){spin=false;expanded=false;allNames=false;showAreas=shell=lobes=true;yaw=-.28;pitch=.15;clearFocus();syncLab()}
+function chooseDivision(j){clearFocus();division=j;showAreas=shell=lobes=true;syncLab()}
+function selectGroup(j){
+let prev=group;clearFocus();division=parents[j];group=prev===j?-1:j
+if(division===3&&group<0)division=-1
+showAreas=shell=lobes=true;syncLab()
+}
+function lit(j){return group>=0?group===j:division<0||parents[j]===division}
+function groupMatch(i){return division>=0&&lit(locationGroup[i])}
+function trail(j,label){return '<div style="--tone:'+palette[j]+'"><i></i>'+crumbs[j]+(label?' › <span>'+label+'</span>':'')+'</div>'}
 function refreshGroups(){
-$('#deepKey').hidden=!showAreas
-$('#deepKey').innerHTML='<b class="keyTitle">Deep structures & brainstem</b>'+deepItems.map(([n],i)=>'<button aria-pressed="'+(deepFocus===i+4)+'" onclick="focusDeep('+(i+4)+')"><i style="background:'+palette[i+4]+'"></i>'+n+'</button>').join('')+'<small aria-live="polite">'+(deepFocus<0?'Select a group to locate its structures. Outlined labels mark the current pathway.':deepItems[deepFocus-4][1])+'</small>'
+$('#split').textContent=expanded?'Reassemble':'Pull apart'
+$('#split').className=expanded?'on':''
+$('#split').setAttribute('aria-pressed',expanded)
+$('#mapHint').textContent=expanded?'Separated for orientation · Drag to rotate · Tap a piece to identify it':'Drag to rotate · Tap a structure or a surface region'
+$('#divisions').innerHTML=['Overview',...divisions].map((n,i)=>'<button aria-pressed="'+(i-1===division)+'" class="'+(i-1===division?'on':'')+'" onclick="chooseDivision('+(i-1)+')">'+n+'</button>').join('')
+$('#branches').innerHTML=groups.map((n,j)=>parents[j]===division||j===8&&division>0?'<button style="--tone:'+palette[j]+'" aria-pressed="'+(j===group)+'" onclick="selectGroup('+j+')"><i></i>'+n+'</button>':'').join('')
+let [,a,b]=routes[route]
+$('#location').innerHTML=group>=0?trail(group,childNames[group])+groupNotes[group]:division>=0?['The forebrain includes the cerebrum and diencephalon. Choose a lobe or deep structure.','The ventral tegmental area and substantia nigra lie in the midbrain, the upper part of the brainstem.','The hindbrain includes the pons, medulla and cerebellum. The pons and medulla are also part of the brainstem.'][division]:trail(locationGroup[a],nodes[a][0])+trail(locationGroup[b],nodes[b][0])
 }
 const extents=[[32,68,41],[21,14,15],[33,18,19],[17,13,14],[32,11,14],[11,10,9],[17,6,9],[7,13,6],[6,13,6],null,[28,18,15],[29,21,29]]
 const lobeNames=['Frontal','Parietal','Temporal','Occipital']
-const lobeTints=[[79,198,169],[123,164,250],[242,169,107],[198,137,238]]
+const lobeTints=tones.slice(0,4)
 let lobes=true,chosenLobe=-1,flatLobes=true
 function lobeKey(){
 return lobeNames.map((n,j)=>'<button aria-pressed="'+(chosenLobe===j)+'" onclick="chooseLobe('+j+')"><i style="background:rgb('+lobeTints[j]+')"></i>'+n+'</button>').join('')
@@ -335,14 +421,9 @@ if($('#world')){if(j===0||j===2)showAreas=true;syncLab()}else if(chosenLobe===0)
 function lobeInfo(){
 return ['The prefrontal cortex lies in the frontal lobe, ahead of the central sulcus.','The parietal lobe lies behind the central sulcus and above the temporal lobe.','The amygdala and hippocampus lie deep in the medial temporal lobe.','The outer border of the occipital lobe is a conventional line from the parieto-occipital sulcus to the preoccipital notch.'][chosenLobe]||'Approximate surface boundaries · Select a lobe to highlight it.'
 }
-let regionPaths=[],showAreas=true,allNames=true,areaHits=[]
-const outlines=extents.map((dims,i)=>{if(!dims)return null;let [rx,ry,rz]=dims;return Array.from({length:164},(_,j)=>{
-let y=1-2*(j+.5)/164,r=Math.sqrt(1-y*y),x=r*cos(j*2.39996),z=r*sin(j*2.39996)
-let [,a,b,d]=nodes[i]
-return [a+rx*x+(i===0?21*y*y:0),b+ry*y+(i===4?-13*x-6*x*x:i===2?-7*x:i===6?3*x:0),d+rz*z+(i===4?-15*x:0)]
-})})
-function hull(points){
-let p=points.map(project).sort((a,b)=>a[0]-b[0])
+let regionPaths=[],showAreas=true,allNames=false,areaHits=[]
+function hull(points,g){
+let p=points.map(q=>project(moved(q,g))).sort((a,b)=>a[0]-b[0])
 function edge(list){
 let q=[]
 for(let t of list){while(q.length>=2){let a=q.at(-2),b=q.at(-1);if((b[0]-a[0])*(t[1]-a[1])>(b[1]-a[1])*(t[0]-a[0]))break;q.pop()}q.push(t)}
@@ -350,73 +431,130 @@ q.pop();return q}
 let path=new Path2D()
 for(let v of edge(p).concat(edge(p.reverse())))path.lineTo(v[0],v[1])
 path.closePath();return path}
+const profiles=[
+[[[-174,-25,46,4,7],[-163,-29,50,40,25],[-144,-35,55,68,34],[-121,-39,58,81,41],[-102,-44,58,77,42],[-88,-57,59,55,36]]],
+[[[-76,18,28,3,4],[-66,21,27,10,12],[-54,20,25,13,12],[-42,17,23,9,10],[-32,12,21,3,5]]],
+[[[-65,-13,24,5,7],[-67,-30,24,15,14],[-52,-48,22,14,13],[-19,-57,24,10,10],[13,-56,26,8,9],[40,-45,33,6,7],[54,-25,39,5,6],[52,1,46,4,5],[32,22,49,3,4],[0,37,53,2,3],[-26,48,55,1,2]],[[-61,-14,46,7,6],[-45,-22,47,20,12],[-20,-18,50,21,13],[3,-10,49,14,8],[17,2,45,4,3]]],
+[[[-58,52,59,3,4],[-49,54,61,10,11],[-39,57,62,14,12],[-29,57,61,10,9],[-21,56,60,3,4]]],
+[[[-29,64,58,5,5],[-20,66,57,12,13],[-9,64,58,13,12],[5,60,59,9,10],[28,49,61,8,8],[48,40,66,8,8],[64,24,57,7,7],[66,12,43,5,6],[58,8,36,2,4]]],
+[[[1,48,9,2,3],[12,52,12,9,7],[23,56,15,3,5]]],
+[[[-2,57,14,1,4],[9,61,24,5,8],[20,65,34,6,7],[32,65,42,2,4]]],
+[[[43,77,15,2,2],[47,85,16,4,4],[49,91,16,4,3],[52,104,15,1,2]]],
+[[[26,62,1,2,2],[32,77,1,5,4],[39,91,1,3,3],[42,101,1,2,2]]],null,
+[[[-23,-1,17,3,4],[-14,-7,17,14,12],[4,-10,18,20,16],[22,-10,20,18,18],[37,-7,23,11,12],[42,-6,23,4,5]]],
+[[[8,30,0,21,27],[14,43,0,26,31],[18,55,0,25,33],[26,67,0,23,29],[31,72,0,21,24]]]]
+function buildShape(rings){
+let segs=[]
+for(let anchors of rings){
+let path=[]
+for(let i=0;i<anchors.length-1;i++){
+let a=anchors[Math.max(0,i-1)],b=anchors[i],d=anchors[i+1],e=anchors[Math.min(anchors.length-1,i+2)]
+for(let k=0;k<4;k++){
+let t=k/4
+path.push(b.map((v,j)=>v+.5*t*(d[j]-a[j]+t*(2*a[j]-5*v+4*d[j]-e[j]+t*(3*v-3*d[j]+e[j]-a[j])))))
+}}
+path.push(anchors.at(-1))
+let prev
+path.forEach(([x,y,z,r,w],j)=>{
+let a=path[Math.max(j-1,0)],b=path[Math.min(j+1,path.length-1)],angle=Math.atan2(b[1]-a[1],b[0]-a[0])
+let ring=Array.from({length:20},(_,k)=>{let u=k*PI/10;return [x-sin(angle)*r*cos(u),y+cos(angle)*r*cos(u),z+w*sin(u)]})
+if(prev)segs.push(prev.concat(ring));prev=ring
+})}
+return segs}
+const solidParts=profiles.map(t=>t&&buildShape(t))
 function areas(c,P,R){
 areaHits=[]
 if(!showAreas)return
-let selected=i=>groupMatch(i)||i===R[1]||i===R[2]
-let order=outlines.map((_,i)=>i).filter(i=>i!==9).sort((a,b)=>Number(selected(a))-Number(selected(b))||P[a][2]-P[b][2])
-order.splice(order.indexOf(11),1);order.unshift(11)
+let order=solidParts.map((_,i)=>i).filter(i=>i!==9&&visibleNode(i)).sort((a,b)=>P[a][2]-P[b][2])
+if(order.includes(11)){order.splice(order.indexOf(11),1);order.unshift(11)}
 for(let i of order){
-let path=regionPaths[i]??=hull(outlines[i]),[x,y]=P[i],col=areaColours[i],r=Math.max(...extents[i])*1.4
-let g=c.createRadialGradient(x-r*.12,y-r*.2,0,x,y,r)
-g.addColorStop(0,col+'f0');g.addColorStop(.65,col+'a3');g.addColorStop(1,col+'46')
-c.globalAlpha=groupMatch(i)?1:deepFocus>=0||chosenLobe>=0?.32:selected(i)?1:.72
-if(i===11){c.setLineDash([4,4]);c.fillStyle=col+'20'}else c.fillStyle=g
-c.fill(path)
-c.strokeStyle=col;c.lineWidth=selected(i)?2.4:1.3;c.stroke(path);c.setLineDash([])
-areaHits.unshift({path,i})
+let path=regionPaths[i]??=solidParts[i].reduce((result,seg)=>{result.addPath(hull(seg,locationGroup[i]));return result},new Path2D())
+let [x,y]=P[i],col=areaColours[i],radius=Math.max(...extents[i])*scaleView
+let g=c.createRadialGradient(x-radius*.14,y-radius*.18,0,x,y,radius*1.25)
+g.addColorStop(0,col);g.addColorStop(.7,col+'cf');g.addColorStop(1,col+'97')
+c.globalAlpha=i===11?(touring&&lesson===0?.95:.4):touring||groupMatch(i)? .94:.72
+c.fillStyle=g
+c.fill(path);areaHits.unshift({path,i})
 }c.globalAlpha=1}
-function regionNames(c,P,R){
-let tags=[]
-function add(i,l,top){
-let active=i===R[1]||i===R[2],colour=areaColours[i],label=nodes[i][0]
-c.font='600 19px system-ui'
-let w=Math.max(c.measureText(label).width,locationNames[i].length*8.2)+24,x=Math.min(672-w,Math.max(8,l===null?P[i][0]-w/2:l<0?8:672-w))
-tags.push({i,x,top,w,colour,label,active})}
-if(showAreas&&allNames){
-let ids=outlines.map((_,i)=>i).filter(i=>i!==9)
-if(R[1]===9)ids.push(9)
-ids.sort((a,b)=>P[a][0]-P[b][0])
-for(let side of [-1,1]){
-let list=(side<0?ids.slice(0,6):ids.slice(6)).sort((a,b)=>P[a][1]-P[b][1])
-list.forEach((i,k)=>add(i,side,6+k*372/(list.length-1)))
+function visibleNode(i){
+if(!touring)return true
+if(lesson>=2)return tracked.has(i)
+if(lesson===0)return i===11&&(division<0||division===1)
+if(division>=0)return groupMatch(i)
+return lesson===1||expanded||allNames||i===11
 }
-}else{add(R[1],null,380);add(R[2],null,6)}
-for(let {i,x,top,w,colour,active} of tags){
-let [a,b]=P[i];c.globalAlpha=active||groupMatch(i)?.98:.5
-line(c,[a,b],[Math.max(x+12,Math.min(a,x+w-12)),top+27],colour,active?1.8:1.2)
+function regionNames(c,P,R){
+let tags=[],compact=W<800
+function add(i,g,label,sub,pt){
+let active=!touring&&(i===R[1]||i===R[2])
+tags.push({i,g,label,sub,pt,active,colour:palette[g]})}
+let ids=nodes.map((_,i)=>i).filter(i=>i!==9||R[1]===9)
+if(touring&&lesson>=2){ids=ids.filter(i=>tracked.has(i))}
+else if(touring&&lesson===0){ids=[]}
+else if(division>=0){
+ids=ids.filter(i=>groupMatch(i)&&i!==11&&i!==9)
+}else if(touring&&!allNames)ids=[];else if(!allNames||!showAreas||expanded)ids=[R[1],R[2]]
+if(expanded&&division<0&&!allNames&&(!touring||lesson<2)){
+ids=[]
+}
+for(let i of ids)add(i,locationGroup[i],nodes[i][0],locationNames[i],P[i])
+if(touring&&lesson===0){
+for(let [g,n,subt] of [[1,'Forebrain','Planning & perception'],[6,'Midbrain','Orienting to sound'],[9,'Hindbrain','Timing & breathing']])if(lit(g))add(-1,g,n,subt,project(moved(centres[g],g)))
+}else if((expanded&&!allNames&&division<0)||division>=0){
+for(let j of [0,1,2,3,4,5,6,7,9,10]){
+if(!lit(j)||ids.some(i=>locationGroup[i]===j))continue
+if(division<0&&j===10)continue
+add(-1,j,j===4?'Striatum':j===5?'Thalamus':groups[j],j===4?'Basal ganglia':j===5?'Diencephalon':divisions[parents[j]],project(moved(centres[j],j)))
+}}
+tags.sort((a,b)=>a.pt[0]-b.pt[0])
+let size=compact?22:17,h=compact?59:48
+for(let side of [-1,1]){
+let mid=Math.ceil(tags.length/2),list=(side<0?tags.slice(0,mid):tags.slice(mid)).sort((a,b)=>a.pt[1]-b.pt[1])
+let last=0
+list.forEach((t,k)=>{
+c.font='600 '+size+'px system-ui';let width=c.measureText(t.label).width
+c.font=(size-3)+'px system-ui';t.w=Math.ceil(Math.max(width,c.measureText(t.sub).width))+24
+t.x=side<0?9:W-9-t.w
+let target=compact&&tags.length<=3?(k===0&&side<0?10:H-h-10):t.pt[1]-h/2
+t.y=Math.max(last+8,Math.min(H-(h+8)*(list.length-k),target));last=t.y+h
+})}
+for(let t of tags){
+let [x,y]=t.pt;c.globalAlpha=.78
+line(c,[x,y],[Math.max(t.x+12,Math.min(x,t.x+t.w-12)),t.y+h/2],t.colour,1.35)
 }
 c.globalAlpha=1
-for(let {i,x,top,w,colour,label,active} of tags){
-if(active)pill(c,x-1.5,top-1.5,w+3,57,colour)
-let focus=groupMatch(i)&&showAreas
-pill(c,x,top,w,54,focus?colour:'#081f28f2')
-c.font='600 19px system-ui';c.fillStyle=focus?'#0b2530':colour;c.fillText(label,x+12,top+22)
-c.font='500 15px system-ui';c.fillStyle=focus?'#133741':'#dae6e9';c.fillText(locationNames[i],x+12,top+43)
-areaHits.unshift({i,x,top,w})
+for(let t of tags){
+let {i,g,x,y,w,colour,label,sub,active}=t
+if(active)pill(c,x-1,y-1,w+2,h+2,colour)
+pill(c,x,y,w,h,'#081f28ef')
+c.font='600 '+size+'px system-ui';c.fillStyle=colour;c.fillText(label,x+12,y+size+3)
+c.font=(size-3)+'px system-ui';c.fillStyle='#dae6e9';c.fillText(sub,x+12,y+h-8)
+areaHits.unshift({i,g,x,top:y,w,h})
 }}
 function pickArea(x,y){
-let match=areaHits.find(t=>t.path?ctx.isPointInPath(t.path,x*2,y*2):x>=t.x&&x<=t.x+t.w&&y>=t.top&&y<=t.top+54)
+let match=areaHits.find(t=>t.path?ctx.isPointInPath(t.path,x*2,y*2):x>=t.x&&x<=t.x+t.w&&y>=t.top&&y<=t.top+t.h)
 if(!match)return false
-if(match.i>=10){focusDeep(locationGroup[match.i]);return true}
-deepFocus=-1;chosenLobe=-1
+if(touring){let g=match.g??locationGroup[match.i];if(lesson===0)chooseDivision(parents[g]);else selectGroup(g);return true}
+if(match.i<0||match.i>=10||expanded||division>=0){selectGroup(match.g??locationGroup[match.i]);return true}
+clearFocus()
 let options=routes.map((r,j)=>r[1]===match.i||r[2]===match.i?j:-1).filter(j=>j>=0)
 route=options[(options.indexOf(route)+1)%options.length];syncLab();return true}
-
 function paint(){
-if(dirty){regionPaths=[];renderShell();dirty=false}
-let c=ctx;c.clearRect(0,0,680,442);c.globalAlpha=lobes?.66:.48;c.drawImage(base,0,0,680,442);c.globalAlpha=1
-let P=nodes.map(n=>project(n.slice(1))),R=routes[route];hit=[];areas(c,P,R)
+if(dirty){let t=spread*spread*(3-2*spread);scaleView=(W<800?1.16:1.34)*(1-t)+(W<800?.72:.82)*t;regionPaths=[];renderShell();dirty=false}
+let c=ctx;c.clearRect(0,0,W,H);c.globalAlpha=touring&&lesson>=2?.24:lobes?.69:.48;c.drawImage(base,0,0,W,H);c.globalAlpha=1
+let coords=nodes.map((n,i)=>moved(n.slice(1),locationGroup[i])),P=coords.map(project),R=routes[route];hit=[];areas(c,P,R)
 for(let j of [...routes.keys()].filter(j=>j!==route).concat(route)){
 let [,a,b,,,,col]=routes[j],sel=j===route,active=sel||applied&&targets[agent].includes(j)
-let at=t=>project(nodes[a].slice(1).map((v,k)=>v*(1-t)+t*nodes[b][k+1]+sin(PI*t)*[[0,-38,9],[0,-74,14],[32,-27,8],[0,-18,46],[44,-18,22],[-21,-17,15],[-9,33,5]][j][k]))
-c.globalAlpha=sel?1:active?.79:.22;c.beginPath()
+if(touring){if(!routeSet().includes(j))continue;active=true;sel=true}
+if(!active||division>=0&&!groupMatch(a)&&!groupMatch(b))continue
+let at=t=>project(coords[a].map((v,k)=>v*(1-t)+t*coords[b][k]+sin(PI*t)*[[0,-38,9],[0,-74,14],[32,-27,8],[0,-18,46],[44,-18,22],[-21,-17,15],[-9,33,5]][j][k]))
+c.globalAlpha=expanded?.47:sel?1:.65;c.beginPath()
 for(let i=0;i<=40;i++){let [x,y]=at(i/40);c.lineTo(x,y);if(i>1&&i<39)hit.unshift([x,y,j])}
 c.strokeStyle=col;c.lineWidth=sel?4:2.4;c.shadowColor=col;c.shadowBlur=sel?12:0;c.stroke();c.shadowBlur=0
 if(active){for(let k=0;k<3;k++){let [x,y]=at((clock*.33+k/3+.13)%1);ball(c,x,y,3.2,'white')}}
 }
 c.globalAlpha=1
-P.forEach(([x,y],i)=>{if(i===11||i===9&&R[1]!==9||i===10&&!showAreas)return;let sel=i===R[1]||i===R[2];ball(c,x,y,sel?13:6,sel?R[6]+'77':'#d3efed55');ball(c,x,y,sel?7:3.5,sel?R[6]:showAreas?areaColours[i]:'#c4dbd9')})
+P.forEach(([x,y],i)=>{if(touring&&(!visibleNode(i)||lesson<2))return;if(division>=0&&!groupMatch(i)||i===11||i===9&&R[1]!==9||i===10&&!showAreas)return;let sel=i===R[1]||i===R[2];ball(c,x,y,sel?13:6,sel?R[6]+'77':'#d3efed55');ball(c,x,y,sel?7:3.5,sel?R[6]:showAreas?areaColours[i]:'#c4dbd9')})
 regionNames(c,P,R)
 }
 function micro(){
@@ -424,34 +562,175 @@ if(applied&&comparing)drawSynapse(refSyn,false)
 drawSynapse(syn,effect())
 }
 function drawSynapse(c,on){
-let [,,,chem,up,rec,col]=routes[route],block=on&&agent<7,mod=on&&(agent===7||agent===8),less=on&&agent===9
-c.clearRect(0,0,440,229)
-pill(c,-20,-32,337,105,'#b9d9cd',49);pill(c,332,-25,137,136,'#c7dcdb',28);pill(c,-8,156,456,105,'#c7ded5',32)
-c.font='600 15px system-ui';c.fillStyle='#204844';c.fillText('Sending cell',15,23);c.fillText('Receiving cell',16,212);
-let [symbol,kind,ink,wash,caption]=kinds[signs[route]]
-pill(c,171,190,252,32,wash)
-c.fillStyle=ink;c.fillText(symbol+'  '+caption,184,211)
-c.fillStyle='#204844';c.fillText(route===6?'Astrocyte':route===1?'NA fibre':'Uptake',345,23)
-for(let x of [84,161,241]){ball(c,x,47,19,'#71978e');ball(c,x,47,17,'#f4fcf8');for(let i=0;i<5;i++)ball(c,x+9*cos(1.26*i),47+9*sin(1.26*i),4,col)}
-function molecule(x,y){ball(c,x,y,6,'#345557');ball(c,x,y,4.6,col)}
-for(let i=0;i< (less?3:9);i++){
-let t=(clock*.52+i*.273)%1,x=[84,161,241][i%3]
-molecule(x+sin(i*42+t*4)*22,66+t*80)}
-for(let j=0;j<3;j++){
-let x=87+j*79
-pill(c,x-17,143,13,34,'#275b59',5);pill(c,x+4,143,13,34,'#275b59',5)
-if(mod)pill(c,x+12,137,19,10,'#be4e32');if(route===5)molecule(x,143)
-if(route===5){for(let m=0;m<(mod?3:1);m++)ball(c,x,148+35*((clock*1.4+m/3)%1),3,'#126bbc')}
+let [,,,chem,up,rec,col]=routes[route]
+c.save();c.scale(440/460,229/260)
+synScene(c,(clock/7)%1,col,rec,on&&agent<7,false,false,false,on&&(agent===7||agent===8),on&&agent===9,chem)
+if(focusStep>=0){c.strokeStyle='#994222';c.lineWidth=3;c.setLineDash([6,4]);c.beginPath();c.roundRect(...[[138,26,69,55,10],[171,148,100,73,10],[310,35,74,70,10]][focusStep]);c.stroke()}
+c.restore()}
+</script>
+<style>
+#tour{padding:0 0 12px}#steps{display:flex;gap:5px;margin:0 0 20px}
+#steps button{flex:1;border:0;padding:10px 4px;background:transparent;color:#58716b;border-radius:0;border-bottom:3px solid #dce3da}
+#steps button.on{border-color:#176b58;color:#104b3f;background:#e4eee2;border-radius:10px 10px 0 0}
+#tour h1{font-size:clamp(30px,3.4vw,43px);margin-bottom:8px}
+#tour p{max-width:850px;color:#36524c;font-size:17px}
+#lessonActions,#lessonTabs,#nextRow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#nextRow{justify-content:space-between;margin-top:14px}#nextRow button{padding:12px 19px}
+#lesson{display:grid;grid-template-columns:1.05fr 1fr;gap:20px;margin:8px 0 14px}
+#freeHead[hidden],#nextRow[hidden],#lesson[hidden],#orbit[hidden],#below[hidden],#control[hidden],#tour[hidden],#lab [hidden]{display:none!important}
+#lesson h2{font-size:29px}#lesson canvas{background:#eff3ed;border-radius:16px}
+#lesson .card{padding:20px}#lesson .box{margin:10px 0}
+#lesson button{padding:8px 11px}
+#steps span{margin-right:6px}
+#lessonTabs{margin-bottom:12px}
+#lesson .cap{margin:7px 0}
+#tour #lessonActions button.primary{margin-left:auto}
+#tour #lessonActions button.primary:hover,#nextRow .primary:hover{background:#21675d}
+#phase{min-height:62px;margin-top:12px}
+#exploreExtra{margin:16px 0}
+#exploreExtra summary{padding:8px 0}
+body.learn main{padding-top:14px}body.learn #lab{margin:0}body.learn #world{margin:auto}#tour button.on{background:#184e47}#tour #steps button.on{background:#e4eee2}#orbit #location{font-size:15px;line-height:1.6}#tour p{margin-bottom:10px}#orbit #mapHint{padding-top:6px}
+body.learn #orbit{overflow:hidden}
+body.learn #location{max-width:900px}
+body.learn #topMap{padding-top:10px}
+@media(max-width:760px){#lesson{grid-template-columns:1fr}#steps button{font-size:12px}#steps span{display:block;margin:0}#steps{margin-bottom:14px}#tour p{font-size:15px}#tour #lessonActions button.primary{margin-left:0}#lessonActions button{font-size:13px;padding:9px 10px}#nextRow button{padding:10px}header nav{overflow:auto;flex-wrap:nowrap;justify-content:start}header nav button{white-space:nowrap}#lesson .card{padding:14px}}
+</style>
+<script>
+const HKnames=['Wellbutrin XL','Efexor-XR','Cymbalta','Zoloft','Strattera','Concerta','Vyvanse','Xanax','Halcion','Lamictal Dispersible','Nicorette Coolmint Gum']
+const HKrefs=['#page=944','tc/consumer/136351','en/consumer/114366','en/consumer/136340','#page=822','en/consumer/116018','en/consumer/157569','en/consumer/136331','!138434','*495','tc/consumer/144115']
+function localBrand(i){
+let r=HKrefs[i];if(!r)return 'Hong Kong · '+link('https://www.ppbhk.org.hk/tc_chi/doc/Compdium.pdf#page=174','Champix (2023 record)')+'<br><small>Historical listing. Check current availability with a pharmacist.</small>'
+let url=r[0]==='#'?'https://www.ppbhk.org.hk/sc_chi/doc/Compendium.pdf'+r:r[0]==='*'?'https://www.ppbhk.org.hk/eng/doc/Compendium.pdf?v=dlifxm#page=495':'https://www.drugoffice.gov.hk/eps/drug/'+(r[0]==='!'?'productDetail/en/healthcare_providers/'+r.slice(1):'productDetail2/'+r)
+return 'Hong Kong · '+link(url,HKnames[i])+'<br><small>Product record only. Check the current registration and formulation with a pharmacist.</small>'
 }
-pill(c,319,59,39,13,'#315b66');pill(c,319,83,39,13,'#315b66')
-for(let i=0;i<4;i++){let t=(clock*.47+i/4)%1
-if(block&&i!==0)molecule(273+39*sin(PI*t),122-43*sin(PI*t)+8*sin(i))
-else molecule(262+130*t,125-48*Math.min(1,t*1.8))}
-if(block){pill(c,312,60,10,35,'#bd4b2a');if(agent===6)molecule(365-(clock%1)*98,78+23*(clock%1))}
-c.fillStyle='#133a39';c.fillText(up,365,83);c.fillText(rec,303,181);c.fillText('Cleft',12,121)
-if(on){c.fillStyle='#9a361a';c.fillText(block?(route===1?'NET uptake ↓':'Uptake ↓'):mod?'Inhibition ↑':'Release ↓ ?',182,22)}
-if(focusStep>=0){c.save();c.strokeStyle='#a0441a';c.lineWidth=2.7;c.setLineDash([6,4]);c.beginPath();c.roundRect(...[[46,26,230,60,12],[56,131,234,58,12],[300,42,133,70,12]][focusStep]);c.stroke();c.restore()}
+const lessons=['Map','Regions','Conditions','Medicines','Effects']
+const topics=['ADHD','Depression','Nicotine']
+const examples=[[5,4,6],[3,1,2,0],[10,11]]
+const story=[
+['Why is it hard to stay on task?','Imagine trying to finish a recording while every new sound draws your attention. ADHD can affect attention, impulse control and organisation across settings. Two messengers, dopamine and noradrenaline, help with focus. A third, glutamate, carries signals towards circuits that help select actions.','Dopamine and noradrenaline reach the prefrontal cortex. It also exchanges information with deeper action circuits. ADHD involves many networks. This view cannot tell whether someone has it.'],
+['Why might music stop feeling rewarding?','A favourite song can feel flat during depression. This loss of interest or pleasure is called anhedonia. Explore circuits involved in anticipating rewards and using context.','The ventral striatum helps us learn what is worth pursuing. The hippocampus helps put experiences in context. These are selected examples. Depression cannot be explained by one low chemical level.'],
+['Why can nicotine become a habit?','Nicotine activates receptors normally used by acetylcholine, a chemical messenger. This can increase dopamine signalling in a pathway that teaches us to repeat rewarding actions.','A signal from the midbrain reaches the ventral striatum. With repeated use, dependence can develop. Relief from withdrawal can feel like better concentration. Nicotine is addictive and is not a treatment for ADHD or depression.']]
+const medLessons=[
+['Uptake inhibitor','Bupropion affects how cells take back dopamine and noradrenaline. This example follows dopamine. Its full antidepressant action is still uncertain.'],
+['Uptake inhibitor','Venlafaxine slows the removal of serotonin and noradrenaline. Here we follow serotonin.'],
+['Uptake inhibitor','Duloxetine slows the removal of serotonin and noradrenaline. Here we follow serotonin.'],
+['Uptake inhibitor','Sertraline slows the removal of serotonin. More serotonin can remain available between cells.'],
+['Uptake inhibitor','Atomoxetine slows the removal of noradrenaline. Here we follow a signal into the part of the brain that helps hold a goal in mind.'],
+['Uptake inhibitor','Methylphenidate slows the removal of dopamine and noradrenaline. This example follows dopamine.'],
+['Release and uptake','The body converts lisdexamfetamine into dexamfetamine. It can increase messenger release and slow uptake.'],
+['Positive allosteric modulator','Alprazolam binds at a separate site on the GABA-A receptor. When GABA binds, its inhibitory effect can be stronger.'],
+['Positive allosteric modulator','Triazolam binds at a separate site on the GABA-A receptor and enhances its response to GABA.'],
+['Possible release effect','Lamotrigine affects sodium channels and may reduce glutamate release. Its effect in bipolar disorder is not fully explained by this model.'],
+['Agonist','Nicotine can switch on a nicotinic acetylcholine receptor. Nicotine replacement products deliver nicotine without tobacco smoke to help people quit. They can still cause side effects and are not for starting nicotine use.'],
+['Partial agonist','Varenicline occupies the same binding site as nicotine at a receptor called α4β2. It activates that receptor less strongly and can reduce the extra response to nicotine. It is used to help people quit smoking.']]
+let touring=false,lesson=0,topic=0,selectedMed=5,practice=false,phaseLock=-1,labTime=0,nicMode=0
+function learn(){touring=true;paused=matchMedia('(prefers-reduced-motion: reduce)').matches;lesson=0;topic=0;selectedMed=5;lab()}
+function chooseTopic(i){topic=i;selectedMed=examples[i][0];goLesson(2)}
+function goLesson(i){
+let prior=division,prevLesson=lesson;lesson=i;clearFocus();allNames=false;expanded=false;spin=false;shell=lobes=showAreas=true;practice=false;phaseLock=-1;labTime=0;nicMode=0
+if(i===0){yaw=-.28;pitch=.15;topic=0;selectedMed=5}
+if(i>=2)spread=0
+if(i===1)division=prevLesson===0&&prior>=0&&prior<3?prior:0
+agent=Math.min(selectedMed,9);applied=false;route=i===2?[1,0,0][topic]:selectedMed>=10?0:topic===0&&selectedMed!==4?1:targets[selectedMed][0]
+syncLab();if(window.scrollY>80)$('#tour').scrollIntoView()
+}
+function guideChoice(i){selectedMed=i;goLesson(3)}
+function learnEffect(){goLesson(4)}
+function routeSet(){
+if(!touring)return null
+if(lesson<2)return []
+if(lesson===2)return [[1,3,6],[0,4],[0]][topic]
+return selectedMed>=10?[0]:[[0,3],[4,3],[4,3],[4],[3],[1,3],[1,3],[5],[5],[6]][selectedMed]
+}
+function focusNodes(){return new Set(routeSet().flatMap(j=>routes[j].slice(1,3)))}
+function tourPage(){
+let i=lesson,d=story[topic],drugName=selectedMed<10?drugs[selectedMed][0]:selectedMed===10?'Nicotine replacement':'Varenicline'
+let heads=['Meet the brain','Where do the parts fit?',d[0],topic===2?'How do quitting aids work?':'Explore a medicine','Watch one message cross the gap']
+let intro=['Start with three divisions. The forebrain helps you plan, the midbrain helps you respond to sights and sounds, and the hindbrain helps coordinate movement and breathing. Select one below.','Select a division and then a smaller part. Try Pull apart to follow the pieces. The brainstem spans two divisions. It includes the midbrain, pons and medulla.',d[1],topic===2?'Compare two ways to help someone stop smoking.':'Choose an example to learn how it works. A clinician considers symptoms, health history and other medicines when choosing treatment.', 'A synapse is where nerve cells communicate across a tiny gap. The dot is a chemical messenger (neurotransmitter) or medicine. Watch it bind to a receiver called a receptor, then let go.']
+let next=['Explore regions','Choose a topic','See medicines','Watch the synapse','Start again']
+let choices=i===2?topics.map((n,j)=>'<button class="'+(j===topic?'on':'')+'" onclick="chooseTopic('+j+')">'+(j===2?'Nicotine & dependence':n)+'</button>').join(''):i===3?examples[topic].map(j=>'<button class="'+(j===selectedMed?'on':'')+'" onclick="guideChoice('+j+')">'+(j<10?drugs[j][0]:j===10?'Nicotine replacement':'Varenicline')+'</button>').join(''):''
+$('#tour').innerHTML='<div id=steps>'+lessons.map((n,j)=>'<button class="'+(j===i?'on':'')+'" onclick="goLesson('+j+')"><span>0'+(j+1)+'</span>'+n+'</button>').join('')+'</div><h1>'+heads[i]+'</h1><p>'+intro[i]+'</p><div id=lessonActions>'+choices+'<button class=primary onclick="goLesson('+((i+1)%5)+')">'+next[i]+' →</button></div>'
+$('#orbit').hidden=i===4
+$('#namesBtn').hidden=i>=2;$('#layers').hidden=i>=2;$('#split').hidden=i>=2
+$('#lesson').hidden=i!==4
+$('#below').hidden=true
+$('#nextRow').innerHTML=(i>0?'<button onclick="goLesson('+(i-1)+')">← Back</button>':'<button onclick="page(0)">Free exploration</button>')+'<button class=primary onclick="goLesson('+((i+1)%5)+')">'+next[i]+' →</button>'
+if(i<2){
+$('#location').innerHTML=division<0?'The front of the brain faces left in the starting view. Drag to turn the model.':$('#location').innerHTML
+if(i===0){$('#mapHint').textContent=expanded?'Separated for orientation · Select a division below':'Drag to rotate · Tap a division'
+$('#branches').innerHTML='';$('#namesBtn').hidden=true;$('#layers').hidden=true
+if(division===0)$('#location').textContent='The forebrain includes the large folded cerebrum and deeper structures such as the thalamus. Try planning the next four bars of a song.'
+if(division===1)$('#location').textContent='The midbrain is the upper part of the brainstem. It helps you turn towards an unexpected sound.'
+if(division===2)$('#location').textContent='The hindbrain includes the pons, medulla and cerebellum. Together they help regulate breathing and coordinate the timing of movements.'};if(i===1&&division<0)$('#location').textContent='Choose a division to see the smaller structures inside it.'
+}else{
+$('#divisions').innerHTML='';$('#branches').innerHTML=''
+$('#location').innerHTML='<strong>'+ (i===2?topics[topic]:drugName)+'</strong> · '+(i===2?d[2]:medLessons[selectedMed][1])+'<div>'+routeSet().map(j=>'<span style="--tone:'+routes[j][6]+'">'+routes[j][3]+'</span> · '+nodes[routes[j][1]][0]+' → '+nodes[routes[j][2]][0]).join('<br>')+'</div>'
+$('#mapHint').textContent='Selected examples only · Brightness does not measure brain activity'
+}
+$('#exploreExtra').innerHTML=i<2?'<details><summary>About this model</summary>Teaching model with approximate anatomy. Deep structures are enlarged and shown on one side. Pulling the pieces apart changes their spacing. '+link('https://www.ncbi.nlm.nih.gov/books/NBK10926/','Brain divisions')+'</details>':i===2?'<small>These illustrations cannot diagnose a condition. '+link(topic===0?'https://www.nimh.nih.gov/health/topics/attention-deficit-hyperactivity-disorder-adhd':topic===1?'https://www.nimh.nih.gov/health/topics/depression':'https://www.cdc.gov/tobacco/','Further reading')+'</small>':'<div class=box>'+localBrand(selectedMed)+'<br>'+(selectedMed<10?drugs[selectedMed][6]:'Ask a clinician or pharmacist about quitting support. Keep nicotine products away from children and pets.')+'</div>'
+if(i===4)makeLesson(drugName);else if(($('#world').clientWidth<720)!==(W===680))resizeAtlas()
+}
+const phaseNames=['Release','Bind','Respond','Let go','Clear']
+function makeLesson(n){
+$('#lesson').innerHTML='<section class=card><div id=lessonTabs></div><canvas id=demo width=920 height=520 aria-label="Slowed synaptic signalling demonstration"></canvas><div id=phase aria-live=polite></div><div class=row><button id=stepPause onclick="toggleDemo()">Pause</button><button onclick="stepDemo()">Next step →</button></div></section><section class=card><div class=cap>'+medLessons[selectedMed][0]+'</div><h2>'+n+'</h2><p>'+medLessons[selectedMed][1]+'</p><p>'+(topic===0?'Some people find it easier to sustain attention or pause before acting. Sleep and appetite may also change.':topic===1?'Mood or interest may improve over weeks. An immediate change at a synapse cannot predict the eventual benefit. Tell a prescriber about unusually high energy or needing less sleep.':'Quitting aids can reduce cravings and withdrawal. The nicotine receptor here is on a cell upstream of the dopamine pathway shown on the map.')+'</p><details><summary>When do medicines compete?</summary><p>An agonist binds and activates a receptor, as nicotine does at a nicotinic receptor. A partial agonist can occupy the same site while producing a smaller response. A competitive antagonist occupies that site without activating it. For example, naloxone competes with opioids at opioid receptors. A positive allosteric modulator binds elsewhere and strengthens a response to the usual messenger.</p><p>Uptake inhibitors act on transporters, the proteins that collect messengers. They need not compete at the receiving receptor.</p><button onclick="topic=2;selectedMed=11;goLesson(4)">Try nicotine and varenicline</button></details><small>Illustrative sequence, slowed down. Molecules can also drift away without binding. The cell’s response can continue after release.</small></section>'
+practice=true;setDemo(selectedMed===11?2:1)
+}
+function setDemo(j){
+nicMode=j;practice=j>0;labTime=0;phaseLock=-1
+$('#lessonTabs').innerHTML=(topic===2?['Acetylcholine','Nicotine','Varenicline + nicotine']:['Baseline','With '+drugs[selectedMed][0]]).map((n,k)=>'<button class="'+(k===j?'on':'')+'" onclick="setDemo('+k+')">'+n+'</button>').join('')
+let note=$('#comparisonNote')
+if(!note){note=document.createElement('p');note.id='comparisonNote';$('#lesson .card:nth-child(2)').prepend(note)}
+note.innerHTML=topic===2?['<b>Natural signal</b> · Acetylcholine normally activates this receptor. An enzyme then breaks the messenger apart.','<b>Nicotine alone</b> · Nicotine activates the same receptor. Repeated exposure can cause dependence.','<b>Competition</b> · The purple dot occupies the site. The orange nicotine molecule cannot bind there at the same time.'][j]:''
+note.hidden=topic!==2
+if(paused)phaseLock=.08
+drawDemo()
+}
+function toggleDemo(){if(phaseLock<0)phaseLock=labTime%1;else{labTime=phaseLock;phaseLock=-1}drawDemo()}
+function stepDemo(){phaseLock=((Math.floor((phaseLock<0?labTime%1:phaseLock)*5)+1)%5+.56)/5;drawDemo()}
+function drawDemo(){
+let cv=$('#demo');if(!cv)return
+let c=cv.getContext('2d');c.setTransform(2,0,0,2,0,0)
+let t=phaseLock<0?labTime%1:phaseLock,p=Math.floor(t*5),nic=topic===2,other=nic&&nicMode>0
+let what=nic?['Acetylcholine','Nicotine','Varenicline'][nicMode]:routes[route][3],col=nic?['#fbc563','#ff9672','#bba1ef'][nicMode]:routes[route][6]
+let msg=['A tiny packet called a vesicle releases '+what.toLowerCase()+' from the sending cell.','The messenger docks in a receptor on the receiving cell.','The receptor responds while the messenger is attached.','The messenger detaches and moves back into the gap.',practice?'The medicine slows reuptake. This molecule stays in the gap longer, so it may bind again.':'A protein called a transporter takes the messenger back into a cell. This is reuptake.']
+if(nic&&!other)msg[4]='An enzyme breaks acetylcholine down. The cell takes back choline, one of the pieces.'
+if(other)msg=[what+' reaches the receptor from outside the sending cell.',nicMode===1?'Nicotine binds where acetylcholine normally binds.':'Varenicline occupies the same site, leaving less room for nicotine.',nicMode===1?'The receptor opens and positive ions enter the cell.':'The receptor responds less strongly than it would to nicotine alone.',what+' detaches. Another molecule can now bind.',what+' moves away. The acetylcholine recycling route does not collect it.']
+if(!nic&&selectedMed===6&&practice)msg[0]='Dexamfetamine can increase release, including release through transporters.'
+let phase=(p+1)+' / 5 · '+(other&&p===0?'Arrival':phaseNames[p])
+if($('#phase').dataset.s!==phase+msg[p]){$('#phase').dataset.s=phase+msg[p];$('#phase').innerHTML='<b>'+phase+'</b><br>'+msg[p]}
+$('#stepPause').textContent=phaseLock<0?'Pause':'Play'
+synScene(c,t,col,nic? 'Nicotinic':routes[route][5],!nic&&practice,nicMode===2&&nic,other,nic,false,false,what)
+}
+function synScene(c,t,col,rec,block,partial,external,ach,mod,less,name){
+c.clearRect(0,0,460,260)
+pill(c,-15,-40,480,112,'#bdddd1',35);pill(c,-15,180,490,115,'#c5ded8',40)
+function txt(s,x,y){c.fillStyle='#183f39';c.font='600 14px system-ui';c.fillText(s,x,y)}
+txt('Sending cell',14,23);txt('Receiving cell',14,243);txt('Gap',14,133)
+txt(name,141,23);txt(rec,275,205)
+let active=t>=.4&&t<.6&&!less,drop=t>=.6,channel=['AMPA','GABA-A','Nicotinic'].includes(rec)
+ball(c,172,51,18,'#83b3a5');ball(c,172,51,15,'#edf6f2')
+if(t>=.2&&t<.4&&!less)txt('Bound',193,131)
+if(active){pill(c,174,153,93,65,'#f6cd6788',25);txt(channel?'Channel open':'Signal sent',176,244)}
+for(let side of [-1,1]){let dx=active&&channel?(partial?5:10):2;pill(c,220+side*(dx+10)-10,164,20,47,'#256759',8)}
+if(active){for(let j=0;j<(partial?1:mod?4:3);j++){let r=(t*10+j/(mod?4:3))%1;ball(c,220+(channel?0:15*Math.sin(j*4)),(channel?173:210)+r*(channel?44:15),3,'#1772a0')}}
+if(mod)pill(c,245,168,22,9,'#c75131')
+if(!external){
+pill(c,324,45,15,43,'#355e65');pill(c,354,45,15,43,'#355e65')
+txt(ach?'Choline uptake':'Transporter',306,30)
+if(block){pill(c,326,84,41,10,'#c64f30');txt('Slower uptake',309,119)}
+}
+let x,y
+if(t<.2){let k=t/.2;x=external?55+165*k:172+48*k;y=external?113+53*k:51+115*k}
+else if(!drop){x=220;y=166}
+else if(t<.8){let k=(t-.6)*5;x=220+85*k;y=166-50*k-21*sin(PI*k)}
+else{let k=(t-.8)*5;x=external?305+180*k:block?305-47*k:305+42*Math.min(1,k*2);y=external?116+23*k:block?116+15*sin(PI*k):116-80*k}
+function dot(x,y,colour,r=9){ball(c,x,y,r+1.5,'#274847');ball(c,x,y,r,colour)}
+if(!less)dot(x,y,ach&&!external&&t>=.8?'#84cbd9':col,ach&&!external&&t>=.8?6:9)
+if(partial){let approach=Math.sin(Math.min(1,t/.68)*PI);dot(303-57*approach,120+31*approach,'#ff9672');txt('Nicotine',300,151)}
+if(ach&&!external&&t>=.8)txt('Choline',366,113)
+if(mod)txt('Modulator',267,161)
+if(less)txt('Less release?',284,151)
 }
 </script>
-<script>const cleanHTML="<!doctype html>"+document.documentElement.outerHTML;function downloadApp(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([cleanHTML],{type:"text/html"}));a.download="Cadence.html";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};page(0)
+<script>const cleanHTML="<!doctype html>"+document.documentElement.outerHTML;function downloadApp(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([cleanHTML],{type:"text/html"}));a.download="Cadence.html";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};page(4)
 </script></html>
