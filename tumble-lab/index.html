@@ -138,9 +138,9 @@ dialog::backdrop{background:#020711ac}dialog *{touch-action:pan-y}h2{margin:0 0 
 #lesson.catGuide canvas{background:radial-gradient(ellipse at top,#a2b3c2,#657a90)}
 .term canvas{aspect-ratio:13/14;object-fit:contain;align-self:center}#rotationArt{aspect-ratio:70/39;object-fit:contain}
 #passes{display:grid;gap:7px;clear:both;padding-top:6px}
-#passes button{display:grid;grid-template-columns:1fr auto;text-align:left;padding:12px;gap:4px}
+#passes button{display:grid;grid-template-columns:minmax(0,1fr) auto;white-space:normal;text-align:left;padding:12px;gap:4px}
 #passes button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--a);color:var(--a)}
-#passes button div{grid-column:1/-1;font:13px/1.35 Arial;color:#c1cddd}
+#passes button div{white-space:normal;overflow-wrap:anywhere;grid-column:1/-1;font:13px/1.35 Arial;color:#c1cddd}
 #passes button span+span{font-size:12px;color:#afc1d8}
 #coach{padding:10px;border:1px solid #4e688a;color:#dbeaff;background:#202f44;border-radius:12px;line-height:1.45;font-size:13px;margin:8px 0}
 #coach button{margin-top:6px;color:#182234;background:#cbdef6;padding:8px;font-size:12px}
@@ -388,7 +388,7 @@ let boy=new Image();boy.src='data:image/webp;base64,UklGRspnAABXRUJQVlA4IL5nAADw
 function labelPerson(){$('person').textContent=(cat?'Cat':male?'Male':'Female')+' ▾'}
 labelPerson()
 $('person').onclick=()=>{
- show('<h2>Choose character</h2><div id="athletes">'+['Male','Female','Black British Shorthair'].map((n,k)=>'<button aria-pressed="'+((cat?2:male?0:1)===k)+'" onclick="choose('+k+')"><canvas aria-hidden="true" width="148" height="132"></canvas>'+n+'</button>').join('')+'</div>')
+ show('<h2>Choose character</h2><div id="athletes">'+['Male','Female','Cat'].map((n,k)=>'<button aria-pressed="'+((cat?2:male?0:1)===k)+'" onclick="choose('+k+')"><canvas aria-hidden="true" width="148" height="132"></canvas>'+n+'</button>').join('')+'</div>')
  const oldMale=male,oldCat=cat
  try{
   $('athletes').querySelectorAll('canvas').forEach((el,k)=>{
@@ -446,7 +446,7 @@ $('random').onclick=()=>{
  }
  seq=next;reset()
 }
-const version='v1.4.0'
+const version='v1.4.1'
 $('version').textContent=version
 function routineCode(){
  return (slow?'6':'1')+(spring?'T':'F')+seq.map(j=>j.toString(16)).join('').toUpperCase()
@@ -473,11 +473,12 @@ function loadRoutine(){
  spring=m[2]==='T';seq=pass;if(m[1])setSpeed(m[1]==='6');$('modal').close();reset()
 }
 const passes=[
- ['Front flip',[0],'Practise the tuck'],
  ['Three jumps',[12,12,12],'Practise linking jumps'],
- ['Front handspring',[4],'Jump without tucking'],
- ['Jumps into handspring',[12,12,12,4],'Three straight jumps, then a front handspring'],
- ['Default routine',[0,2,3,5],'Front flip → Cartwheel → Round-off → Back handspring']
+ ['Front flip',[0],'Practise the tuck'],
+ ['Forward combination',[12,4,0],'Straight jump → Front handspring → Front flip'],
+ ['Default routine',[0,2,3,5],'Front flip → Cartwheel → Round-off → Back handspring'],
+ ['Competition · Front tuck',[4,0],'Front handspring → Front flip'],
+ ['Competition · Back layout',[3,5,9],'Round-off → Back handspring → Back layout']
 ]
 function pickPass(n){
  seq=passes[n][1].slice()
@@ -507,7 +508,7 @@ function howTo(){
  <div class="try"><button id="pauseDemo">Pause</button><button id="tryDemo">Try front flip</button></div>
  <details class="more"><summary>Controls &amp; routines</summary><p>A / D to move · Space to jump · Shift to tuck · R to retry. Tap 1× for slow motion.</p><p>Tap a skill to edit it or load a code. A round-off sets up backwards skills. The book explains each move.</p><small>Game by hiuwo · Simulated timing only</small></details>`)
  const canvas=$('playback'),pause=$('pauseDemo')
- $('tryDemo').onclick=()=>pickPass(0)
+ $('tryDemo').onclick=()=>pickPass(passes.findIndex(([,pass])=>pass.length===1&&pass[0]===0))
  let paused=false,now=performance.now(),elapsed=0
  pause.onclick=()=>{paused=!paused;pause.textContent=paused?'Resume':'Pause'}
  function frame(ms){
@@ -605,51 +606,34 @@ function chapter(i){
  box.insertAdjacentHTML('beforeend','<a href="https://members.usagym.org/pages/gymnastics101/glossary.html" target="_blank" rel="noopener">USA Gymnastics glossary ↗</a>')
  $('modal').scrollTop=0
 }
-// Still illustrations use joint angles in degrees, independent of live motion.
-// Human: body rotation, hip, knee, shoulder, elbow, leg separation, head.
-// Cat: body rotation, spine, upper/lower/wrist for front and hind pairs, split.
-const studies=[
- [[32,-137,129,64,-30,3,17],[42,-131,3,27,-21,2,14],[-53,-4,5,-84,-3,2,0]],
- [[-7,-4,5,-75,-8,2,0],[156,-138,127,64,-30,3,17],[-41,-24,12,-5,-18,3,7],
- [21,-55,69,-48,-8,3,-16],[8,-22,29,-67,-18,4,-6]],
- [],
- [[116,-139,127,64,-30,3,17],[177,-3,4,-89,-3,69,0],[150,-14,4,-90,-3,24,0],
- [137,11,3,-92,-4,5,-12],[137,24,12,-95,-2,4,-13],[234,-136,128,64,-30,4,15],[-14,-4,4,-74,-3,3,2]]
-]
-const catStudies=[
- [[-20,37,151,55,131,17,139,34,6],[-18,43,86,70,78,103,113,91,3],[-32,-4,18,1,5,161,186,173,4]],
- [[-46,1,60,18,27,109,151,97,7],[118,34,155,56,137,22,143,24,6],[-65,11,95,30,43,97,154,103,5],
- [6,8,123,63,82,20,141,40,4],[-26,4,78,18,14,70,151,83,6]],
- [],
- [[52,34,146,58,126,22,140,34,8],[87,-3,20,-8,1,170,184,178,54],[61,0,35,8,17,167,189,174,17],
- [48,-12,55,32,40,146,163,163,7],[52,-18,67,42,52,162,200,193,8],[181,36,150,58,129,19,145,34,7],[-12,-3,88,60,48,90,139,104,7]]
-]
+// Select a moment in the playable skill. Joint angles come from the game rig.
+ // Each entry gives flight progress, rotation in degrees, fold, arm follow and landing compression.
+ const guideFrames=[
+  [[.48,4,1],[.48,5,1,.49],[.48,-46,0]],
+  [[.18,0,0],[.47,135,1],[.81,305,.32,.55],[1,360,0,0,.73],[.08,0,0]],
+  [[0,0,0]],
+  [[.46,104,1],[.50,180,0],[.595,218,0],[.335,132,0],[.335,110,0],[.62,595,1],[.5,0,0]]
+ ]
 const guideTiles=new Map()
 function illustrate(canvas,chapter,row){
- const key=[cat?'cat':male?'male':'female',chapter,row].join('/')
- if(guideTiles.has(key)){canvas.getContext('2d').drawImage(guideTiles.get(key),0,0);return}
- const j=chapter===2?12:lessons[chapter][row][0],rad=pi/180
- const study=chapter===2?null:(cat?catStudies:studies)[chapter][row].map(n=>n*rad)
+ const key=[version,cat?'cat':male?'male':'female',chapter,row,spring].join('/')
+ const ctx=canvas.getContext('2d')
+ if(guideTiles.has(key)){ctx.drawImage(guideTiles.get(key),0,0);return}
+ const j=chapter===2?12:lessons[chapter][row][0]
+ const [phase,degrees,fold,delayed=fold,bend=0]=guideFrames[chapter][row]
+ const p=cat&&j===5?.545:cat&&j===3?.36:phase
  const tmp=document.createElement('canvas');tmp.width=960;tmp.height=1440
- const g=tmp.getContext('2d',{willReadFrequently:true}),ctx=canvas.getContext('2d')
- g.translate(480,715)
- const face=back(j)?-1:1
- if(chapter===2){
-  const size=cat?3.3:1.8
-  g.scale(size,size)
-  pose(g,12,0,0,0,{state:'ready',landing:0,index:0,t:0,T:1,facing:1,angle:0,fold:0,step:0})
- }else if(cat){
-  g.scale(2.55,2.55)
-  catPose(g,j,.5,0,0,face,study[0],0,0,0,0,0,false,true,0,0,study)
- }else{
-  g.scale(1.8,1.8)
-  pose(g,j,.5,0,0,{state:'air',landing:0,index:1,t:.5,T:1,facing:face,angle:study[0],fold:0,step:0,study})
- }
+ const g=tmp.getContext('2d',{willReadFrequently:true})
+ const size=cat?2.95:1.84,len=duration(j)
+ g.translate(480,715);g.scale(size,size)
+ const state=chapter===2?'ready':bend?'end':'air'
+ const angle=hand(j)?tau*(p-.055*Math.sin(tau*p)):degrees*pi/180
+ pose(g,j,p,0,bend,{state,landing:bend?.38:0,index:1,t:p*len,T:len,facing:back(j)?-1:1,angle,fold,delayed,step:0,demo:{velocity:0,pos:0}})
  const pixels=g.getImageData(0,0,960,1440).data
  let l=960,r=0,u=1440,b=0
  for(let y=0;y<1440;y++)for(let x=0;x<960;x++)if(pixels[(y*960+x)*4+3]>12){l=Math.min(l,x);r=Math.max(r,x);u=Math.min(u,y);b=Math.max(b,y)}
  if(r<=l)return
- const z=Math.min(chapter===2?1:cat?.56:.50,228/(r-l),244/(b-u))
+ const z=Math.min(chapter===2?1:cat?.63:.56,228/(r-l),244/(b-u))
  ctx.save();ctx.translate(130,140);ctx.scale(z,z);ctx.drawImage(tmp,-(l+r)/2,-(u+b)/2);ctx.restore()
  const tile=document.createElement('canvas');tile.width=260;tile.height=280
  tile.getContext('2d').drawImage(canvas,0,0);guideTiles.set(key,tile)
