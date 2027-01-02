@@ -53,7 +53,7 @@ function meds(){main.innerHTML=`<h1>Medicine explorer</h1><p>Look up a name, rea
 <div class="grid med"><section class=card><label for=q>Find a medicine</label><input id=q type=search placeholder="Try Wellbutrin, SNRI or zolam" oninput="listing(true)" autocomplete=off><div class=list></div></section><section class=card id=detail></section></div>`;listing()}
 function listing(search=false){let term=$('#q').value.toLowerCase().trim(),ids=drugs.map((d,i)=>i).filter(i=>drugs[i].slice(0,5).join(' ').toLowerCase().includes(term));if(search&&ids.length)drug=ids[0];$('.list').innerHTML=ids.map(i=>'<button class="'+(i===drug?'on':'')+'" onclick="drug='+i+';listing()">'+drugs[i][0]+'<span>'+drugs[i][1]+'</span></button>').join('')||'No match. Check the spelling or ask a pharmacist.'
 let [n,b,c,s,uk,m,w,h,id]=drugs[drug]
-$('#detail').innerHTML=ids.length?`<div class=cap>${c}</div><h2>${n}</h2><p>${m}</p><div class=box>US · <b>${b}</b><br>${uk||'Check local brands in the national register.'}<br><small>Brands may differ in release profile, strengths and approved uses. Examples only.</small></div><label for=strength>Read a US pack · ${b}</label><select id=strength onchange="pack()"><option value="">Select a labelled strength</option>${s.split(' ').map(v=>'<option value="'+v+'">'+v+' mg</option>').join('')}</select><p id=pack class=muted></p><div class=warn>${w}</div>
+$('#detail').innerHTML=ids.length?`<div class=cap>${c}</div><h2>${n}</h2><button style="margin-bottom:14px" onclick="agent=drug;route=targets[agent][0];applied=true;comparing=true;page(0)">See synapse comparison →</button><p>${m}</p><div class=box>US · <b>${b}</b><br>${uk||'Check local brands in the national register.'}<br><small>Brands may differ in release profile, strengths and approved uses. Examples only.</small></div><label for=strength>Read a US pack · ${b}</label><select id=strength onchange="pack()"><option value="">Select a labelled strength</option>${s.split(' ').map(v=>'<option value="'+v+'">'+v+' mg</option>').join('')}</select><p id=pack class=muted></p><div class=warn>${w}</div>
 ${h?`<hr><h3>Elimination simulator</h3><p>Imagine the parent drug level starts at 100% after absorption. What fraction remains as time passes?</p>
 ${drug===4?'<select aria-label="Metabolism example" onchange="simulate(+this.value)"><option value="5.2">Typical extensive metabolisers · 5.2 h</option><option value="21.6">Poor metabolisers · 21.6 h</option></select>':''}
 <div id=sim></div><small>Illustrative exponential decay using a mean half-life. Excludes absorption, ongoing release, repeated doses, active metabolites and interactions. Individual levels vary. This cannot predict effectiveness, impairment or safe timing.</small>`:'<p class=muted>Label view only. No elimination model included for this product.</p>'}
@@ -81,6 +81,18 @@ function guide(){main.innerHTML=`<h1>Guide & sources</h1><div class=grid><sectio
 #key button{margin:3px 1px}#key b{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
 #micro{padding:20px}#micro h2{font-size:28px}#micro p{font-size:15px;margin:8px 0}#micro .box{margin:12px 0 0;padding:13px}#micro canvas{border-radius:14px;background:#eff3ed}
 #control{display:grid;grid-template-columns:1fr 1fr auto;gap:13px;align-items:end}
+#lab{align-items:start}
+#orbit{position:sticky;top:12px}
+#legend{padding:10px 16px;background:#102e35;font-size:14px;color:#f4ffef}
+#legend strong{color:#dcf7b6}
+#focusTabs{display:flex;gap:4px;margin-top:12px}
+#focusTabs button{flex:1;padding:8px 2px;font-size:13px}
+#micro #inspect{font-size:14px;color:#395d53}
+#micro .cap{margin:8px 0}#micro #compare{padding:7px 9px;font-size:13px}
+#micro [hidden]{display:none}
+#micro #pair{margin-bottom:14px}#micro #pair canvas{outline:1px solid #d3e0d8}
+#labnote{line-height:1.4}
+@media(max-width:850px){#orbit{position:static}#key{padding:0 10px 8px}#key button{margin:2px}#micro{padding:14px}#lab{gap:10px}}
 main>.spread button,#micro .row button{flex:none}#control label{margin:0;min-width:0}#control select{margin:0;height:48px;font:500 15px system-ui;letter-spacing:0}#control button{height:48px}
 #mode{background:#e0eadf;border-radius:14px;padding:4px;display:flex}#mode button{border:0;background:transparent;color:#214a44;height:40px;padding:5px 13px}#mode button.on{background:white;box-shadow:0 2px 5px #103c3422}
 #labnote{font-size:14px;color:#48615d;margin:12px 0}
@@ -99,17 +111,18 @@ const routes=[
 ['Corticostriatal',0,2,'Glutamate','EAAT','AMPA','#ff9587','Cortical input helps shape striatal action selection. Astrocytes clear much of the released glutamate.']]
 const targets=[[0,3,1,2],[4,3,1],[4,3,1],[4],[3,1],[0,2,3,1],[0,2,3,1],[5],[5],[6]]
 const actions=['Bupropion and its metabolites affect dopamine and noradrenaline uptake. The model simplifies a weak uptake effect.','Venlafaxine and its active metabolite inhibit serotonin and noradrenaline uptake. Their relative effects vary.','Duloxetine inhibits serotonin and noradrenaline uptake.','Sertraline primarily inhibits the serotonin transporter.','Atomoxetine selectively inhibits NET. It can indirectly affect cortical dopamine clearance.','Methylphenidate inhibits dopamine and noradrenaline transporters.','Lisdexamfetamine becomes dexamfetamine, which promotes monoamine release and inhibits uptake. Release here includes simplified transporter-mediated efflux.','Alprazolam enhances the response of susceptible GABA-A receptors when GABA binds.','Triazolam enhances the response of susceptible GABA-A receptors when GABA binds.','A proposed mechanism from laboratory studies involves voltage-sensitive sodium channels and reduced glutamate release. Its role in bipolar maintenance is unknown.']
-let route=0,agent=0,applied=false,spin=false,shell=true,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,yaw=-.28,pitch=.15,clock=0,raf,dirty=true,model,hit=[],base,ctx,syn
+let comparing=true,focusStep=-1,refSyn,route=0,agent=0,applied=false,spin=false,shell=true,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,yaw=-.28,pitch=.15,clock=0,raf,dirty=true,model,hit=[],base,ctx,syn
 function lab(){
 main.innerHTML=`<div class="row spread"><h1>Brain pathways</h1><button onclick="stopLab();atlas()">2D atlas & studio exercise →</button></div>
 <div id=control><label>01 &nbsp; Pathway<select id=route onchange="route=+this.value;syncLab()">${routes.map((r,j)=>'<option value="'+j+'">'+r[0]+' · '+r[3]+'</option>').join('')}</select></label>
-<label>02 &nbsp; Medicine<select id=agent onchange="agent=+this.value;route=targets[agent][0];applied=true;syncLab()">${drugs.map((d,j)=>'<option value="'+j+'">'+d[0]+' · '+d[1]+'</option>').join('')}</select></label>
-<div id=mode><button onclick="applied=false;syncLab()">Baseline</button><button onclick="applied=true;if(!targets[agent].includes(route))route=targets[agent][0];syncLab()">Apply</button></div></div>
+<label>02 &nbsp; Medicine<select id=agent onchange="agent=+this.value;applyChoice()">${drugs.map((d,j)=>'<option value="'+j+'">'+d[0]+' · '+d[1]+'</option>').join('')}</select></label>
+<div id=mode><button onclick="applied=false;syncLab()">Baseline</button><button onclick="applyChoice()">Apply</button></div></div>
 <div id=labnote></div>
-<div id=lab><section id=orbit><div class="row spread"><small>Drag to rotate · 3D schematic</small><div><button id=spin onclick="spin=!spin;syncLab()">Orbit</button> <button id=shell onclick="shell=!shell;syncLab()">Cortex</button> <button onclick="spin=false;yaw=-.28;pitch=.15;syncLab()">Reset</button></div></div><canvas id=world width=1360 height=884 aria-label="Rotatable schematic of selected brain projection"></canvas><div id=key></div></section>
-<section class=card id=micro><div class="row spread"><span class=cap>Synapse · magnified</span><button id=pause onclick="paused=!paused;spin=false;syncLab()"></button></div><h2 id=chemical></h2><canvas id=cleft width=880 height=458></canvas><div id=explain></div></section></div>
+<div id=lab><section id=orbit><div class="row spread"><small>Drag to rotate · 3D schematic</small><div><button id=spin onclick="spin=!spin;syncLab()">Orbit</button> <button id=shell onclick="shell=!shell;syncLab()">Cortex</button> <button onclick="spin=false;yaw=-.28;pitch=.15;syncLab()">Reset</button></div></div><canvas id=world width=1360 height=884 aria-label="Rotatable schematic of selected brain projection"></canvas><div id=key></div><div id=legend aria-live=polite></div></section>
+<section class=card id=micro><div class="row spread"><span class=cap>Synapse · magnified</span><button id=pause onclick="paused=!paused;spin=false;syncLab()"></button></div><div class="row spread"><h2 id=chemical></h2><button id=compare onclick="comparing=!comparing;syncLab()"></button></div><div id=pair><div class=cap>Baseline</div><canvas id=reference width=880 height=458 aria-label="Baseline synapse without the selected medicine"></canvas></div><div class=cap id=current></div><canvas id=cleft width=880 height=458></canvas><div id=focusTabs></div><p id=inspect></p><div id=explain></div></section></div>
 <section class=card><div class=cap>Follow the signal</div><h2 id=path></h2><p id=about></p><div id=refs></div></section>`
-ctx=$('#world').getContext('2d');syn=$('#cleft').getContext('2d');ctx.scale(2,2);syn.scale(2,2)
+ctx=$('#world').getContext('2d');syn=$('#cleft').getContext('2d');ctx.scale(2,2);syn.scale(2,2);refSyn=$('#reference').getContext('2d');refSyn.scale(2,2)
+for(let cv of [$('#cleft'),$('#reference')]){cv.style.cursor='pointer';cv.onclick=e=>{let x=e.offsetX/cv.clientWidth,y=e.offsetY/cv.clientHeight;inspectStep(x>.68&&y<.64?2:y>.54?1:0)}}
 base=document.createElement('canvas');base.width=680;base.height=442
 let world=$('#world'),drag
 world.onpointerdown=e=>{world.setPointerCapture(e.pointerId);spin=false;$('#spin').className='';drag=[e.clientX,e.clientY,yaw,pitch]}
@@ -119,7 +132,16 @@ world.onpointercancel=()=>drag=null
 syncLab();let last=performance.now()
 function frame(t){let dt=Math.min(.07,(t-last)/1000);if(dt>.03||dirty){last=t;if(!paused)clock+=dt;if(spin){yaw+=dt*.27;dirty=true}if(dirty||!paused){paint();micro()}}raf=requestAnimationFrame(frame)}raf=requestAnimationFrame(frame)}
 function stopLab(){cancelAnimationFrame(raf)}
+function applyChoice(){
+applied=true
+if(!targets[agent].includes(route))route=targets[agent][0]
+syncLab()
+}
 function effect(){return applied&&targets[agent].includes(route)}
+function inspectStep(i){
+focusStep=i===focusStep?-1:i
+syncLab()
+}
 function syncLab(){
 let [n,a,b,chem,uptake,rec,col,desc]=routes[route],on=effect()
 $('#route').value=route;$('#agent').value=agent
@@ -129,8 +151,23 @@ $('#labnote').textContent='Educational model only. Colour shows the transmitter.
 $('#key').innerHTML='<div style="margin-bottom:7px">'+(applied?'Related examples · '+drugs[agent][0]:'Select a pathway')+'</div>'+routes.map((r,j)=>applied&&!targets[agent].includes(j)?'':'<button onclick="route='+j+';syncLab()" style="'+(j===route?'border-color:white':'')+'"><b style="background:'+r[6]+'"></b>'+r[0]+'</button>').join('')
 $('#chemical').textContent=chem
 $('#cleft').setAttribute('aria-label',chem+' release, '+uptake+' uptake and '+rec+' receptor')
-let title=!applied?'Baseline signalling':!on?'No direct action modelled here':agent===9?'Possible reduction in release':agent>=7?'Enhanced GABA response':agent===6?'More release and less uptake':'Reduced reuptake'
-$('#explain').innerHTML='<div class=box><b>'+title+'</b><p>'+(!applied?'Released molecules can bind receptors or be cleared by transporters. Compare with Apply.':!on?'Choose a highlighted route to see the selected mechanism. Other indirect effects are possible.':actions[agent]+(route===1?' NET on nearby noradrenergic fibres can also take up dopamine.':''))+'</p></div><p><b>'+uptake+'</b> · '+['Dopamine','Noradrenaline','Serotonin','GABA','Excitatory amino acid'][['DAT','NET','SERT','GAT','EAAT'].indexOf(uptake)]+' transporter</p><p><b>'+rec+'</b> · '+['Different dopamine receptor families can have opposing effects.','This dopamine receptor modulates intracellular signalling.','Dopamine can affect distinct striatal cells differently.','An adrenergic receptor involved in prefrontal regulation.','A serotonin receptor that often reduces neuronal excitability.','GABA opens a chloride channel, usually inhibiting mature neurons.','An ion channel that usually excites the receiving cell.'][route]+'</p>'
+let indirect=route===1&&[1,2,4].includes(agent)
+let title=!applied?'Baseline signalling':!on?'No direct action modelled here':indirect?'Possible indirect effect via NET':agent===9?'Possible reduction in release':agent>=7?'Enhanced GABA response':agent===6?'More release and less uptake':'Reduced reuptake'
+let compare=applied&&comparing
+$('#compare').hidden=!applied
+$('#compare').textContent=compare?'Hide baseline':'Show baseline'
+$('#compare').setAttribute('aria-pressed',compare)
+$('#pair').hidden=!compare
+$('#current').textContent=applied?drugs[agent][0]+' · '+title:'Baseline'
+$('#legend').innerHTML='<strong>'+nodes[a][0]+' → '+nodes[b][0]+'</strong><br>'+chem+' · '+(applied?drugs[agent][0]+' · ':'')+title
+$('#focusTabs').innerHTML=['Release','Receptor','Uptake'].map((v,i)=>'<button class="'+(focusStep===i?'on':'')+'" aria-pressed="'+(focusStep===i)+'" onclick="inspectStep('+i+')">'+v+'</button>').join('')
+let detail=[
+'Vesicles in the sending cell release '+chem.toLowerCase()+' into the gap between cells.'+(on&&agent===6?' Dexamfetamine can also drive transmitter out through transporters.':on&&agent===9?' Fewer dots illustrate a proposed effect from laboratory studies.':''),
+'The receiving cell responds when '+chem.toLowerCase()+' binds. '+(route===5?'Blue dots represent chloride ions. '+(on?'The orange marker represents a medicine binding at a separate site, enhancing the response to GABA.':'') : 'The receptor symbol is simplified. Different receptor subtypes can produce different responses.'),
+uptake+' clears '+chem.toLowerCase()+' from the space between cells.'+(on&&agent<7?' The orange bar represents slower uptake. Other clearance routes remain active.':'')+(route===1?' NA fibre means a nearby noradrenergic nerve fibre.':'')
+]
+$('#inspect').textContent=focusStep<0?'Tap a structure or select a step to inspect it.':detail[focusStep]
+$('#explain').innerHTML='<div class=box><b>'+title+'</b><p>'+(!applied?'Released molecules can bind receptors or be cleared by transporters. Compare with Apply.':!on?'Choose a highlighted route to see the selected mechanism. Other indirect effects are possible.':actions[agent]+(route===1?' Nearby noradrenergic fibres use NET to clear some dopamine. This example illustrates a possible indirect effect on dopamine clearance.':''))+'</p></div><p><b>'+uptake+'</b> · '+['Dopamine','Noradrenaline','Serotonin','GABA','Excitatory amino acid'][['DAT','NET','SERT','GAT','EAAT'].indexOf(uptake)]+' transporter</p><p><b>'+rec+'</b> · '+['Different dopamine receptor families can have opposing effects.','This dopamine receptor modulates intracellular signalling.','Dopamine can affect distinct striatal cells differently.','An adrenergic receptor involved in prefrontal regulation.','A serotonin receptor that often reduces neuronal excitability.','GABA opens a chloride channel, usually inhibiting mature neurons.','An ion channel that usually excites the receiving cell.'][route]+'</p>'
 $('#path').textContent=nodes[a][0]+' → '+nodes[b][0];$('#about').textContent=desc+' Routes are representative, enlarged and shown on one side. Synaptic and diffuse signalling are simplified.'
 $('#refs').innerHTML=link('https://pmc.ncbi.nlm.nih.gov/articles/PMC'+[11267480,6140347,11267480,8609644,7326349,4303399,3418680][route]+'/','Circuit reading')+' · <button class=link onclick="drug=agent;page(1)">'+drugs[agent][0]+' label & safety →</button><br><small>Educational model only. It cannot predict mood, prescribe doses or establish that one circuit causes a symptom.</small>'
 dirty=true}
@@ -199,7 +236,11 @@ let i=R[k],[x,y]=P[i],label=nodes[i][0];c.font='600 19px system-ui';let w=c.meas
 line(c,[x,y],[l+w/2,top+20],R[6],1.4);pill(c,l,top,w,42,'#0b232c');c.fillStyle=R[6];c.fillText(label,l+15,top+28)}
 }
 function micro(){
-let c=syn,[,,,chem,up,rec,col]=routes[route],on=effect(),block=on&&agent<7,mod=on&&(agent===7||agent===8),less=on&&agent===9
+if(applied&&comparing)drawSynapse(refSyn,false)
+drawSynapse(syn,effect())
+}
+function drawSynapse(c,on){
+let [,,,chem,up,rec,col]=routes[route],block=on&&agent<7,mod=on&&(agent===7||agent===8),less=on&&agent===9
 c.clearRect(0,0,440,229)
 pill(c,-20,-32,337,105,'#b9d9cd',49);pill(c,332,-25,137,136,'#c7dcdb',28);pill(c,-8,156,456,105,'#c7ded5',32)
 c.font='600 15px system-ui';c.fillStyle='#204844';c.fillText('Sending cell',15,23);c.fillText('Receiving cell',16,212);c.fillText(route===6?'Astrocyte':route===1?'NA fibre':'Uptake',345,23)
@@ -211,16 +252,17 @@ molecule(x+sin(i*42+t*4)*22,66+t*80)}
 for(let j=0;j<3;j++){
 let x=87+j*79
 pill(c,x-17,143,13,34,'#275b59',5);pill(c,x+4,143,13,34,'#275b59',5)
-if(mod){pill(c,x+12,137,19,10,'#be4e32');molecule(x,143)}
+if(mod)pill(c,x+12,137,19,10,'#be4e32');if(route===5)molecule(x,143)
 if(route===5){for(let m=0;m<(mod?3:1);m++)ball(c,x,148+35*((clock*1.4+m/3)%1),3,'#126bbc')}
 }
 pill(c,319,59,39,13,'#315b66');pill(c,319,83,39,13,'#315b66')
 for(let i=0;i<4;i++){let t=(clock*.47+i/4)%1
-if(block)molecule(273+39*sin(PI*t),122-43*sin(PI*t)+8*sin(i))
+if(block&&i!==0)molecule(273+39*sin(PI*t),122-43*sin(PI*t)+8*sin(i))
 else molecule(262+130*t,125-48*Math.min(1,t*1.8))}
 if(block){pill(c,312,60,10,35,'#bd4b2a');if(agent===6)molecule(365-(clock%1)*98,78+23*(clock%1))}
 c.fillStyle='#133a39';c.fillText(up,365,83);c.fillText(rec,303,181);c.fillText('Cleft',12,121)
-if(on){c.fillStyle='#9a361a';c.fillText(block?'Uptake ↓':mod?'Response ↑':'Release ↓',182,22)}
+if(on){c.fillStyle='#9a361a';c.fillText(block?(route===1?'NET uptake ↓':'Uptake ↓'):mod?'Response ↑':'Release ↓ ?',182,22)}
+if(focusStep>=0){c.save();c.strokeStyle='#a0441a';c.lineWidth=2.7;c.setLineDash([6,4]);c.beginPath();c.roundRect(...[[46,26,230,60,12],[56,131,234,58,12],[300,42,133,70,12]][focusStep]);c.stroke();c.restore()}
 }
 </script>
 <script>const cleanHTML="<!doctype html>"+document.documentElement.outerHTML;function downloadApp(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([cleanHTML],{type:"text/html"}));a.download="Cadence.html";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};page(0)
